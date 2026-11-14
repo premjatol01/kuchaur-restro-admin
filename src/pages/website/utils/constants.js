@@ -7,6 +7,24 @@ export const MAIN_WEBSITE_DOMAIN =
 
 export const BASE_DOMAIN = MAIN_WEBSITE_DOMAIN;
 
+export const isPathRoutingMode = () => {
+  const explicit = import.meta.env.VITE_ROUTING_MODE;
+  if (explicit === "path") return true;
+  if (explicit === "subdomain") return false;
+  const domain = MAIN_WEBSITE_DOMAIN.toLowerCase();
+  return domain.includes("vercel.app") || domain.includes("onrender.com");
+};
+
+export const getRestaurantUrl = (slug, path = "") => {
+  const protocol = typeof window !== "undefined" && window.location.protocol === "https:" ? "https:" : "http:";
+  const cleanPath = path ? (path.startsWith("/") ? path : `/${path}`) : "";
+  const s = slug || "your-restaurant";
+  if (isPathRoutingMode()) {
+    return `${protocol}//${MAIN_WEBSITE_DOMAIN}/${s}${cleanPath}`;
+  }
+  return `${protocol}//${s}.${MAIN_WEBSITE_DOMAIN}${cleanPath}`;
+};
+
 export const SUBDOMAIN_MIN = 3;
 export const SUBDOMAIN_MAX = 30;
 export const RESERVED_SUBDOMAINS = [

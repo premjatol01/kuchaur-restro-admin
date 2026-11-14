@@ -5,7 +5,7 @@ import { useWebsiteStore } from "../../store/websiteStore";
 import { useMenuStore } from "../../store/menuStore";
 import Button from "../../components/ui/Button";
 import PublishConfirmModal from "./modals/PublishConfirmModal";
-import { MAIN_WEBSITE_DOMAIN } from "./utils/constants";
+import { MAIN_WEBSITE_DOMAIN, getRestaurantUrl } from "./utils/constants";
 import WebsiteBuilder from "./components/WebsiteBuilder";
 import InquiryList from "./components/InquiryList";
 import FeatureLockedScreen from "../../components/FeatureLockedScreen";
@@ -42,9 +42,8 @@ export default function WebsitePage() {
     );
   }
 
-  const protocol = window.location.protocol === "https:" ? "https:" : "http:";
   const websiteUrl = restaurantSlug
-    ? `${protocol}//${restaurantSlug}.${MAIN_WEBSITE_DOMAIN}`
+    ? getRestaurantUrl(restaurantSlug)
     : "(no subdomain set)";
 
   const handleCopyUrl = () => {
@@ -59,7 +58,7 @@ export default function WebsitePage() {
       toast.error("Please add and save a website subdomain first.");
       return;
     }
-    const previewUrl = `${protocol}//${restaurantSlug}.${MAIN_WEBSITE_DOMAIN}/preview`;
+    const previewUrl = getRestaurantUrl(restaurantSlug, "preview");
     window.open(previewUrl, "_blank");
   };
 

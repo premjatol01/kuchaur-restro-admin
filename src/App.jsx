@@ -43,7 +43,16 @@ function RestaurantWebsiteRedirect() {
     const pathParts = window.location.pathname.split("/").filter(Boolean);
     const slug = pathParts[0] || "restaurant";
     const restOfPath = pathParts.slice(1).join("/");
-    const destination = `${protocol}//${slug}.${mainDomain}${restOfPath ? `/${restOfPath}` : ""}${window.location.search}${window.location.hash}`;
+
+    const isPathMode =
+      import.meta.env.VITE_ROUTING_MODE === "path" ||
+      mainDomain.includes("vercel.app") ||
+      mainDomain.includes("onrender.com");
+
+    const destination = isPathMode
+      ? `${protocol}//${mainDomain}/${slug}${restOfPath ? `/${restOfPath}` : ""}${window.location.search}${window.location.hash}`
+      : `${protocol}//${slug}.${mainDomain}${restOfPath ? `/${restOfPath}` : ""}${window.location.search}${window.location.hash}`;
+
     window.location.replace(destination);
   }, []);
 

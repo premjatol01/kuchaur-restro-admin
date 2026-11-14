@@ -8,13 +8,12 @@ import { labelClass } from "./shared/fieldStyles";
 import SubdomainConfirmModal from "../modals/SubdomainConfirmModal";
 import { checkSubdomainAvailability } from "../utils/subdomain";
 import { validateSubdomain } from "../utils/validation";
-import { SUBDOMAIN_MAX, MAIN_WEBSITE_DOMAIN } from "../utils/constants";
+import { SUBDOMAIN_MAX, MAIN_WEBSITE_DOMAIN, isPathRoutingMode, getRestaurantUrl } from "../utils/constants";
 import { websiteApi } from "../../../api/website.api";
 import { tablesApi } from "../../../api/tables.api";
 import { useProfileStore } from "../../../store/profileStore";
 
-const protocol = typeof window !== "undefined" && window.location.protocol === "https:" ? "https:" : "http:";
-const toUrl = (slug) => slug ? `${protocol}//${slug}.${MAIN_WEBSITE_DOMAIN}` : `${protocol}//your-restaurant.${MAIN_WEBSITE_DOMAIN}`;
+const toUrl = (slug) => getRestaurantUrl(slug);
 
 export default function SubdomainSettings() {
   const { restaurantSlug, websiteStatus, updateSubdomain, unpublishWebsite } = useWebsiteStore();
@@ -125,11 +124,18 @@ export default function SubdomainSettings() {
       </div>
 
       <div>
-        <label htmlFor="subdomain" className={labelClass}>Subdomain</label>
+        <label htmlFor="subdomain" className={labelClass}>
+          {isPathRoutingMode() ? "Website Slug" : "Subdomain"}
+        </label>
         <div
           className="flex items-stretch rounded-lg border border-theme bg-surface overflow-hidden focus-ring-primary"
           style={error ? { borderColor: "#f87171" } : undefined}
         >
+          {isPathRoutingMode() && (
+            <span className="flex items-center px-3 text-sm text-secondary bg-secondary-soft border-r border-theme whitespace-nowrap">
+              {MAIN_WEBSITE_DOMAIN}/
+            </span>
+          )}
           <input
             id="subdomain"
             type="text"
@@ -142,9 +148,11 @@ export default function SubdomainSettings() {
             className="flex-1 min-w-0 px-3 py-2 text-sm bg-transparent text-theme outline-none"
             aria-invalid={Boolean(error)}
           />
-          <span className="flex items-center px-3 text-sm text-secondary bg-secondary-soft border-l border-theme whitespace-nowrap">
-            .{MAIN_WEBSITE_DOMAIN}
-          </span>
+          {!isPathRoutingMode() && (
+            <span className="flex items-center px-3 text-sm text-secondary bg-secondary-soft border-l border-theme whitespace-nowrap">
+              .{MAIN_WEBSITE_DOMAIN}
+            </span>
+          )}
         </div>
         <FieldError message={error} />
 
@@ -157,7 +165,7 @@ export default function SubdomainSettings() {
         {!error && availability === "available" && (
           <p className="mt-1 flex items-center gap-1.5 text-xs text-green-600">
             <CircleCheck size={14} />
-            "{slug}.{MAIN_WEBSITE_DOMAIN}" is available
+            "{toUrl(slug)}" is available
           </p>
         )}
         {!error && availability === "taken" && (
