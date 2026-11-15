@@ -143,39 +143,42 @@ export default function AssignQRDialog({ table, onClose, onAssigned }) {
             </button>
 
             {/* Template tiles */}
-            {activeTemplates.map((tpl) => (
-              <button
-                key={tpl.id}
-                type="button"
-                onClick={() => {
-                  if (!canUseDesignerQR) {
-                    toast.error("Branded Designer QR Standees are available in the Pro Growth and Enterprise plans. Please upgrade to unlock.");
-                    return;
-                  }
-                  setSelectedTemplateId(tpl.id);
-                }}
-                className={`relative border-2 rounded-xl p-2 transition-all text-center cursor-pointer ${
-                  selectedTemplateId === tpl.id
-                    ? "border-primary bg-primary-light/30 ring-2 ring-primary/20"
-                    : !canUseDesignerQR
-                    ? "border-theme opacity-70 hover:opacity-90 hover:border-amber-500/50"
-                    : "border-theme hover:border-primary/40"
-                }`}
-                title={!canUseDesignerQR ? "Requires Pro Growth Plan" : tpl.name}
-              >
-                {!canUseDesignerQR && (
-                  <span className="absolute top-1.5 right-1.5 p-1 rounded-full bg-amber-500 text-white shadow-xs z-10" title="Locked - Pro Growth Plan">
-                    <Lock size={10} />
-                  </span>
-                )}
-                <img
-                  src={getImageUrl(tpl.imagePath)}
-                  alt={tpl.name}
-                  className="w-full aspect-square object-cover rounded-lg mb-1.5 bg-gray-50"
-                />
-                <p className="text-[11px] font-medium text-theme leading-tight truncate">{tpl.name}</p>
-              </button>
-            ))}
+            {activeTemplates.map((tpl) => {
+              const tId = String(tpl.id || tpl._id);
+              return (
+                <button
+                  key={tId}
+                  type="button"
+                  onClick={() => {
+                    if (!canUseDesignerQR) {
+                      toast.error("Branded Designer QR Standees are available in the Pro Growth and Enterprise plans. Please upgrade to unlock.");
+                      return;
+                    }
+                    setSelectedTemplateId(tId);
+                  }}
+                  className={`relative border-2 rounded-xl p-2 transition-all text-center cursor-pointer ${
+                    selectedTemplateId === tId
+                      ? "border-primary bg-primary-light/30 ring-2 ring-primary/20"
+                      : !canUseDesignerQR
+                      ? "border-theme opacity-70 hover:opacity-90 hover:border-amber-500/50"
+                      : "border-theme hover:border-primary/40"
+                  }`}
+                  title={!canUseDesignerQR ? "Requires Pro Growth Plan" : tpl.name}
+                >
+                  {!canUseDesignerQR && (
+                    <span className="absolute top-1.5 right-1.5 p-1 rounded-full bg-amber-500 text-white shadow-xs z-10" title="Locked - Pro Growth Plan">
+                      <Lock size={10} />
+                    </span>
+                  )}
+                  <img
+                    src={getImageUrl(tpl.imagePath)}
+                    alt={tpl.name}
+                    className="w-full aspect-square object-cover rounded-lg mb-1.5 bg-gray-50"
+                  />
+                  <p className="text-[11px] font-medium text-theme leading-tight truncate">{tpl.name}</p>
+                </button>
+              );
+            })}
           </div>
 
           {activeTemplates.length === 0 && (

@@ -62,25 +62,28 @@ export default function GenerateQRDrawer({ isOpen, onClose }) {
               <p className="text-xs font-medium text-theme text-center leading-tight">Plain QR</p>
             </button>
 
-            {activeTemplates.map((tpl) => (
-              <button
-                key={tpl.id}
-                type="button"
-                onClick={() => setSelectedTemplateId(tpl.id)}
-                className={`border-2 rounded-lg p-2 transition-all ${
-                  selectedTemplateId === tpl.id
-                    ? "border-[var(--color-primary)] bg-[var(--color-primary-light)]/20"
-                    : "border-theme hover:border-[var(--color-primary)]/50"
-                }`}
-              >
-                <img
-                  src={getImageUrl(tpl.imagePath)}
-                  alt={tpl.name}
-                  className="w-full aspect-square object-cover rounded mb-2 bg-white"
-                />
-                <p className="text-xs font-medium text-theme text-center leading-tight">{tpl.name}</p>
-              </button>
-            ))}
+            {activeTemplates.map((tpl) => {
+              const tId = tpl.id || tpl._id;
+              return (
+                <button
+                  key={tId}
+                  type="button"
+                  onClick={() => setSelectedTemplateId(tId)}
+                  className={`border-2 rounded-lg p-2 transition-all ${
+                    selectedTemplateId === tId
+                      ? "border-[var(--color-primary)] bg-[var(--color-primary-light)]/20"
+                      : "border-theme hover:border-[var(--color-primary)]/50"
+                  }`}
+                >
+                  <img
+                    src={getImageUrl(tpl.imagePath)}
+                    alt={tpl.name}
+                    className="w-full aspect-square object-cover rounded mb-2 bg-white"
+                  />
+                  <p className="text-xs font-medium text-theme text-center leading-tight">{tpl.name}</p>
+                </button>
+              );
+            })}
           </div>
 
           {activeTemplates.length === 0 && (
