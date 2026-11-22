@@ -197,7 +197,8 @@ export default function StaffActionsMenu({
                 <span>Remove from Roster</span>
               </button>
             )}
-          </div>
+          </div>,
+          document.body
         )}
     </div>
   );
