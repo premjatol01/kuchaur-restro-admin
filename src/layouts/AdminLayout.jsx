@@ -70,8 +70,8 @@ export default function AdminLayout() {
     );
   }
 
-  // Role check: if authenticated but role is not restaurant_admin
-  if (user?.role && user.role !== "restaurant_admin") {
+  // Role check: if authenticated but role is not restaurant_admin or super_admin
+  if (user?.role && user.role !== "restaurant_admin" && user.role !== "super_admin") {
     return <RoleAccessDenied requiredRole="restaurant_admin" />;
   }
 

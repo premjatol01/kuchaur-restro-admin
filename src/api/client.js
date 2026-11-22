@@ -12,8 +12,13 @@ apiClient.interceptors.request.use((config) => {
   const token =
     localStorage.getItem("restaurant_admin_token") ||
     localStorage.getItem("restaurant_token");
-  if (token && !config.headers["Authorization"]) {
-    config.headers["Authorization"] = `Bearer ${token}`;
+  if (token) {
+    if (config.headers?.set) {
+      config.headers.set("Authorization", `Bearer ${token}`);
+    } else {
+      config.headers = config.headers || {};
+      config.headers["Authorization"] = `Bearer ${token}`;
+    }
   }
   return config;
 });
@@ -60,8 +65,13 @@ apiClient.interceptors.response.use(
     // 1. Handle Account Inactive (403 Forbidden)
     if (status === 403) {
       const msg = error.response?.data?.message || "";
-      const reason = msg.toLowerCase().includes("inactive") ? "inactive" : "forbidden";
-      clearAuthAndRedirect(reason);
+      const code = error.response?.data?.code || "";
+      // ONLY log out if the account or associated restaurant is truly inactive / suspended
+      if (code === "ACCOUNT_INACTIVE" || msg.toLowerCase().includes("inactive")) {
+        clearAuthAndRedirect("inactive");
+      }
+      // For feature gating (FEATURE_NOT_INCLUDED) or role permission errors, DO NOT log out!
+      // Simply reject the promise so the component or page can display an upgrade screen or toast.
       return Promise.reject(error);
     }
 
