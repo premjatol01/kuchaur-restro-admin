@@ -3,7 +3,7 @@ import React from "react";
 import ReactDOMServer from "react-dom/server";
 
 async function test() {
-  const rootDir = "D:/Prem Jatol/Tablly/mms-restaurant-admin";
+  const rootDir = "D:/Prem Jatol/KuchAur/mms-restaurant-admin";
   const server = await createServer({
     root: rootDir,
     server: { middlewareMode: true }
