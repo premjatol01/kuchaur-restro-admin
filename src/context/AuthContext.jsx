@@ -146,6 +146,7 @@ export const AuthProvider = ({ children }) => {
       email,
       password,
       rememberMe,
+      portal: "restaurant_admin",
     });
 
     const authToken = response.data?.data?.token;
@@ -154,6 +155,10 @@ export const AuthProvider = ({ children }) => {
 
     if (!authToken) {
       throw new Error(response.data?.message || "Login failed - no token returned");
+    }
+
+    if (authUser?.role && authUser.role !== "restaurant_admin") {
+      throw new Error("Authentication failed: Only Restaurant Admin or Staff accounts can access this portal.");
     }
 
     localStorage.setItem("restaurant_admin_token", authToken);

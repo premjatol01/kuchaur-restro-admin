@@ -5,8 +5,8 @@ import { useAuth } from "../hooks/useAuth";
 export default function PermissionGuard({ children, requiredPerm, adminOnly = false }) {
   const { user } = useAuth();
 
-  // If user is owner or super_admin or admin role, full access
-  if (!user?.isStaff && (user?.isOwner || user?.roleId === "admin" || user?.role === "super_admin")) {
+  // If user is owner or admin role, full access
+  if (!user?.isStaff && (user?.isOwner || user?.roleId === "admin")) {
     return children;
   }
 

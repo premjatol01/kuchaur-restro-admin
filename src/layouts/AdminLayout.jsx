@@ -20,7 +20,7 @@ export default function AdminLayout() {
   const marketingWebUrl = import.meta.env.VITE_MARKETING_WEBSITE_URL || "http://localhost:3000";
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && user?.role === "restaurant_admin") {
       // Pre-fetch live profile and subscription status
       useProfileStore.getState().fetchProfile().catch(() => {});
       useSubscriptionStore.getState().loadSubscription().catch(() => {});
@@ -41,7 +41,7 @@ export default function AdminLayout() {
         connectAdminSocket(user.restaurantId);
       }
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, user?.role, user?.restaurantId]);
 
   // When logging out, show clean transition loader (prevents access denied screen flash)
   if (isLoggingOut) {
@@ -79,8 +79,8 @@ export default function AdminLayout() {
     );
   }
 
-  // Role check: if authenticated but role is not restaurant_admin or super_admin
-  if (user?.role && user.role !== "restaurant_admin" && user.role !== "super_admin") {
+  // Role check: if authenticated but role is not restaurant_admin
+  if (user?.role && user.role !== "restaurant_admin") {
     return <RoleAccessDenied requiredRole="restaurant_admin" />;
   }
 

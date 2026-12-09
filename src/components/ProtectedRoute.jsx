@@ -21,9 +21,9 @@ export default function ProtectedRoute({ allowedRoles = ["restaurant_admin"] }) 
     return <Outlet />;
   }
 
-  // If authenticated, check if the user's role is allowed (super_admin has platform-wide access)
+  // If authenticated, check if the user's role is allowed
   const userRole = user?.role;
-  if (userRole && !allowedRoles.includes(userRole) && userRole !== "super_admin") {
+  if (userRole && !allowedRoles.includes(userRole)) {
     return <RoleAccessDenied requiredRole={allowedRoles[0]} />;
   }
 
