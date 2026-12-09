@@ -40,6 +40,7 @@ import {
   Tooltip,
 } from "recharts";
 import { formatDistanceToNow } from "date-fns";
+import { clear404Cache } from "../../api/client";
 import { getRestaurantAnalytics } from "../../api/analytics.api";
 
 function CustomChartTooltip({ active, payload, label, prefix = "", suffix = "" }) {
@@ -73,7 +74,10 @@ export default function DashboardPage() {
   const [error, setError] = useState(null);
   const [salesTimeframe, setSalesTimeframe] = useState("7d"); // '7d' | '30d'
 
-  const fetchAnalytics = async () => {
+  const fetchAnalytics = async (retry = false) => {
+    if (retry) {
+      clear404Cache("/restaurant/analytics");
+    }
     setLoading(true);
     setError(null);
 
@@ -86,7 +90,7 @@ export default function DashboardPage() {
       }
     } catch (err) {
       console.error("Dashboard analytics error:", err);
-      setError(err?.message || "Failed to connect to analytics service");
+      setError(err?.response?.data?.message || err?.message || "Failed to connect to analytics service");
     } finally {
       setLoading(false);
     }
@@ -170,7 +174,7 @@ export default function DashboardPage() {
             <AlertCircle size={16} /> {error}
           </span>
           <button
-            onClick={() => fetchAnalytics()}
+            onClick={() => fetchAnalytics(true)}
             className="underline font-bold cursor-pointer hover:text-red-700"
           >
             Retry

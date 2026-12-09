@@ -30,8 +30,15 @@ export default function MenuPage() {
 
   if (error) {
     return (
-      <div className="p-6 text-red-500 bg-red-50 dark:bg-red-950/30 rounded-lg border border-red-200">
-        {error}
+      <div className="p-6 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 rounded-lg border border-red-200 dark:border-red-900/50 flex items-center justify-between gap-4">
+        <span className="text-sm font-medium">{error}</span>
+        <button
+          type="button"
+          onClick={() => fetchMenuData(true)}
+          className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shrink-0 cursor-pointer transition-colors"
+        >
+          Retry
+        </button>
       </div>
     );
   }

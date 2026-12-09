@@ -1,5 +1,5 @@
 import React, { createContext, useState, useEffect, useCallback } from "react";
-import { apiClient } from "../api/client";
+import { apiClient, clear404Cache } from "../api/client";
 import { clearCachedSubscription } from "../hooks/useSubscriptionPlan";
 
 export const AuthContext = createContext();
@@ -122,6 +122,7 @@ export const AuthProvider = ({ children }) => {
   }, [token]);
 
   const login = useCallback((newToken, newUser, newRefreshToken = null, rememberMe = false) => {
+    clear404Cache();
     localStorage.setItem("restaurant_admin_token", newToken);
     if (rememberMe) {
       localStorage.setItem("restaurant_admin_remember", "true");
@@ -156,6 +157,7 @@ export const AuthProvider = ({ children }) => {
     }
 
     localStorage.setItem("restaurant_admin_token", authToken);
+    clear404Cache();
     if (rememberMe) {
       localStorage.setItem("restaurant_admin_remember", "true");
       if (authRefreshToken) {
@@ -191,6 +193,7 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem("restaurant_token");
     localStorage.removeItem("restaurant_refresh_token");
     localStorage.removeItem("restaurant_user");
+    clear404Cache();
     clearCachedSubscription();
 
     const marketingWebUrl = import.meta.env.VITE_MARKETING_WEBSITE_URL || "http://localhost:3000";

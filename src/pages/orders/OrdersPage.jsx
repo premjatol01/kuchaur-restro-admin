@@ -83,6 +83,7 @@ export default function OrdersPage() {
   };
   const pendingCount = useOrdersStore((state) => state.orders.filter((o) => o.status === "pending").length);
   const fetchData = useOrdersStore((state) => state.fetchData);
+  const ordersError = useOrdersStore((state) => state.error);
 
   // Fetch latest orders, tables, and menu data on render and tab switch
   useEffect(() => {
@@ -140,6 +141,18 @@ export default function OrdersPage() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-7rem)] pb-2">
+      {ordersError && (
+        <div className="flex-none mb-3 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs flex items-center justify-between gap-3">
+          <span className="font-medium">{ordersError}</span>
+          <button
+            type="button"
+            onClick={() => fetchData(true)}
+            className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold shrink-0 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
       <div className="flex-none mb-3 flex flex-col lg:flex-row lg:items-end lg:justify-end gap-4">
         <ExportControls />
       </div>

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { clear404Cache } from "../api/client";
 import { menuApi } from "../api/menu.api";
 import { useRestaurantMasterStore } from "./restaurantMasterStore";
 
@@ -19,8 +20,12 @@ export const useMenuStore = create((set, get) => ({
   error: null,
   loaded: false,
 
-  fetchMenuData: async () => {
-    if (get().loaded) return;
+  fetchMenuData: async (force = false) => {
+    if (get().loading) return;
+    if (!force && (get().loaded || get().error)) return;
+    if (force) {
+      clear404Cache("/menu");
+    }
     set({ loading: true, error: null });
     try {
       const [catRes, itemRes, comboRes] = await Promise.all([
@@ -34,11 +39,12 @@ export const useMenuStore = create((set, get) => ({
         combos: (comboRes.data?.data || []).map(norm),
         loading: false,
         loaded: true,
+        error: null,
       });
     } catch (err) {
       set({
         loading: false,
-        error: err?.response?.data?.message || "Failed to load menu data.",
+        error: err?.response?.data?.message || err?.message || "Failed to load menu data.",
       });
     }
   },

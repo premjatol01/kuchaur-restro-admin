@@ -42,6 +42,7 @@ export default function StaffPage() {
     searchQuery,
     roleFilter,
     statusFilter,
+    error,
     setSearchQuery,
     setRoleFilter,
     setStatusFilter,
@@ -158,6 +159,18 @@ export default function StaffPage() {
 
   return (
     <div className="space-y-6">
+      {error && (
+        <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs flex items-center justify-between gap-3">
+          <span className="font-medium">{error}</span>
+          <button
+            type="button"
+            onClick={() => fetchStaffMembers(true)}
+            className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold shrink-0 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
       {/* KPI Stats Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="bg-surface rounded-xl border border-theme p-4 shadow-xs">

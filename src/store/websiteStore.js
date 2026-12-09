@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { toast } from "sonner";
+import { clear404Cache } from "../api/client";
 import { websiteApi } from "../api/website.api";
 import { defaultSections } from "../pages/website/data/sections";
 import { DEFAULT_WEBSITE_COLORS, BASE_DOMAIN } from "../pages/website/utils/constants";
@@ -20,15 +21,25 @@ export const useWebsiteStore = create((set, get) => ({
   websiteColors: { ...DEFAULT_WEBSITE_COLORS },
   sections: [...defaultSections],
   loading: true,
+  isFetching: false,
+  loaded: false,
+  error: null,
 
   // Inquiries
   inquiries: [],
   inquiryStats: { total: 0, new: 0, inProgress: 0, resolved: 0 },
   inquiriesLoading: false,
+  inquiriesLoaded: false,
+  inquiriesError: null,
 
   // Load real website config & sections from backend API
-  loadProfile: async () => {
-    set({ loading: true });
+  loadProfile: async (force = false) => {
+    if (get().isFetching) return;
+    if (!force && (get().loaded || get().error)) return;
+    if (force) {
+      clear404Cache("/restaurant/website");
+    }
+    set({ loading: !get().loaded, isFetching: true, error: null });
     try {
       // Ensure profile is loaded so coverImage is present if not already fetched
       if (!useProfileStore.getState().profile) {
@@ -87,12 +98,17 @@ export const useWebsiteStore = create((set, get) => ({
             ? { ...DEFAULT_WEBSITE_COLORS, ...config.websiteColors }
             : { ...DEFAULT_WEBSITE_COLORS },
           sections: normalizedSections,
+          loaded: true,
+          error: null,
         });
       }
     } catch (err) {
       console.warn("Could not load website config, using defaults:", err);
+      set({
+        error: err?.response?.data?.message || err?.message || "Failed to load website settings.",
+      });
     } finally {
-      set({ loading: false });
+      set({ loading: false, isFetching: false });
     }
   },
 
@@ -283,8 +299,13 @@ export const useWebsiteStore = create((set, get) => ({
   },
 
   // Inquiries Actions
-  loadInquiries: async (params = {}) => {
-    set({ inquiriesLoading: true });
+  loadInquiries: async (params = {}, force = false) => {
+    if (get().inquiriesLoading) return;
+    if (!force && get().inquiriesError) return;
+    if (force) {
+      clear404Cache("/restaurant/website/inquiries");
+    }
+    set({ inquiriesLoading: true, inquiriesError: null });
     try {
       const [resList, resStats] = await Promise.all([
         websiteApi.getInquiries(params),
@@ -294,9 +315,14 @@ export const useWebsiteStore = create((set, get) => ({
       set({
         inquiries: resList.data?.data || [],
         inquiryStats: resStats.data?.data || { total: 0, new: 0, inProgress: 0, resolved: 0 },
+        inquiriesLoaded: true,
+        inquiriesError: null,
       });
     } catch (err) {
       console.warn("Could not load inquiries:", err);
+      set({
+        inquiriesError: err?.response?.data?.message || err?.message || "Failed to load inquiries.",
+      });
     } finally {
       set({ inquiriesLoading: false });
     }

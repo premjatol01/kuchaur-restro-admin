@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { clear404Cache } from "../api/client";
 import {
   getNotifications,
   markNotificationAsRead,
@@ -44,6 +45,7 @@ export const useNotificationStore = create((set, get) => ({
   notifications: [],
   unreadCount: 0,
   loading: false,
+  error: null,
   soundEnabled: localStorage.getItem("kuchaur_notification_sound") !== "false",
 
   setSoundEnabled: (enabled) => {
@@ -51,18 +53,25 @@ export const useNotificationStore = create((set, get) => ({
     set({ soundEnabled: enabled });
   },
 
-  fetchNotifications: async (unreadOnly = false) => {
-    set({ loading: true });
+  fetchNotifications: async (unreadOnly = false, force = false) => {
+    if (get().loading) return;
+    if (!force && get().error) return;
+    if (force) {
+      clear404Cache("/notifications");
+    }
+    set({ loading: true, error: null });
     try {
       const res = await getNotifications(unreadOnly);
       if (res.data?.success) {
         set({
           notifications: res.data.notifications || [],
           unreadCount: res.data.unreadCount ?? 0,
+          error: null,
         });
       }
     } catch (err) {
       console.warn("Could not fetch notifications:", err.message);
+      set({ error: err?.response?.data?.message || err?.message || "Failed to load notifications." });
     } finally {
       set({ loading: false });
     }

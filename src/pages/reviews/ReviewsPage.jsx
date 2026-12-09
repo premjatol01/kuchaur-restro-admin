@@ -145,7 +145,7 @@ export default function ReviewsPage() {
   };
 
   const renderContent = () => {
-    if (error) return <ErrorState message={error} onRetry={fetchReviews} />;
+    if (error) return <ErrorState message={error} onRetry={() => fetchReviews(true)} />;
 
     if (stats.total === 0) {
       return (

@@ -32,15 +32,15 @@ export default function SubscriptionPage() {
   const [ticketModalOpen, setTicketModalOpen] = useState(false);
   const [previewRequest, setPreviewRequest] = useState(null);
 
-  const load = async () => {
-    const ok = await loadSubscription();
-    if (!ok && useSubscriptionStore.getState().status === "error") {
+  const load = async (force = false) => {
+    const ok = await loadSubscription(force);
+    if (!ok && force && useSubscriptionStore.getState().status === "error") {
       toast.error("Couldn't load your subscription. Please try again.");
     }
   };
 
   useEffect(() => {
-    load();
+    load(false);
   }, []);
 
   // Quick handler to renew current plan
@@ -103,7 +103,7 @@ export default function SubscriptionPage() {
           description={error || "Something went wrong while loading your subscription details."}
           actionLabel="Try Again"
           actionIcon={RefreshCw}
-          onAction={load}
+          onAction={() => load(true)}
         />
       )}
 

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Globe, MessageSquare, Copy, Check, Eye, ExternalLink } from "lucide-react";
+import { Globe, MessageSquare, Copy, Check, Eye, ExternalLink, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useWebsiteStore } from "../../store/websiteStore";
 import { useMenuStore } from "../../store/menuStore";
@@ -32,7 +32,7 @@ export default function WebsitePage() {
   }
 
   const [activeTab, setActiveTab] = useState("builder");
-  const { websiteStatus, hasDraft, restaurantSlug, publishWebsite, unpublishWebsite, loadProfile, loading, restaurantId } = useWebsiteStore();
+  const { websiteStatus, hasDraft, restaurantSlug, publishWebsite, unpublishWebsite, loadProfile, loading, error, restaurantId } = useWebsiteStore();
   const [copied, setCopied] = useState(false);
   const [showPublishConfirm, setShowPublishConfirm] = useState(false);
 
@@ -46,6 +46,23 @@ export default function WebsitePage() {
       <div className="flex-1 flex flex-col items-center justify-center p-12 text-center h-[calc(100vh-7rem)]">
         <div className="inline-block w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3" />
         <p className="text-sm text-secondary">Loading website settings...</p>
+      </div>
+    );
+  }
+
+  if (error && !restaurantId) {
+    return (
+      <div className="p-6 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-sm flex items-center justify-between gap-4">
+        <span className="flex items-center gap-2 font-medium">
+          <AlertCircle size={18} /> {error}
+        </span>
+        <button
+          type="button"
+          onClick={() => loadProfile(true)}
+          className="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shrink-0 cursor-pointer transition-colors"
+        >
+          Retry
+        </button>
       </div>
     );
   }

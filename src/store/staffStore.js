@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { clear404Cache } from "../api/client";
 import { PRESET_ROLES } from "../pages/staff/data/staffData";
 import { staffApi } from "../api/staff.api";
 
@@ -38,6 +39,8 @@ export const useStaffStore = create((set, get) => ({
   roleFilter: "all",
   statusFilter: "all",
   loading: false,
+  loaded: false,
+  error: null,
 
   setSearchQuery: (q) => set({ searchQuery: q }),
   setRoleFilter: (r) => set({ roleFilter: r }),
@@ -68,16 +71,23 @@ export const useStaffStore = create((set, get) => ({
   },
 
   // Fetch real staff members from backend API
-  fetchStaffMembers: async () => {
-    set({ loading: true });
+  fetchStaffMembers: async (force = false) => {
+    if (get().loading) return;
+    if (!force && (get().loaded || get().error)) return;
+    if (force) {
+      clear404Cache("/restaurant/staff");
+    }
+    set({ loading: true, error: null });
     try {
       const res = await staffApi.getStaff();
       if (res.data?.success) {
         const staffList = res.data.data || [];
         get()._persist(staffList);
       }
+      set({ loaded: true, error: null });
     } catch (err) {
       console.warn("Could not fetch staff from API, using cached:", err.message);
+      set({ error: err?.response?.data?.message || err?.message || "Failed to load staff members." });
     } finally {
       set({ loading: false });
     }

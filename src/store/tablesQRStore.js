@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { clear404Cache } from "../api/client";
 import { tablesApi } from "../api/tables.api";
 
 // Normalizes MongoDB _id to id
@@ -18,9 +19,16 @@ export const useTablesQRStore = create((set, get) => ({
   error: null,
   loaded: false,
   templatesLoaded: false,
+  templatesLoading: false,
+  templatesError: null,
 
-  fetchData: async (force = false) => {
-    if (get().loaded && !force) return;
+  fetchData: async (force = false, retry = false) => {
+    if (get().loading) return;
+    if (!retry && get().error) return;
+    if (!force && get().loaded) return;
+    if (retry) {
+      clear404Cache("/restaurant/tables");
+    }
     set({ loading: !get().loaded, error: null });
     try {
       const [tablesRes, qrsRes] = await Promise.all([
@@ -33,24 +41,39 @@ export const useTablesQRStore = create((set, get) => ({
         maxTables: tablesRes.data?.maxTables || 50,
         planName: tablesRes.data?.planName || "Standard",
         loading: false,
-        loaded: true
+        loaded: true,
+        error: null,
       });
     } catch (err) {
-      set({ loading: false, error: err.response?.data?.message || "Failed to load tables data" });
+      set({
+        loading: false,
+        error: err?.response?.data?.message || err?.message || "Failed to load tables data",
+      });
     }
   },
 
-  fetchQRTemplates: async () => {
-    if (get().templatesLoaded) return;
+  fetchQRTemplates: async (force = false) => {
+    if (get().templatesLoading) return;
+    if (!force && (get().templatesLoaded || get().templatesError)) return;
+    if (force) {
+      clear404Cache("/qr-templates");
+    }
+    set({ templatesLoading: true, templatesError: null });
     try {
       const res = await tablesApi.getQRTemplates();
       const templates = Array.isArray(res.data) ? res.data : (res.data?.data || []);
       set({ 
         qrTemplates: templates.map(norm),
-        templatesLoaded: true
+        templatesLoaded: true,
+        templatesLoading: false,
+        templatesError: null,
       });
     } catch (err) {
       console.error("Failed to load QR templates", err);
+      set({
+        templatesLoading: false,
+        templatesError: err?.response?.data?.message || err?.message || "Failed to load QR templates",
+      });
     }
   },
 

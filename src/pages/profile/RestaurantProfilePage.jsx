@@ -94,7 +94,7 @@ export default function RestaurantProfilePage() {
       <div className="flex flex-col items-center justify-center py-24 gap-4 text-center">
         <p className="text-red-500 font-medium text-sm">{error}</p>
         <button
-          onClick={() => fetchProfile()}
+          onClick={() => fetchProfile(true)}
           className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:opacity-90 transition-opacity"
         >
           Retry

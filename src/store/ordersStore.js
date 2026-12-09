@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { clear404Cache } from "../api/client";
 import { ordersApi } from "../api/orders.api";
 import { useTablesQRStore } from "./tablesQRStore";
 import { useProfileStore } from "./profileStore";
@@ -109,11 +110,18 @@ export const useOrdersStore = create((set, get) => ({
   completedSessions: [],
   loading: false,
   loaded: false,
+  error: null,
 
   // -------------------------------------------------------------------------
   // Fetching live data from API
   // -------------------------------------------------------------------------
-  fetchData: async () => {
+  fetchData: async (retry = false) => {
+    if (get().loading) return;
+    if (!retry && get().error) return;
+    if (retry) {
+      clear404Cache("/orders");
+    }
+    set({ loading: true, error: null });
     try {
       const [ordersRes, sessionsRes] = await Promise.all([
         ordersApi.getOrders(),
@@ -131,10 +139,14 @@ export const useOrdersStore = create((set, get) => ({
         completedSessions,
         loading: false,
         loaded: true,
+        error: null,
       });
     } catch (err) {
       console.error("Failed to fetch orders/sessions:", err);
-      set({ loading: false });
+      set({
+        loading: false,
+        error: err?.response?.data?.message || err?.message || "Failed to load orders data.",
+      });
     }
   },
 

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { clear404Cache } from "../api/client";
 import { profileApi } from "../api/profile.api";
 import { subscriptionApi } from "../api/subscription.api";
 import { DUMMY_TABLES, createDummyQr, createDummyTable } from "../pages/profile/data/tablesData";
@@ -80,11 +81,17 @@ export const useProfileStore = create((set, get) => ({
   profile: null,
   originalProfile: null,
   loading: false,
+  profileLoaded: false,
   saving: false,
   error: null,
   isDirty: false,
 
-  fetchProfile: async () => {
+  fetchProfile: async (force = false) => {
+    if (get().loading) return;
+    if (!force && (get().profileLoaded || get().error)) return;
+    if (force) {
+      clear404Cache("/restaurant/profile");
+    }
     set({ loading: true, error: null });
     try {
       const { data } = await profileApi.get();
@@ -99,10 +106,12 @@ export const useProfileStore = create((set, get) => ({
         originalProfile: profile, 
         maxTables: maxTables,
         planName: planName,
-        loading: false 
+        loading: false,
+        profileLoaded: true,
+        error: null,
       });
     } catch (err) {
-      const message = err?.response?.data?.message || "Failed to load profile.";
+      const message = err?.response?.data?.message || err?.message || "Failed to load profile.";
       set({ loading: false, error: message });
     }
   },
@@ -251,9 +260,15 @@ export const useProfileStore = create((set, get) => ({
   menuCategories: [], // master catalogue; each category carries its own `items`
   menuSelection: { categoryIds: [], itemIds: [] }, // what this restaurant selected (saved)
   menuLoaded: false,
+  menuLoading: false,
 
-  fetchMenuMaster: async () => {
-    if (get().menuLoaded) return;
+  fetchMenuMaster: async (force = false) => {
+    if (get().menuLoading) return;
+    if (!force && get().menuLoaded) return;
+    if (force) {
+      clear404Cache("/master-menu");
+    }
+    set({ menuLoading: true });
     try {
       const [catRes, itemRes] = await Promise.all([
         profileApi.getMasterCategories(),
@@ -293,11 +308,11 @@ export const useProfileStore = create((set, get) => ({
       }));
 
       const savedSelection = get().profile?.masterMenuSelection || { categoryIds: [], itemIds: [] };
-      set({ menuCategories, menuSelection: savedSelection, menuLoaded: true });
+      set({ menuCategories, menuSelection: savedSelection, menuLoaded: true, menuLoading: false });
     } catch (err) {
       console.error("Failed to fetch master menu:", err);
       // Fallback to empty if error
-      set({ menuCategories: [], menuSelection: { categoryIds: [], itemIds: [] }, menuLoaded: true });
+      set({ menuCategories: [], menuSelection: { categoryIds: [], itemIds: [] }, menuLoaded: true, menuLoading: false });
     }
   },
 
@@ -423,25 +438,36 @@ export const useProfileStore = create((set, get) => ({
   // ---------- Templates ----------
   qrTemplates: [],
   templatesLoaded: false,
+  templatesLoading: false,
 
-  fetchQrTemplates: async () => {
-    if (get().templatesLoaded) return;
+  fetchQrTemplates: async (force = false) => {
+    if (get().templatesLoading) return;
+    if (!force && get().templatesLoaded) return;
+    set({ templatesLoading: true });
     try {
       const { data } = await profileApi.getTemplates();
-      set({ qrTemplates: data, templatesLoaded: true });
+      set({ qrTemplates: data, templatesLoaded: true, templatesLoading: false });
     } catch (error) {
       console.error("Failed to load templates", error);
-      set({ qrTemplates: [], templatesLoaded: true });
+      set({ qrTemplates: [], templatesLoaded: true, templatesLoading: false });
     }
   },
 
   // ---------- Tables ----------
   tables: [], 
   tablesLoaded: false,
+  tablesLoading: false,
+  tablesError: null,
   maxTables: 50,
   planName: "Standard",
 
-  fetchTables: async () => {
+  fetchTables: async (force = false) => {
+    if (get().tablesLoading) return;
+    if (!force && (get().tablesLoaded || get().tablesError)) return;
+    if (force) {
+      clear404Cache("/restaurant/tables");
+    }
+    set({ tablesLoading: true, tablesError: null });
     try {
       const { data } = await profileApi.getTables();
       const resolvedMax = data.maxTables || get().profile?.subscription?.maxTables || get().profile?.subscription?.package?.maxTables || 50;
@@ -450,11 +476,18 @@ export const useProfileStore = create((set, get) => ({
         tables: data.data || [], 
         maxTables: resolvedMax,
         planName: resolvedPlan,
-        tablesLoaded: true 
+        tablesLoaded: true,
+        tablesLoading: false,
+        tablesError: null,
       });
     } catch (error) {
       console.error("Failed to load tables", error);
-      set({ tables: [], tablesLoaded: true });
+      set({
+        tables: [],
+        tablesLoaded: true,
+        tablesLoading: false,
+        tablesError: error?.response?.data?.message || error?.message || "Failed to load tables",
+      });
     }
   },
 
@@ -497,9 +530,15 @@ export const useProfileStore = create((set, get) => ({
   // ---------- Subscription (read-only) ----------
   subscription: null,
   subscriptionLoading: false,
+  subscriptionError: null,
 
-  fetchSubscription: async () => {
-    set({ subscriptionLoading: true });
+  fetchSubscription: async (force = false) => {
+    if (get().subscriptionLoading) return;
+    if (!force && get().subscriptionError) return;
+    if (force) {
+      clear404Cache("/restaurant/subscription");
+    }
+    set({ subscriptionLoading: true, subscriptionError: null });
     try {
       const [subRes, tablesRes] = await Promise.all([
         subscriptionApi.getOverview(),
@@ -538,13 +577,17 @@ export const useProfileStore = create((set, get) => ({
           maxTables: subMaxTables,
           planName: subPlanName,
           subscriptionLoading: false,
+          subscriptionError: null,
         });
       } else {
-        set({ subscription: null, subscriptionLoading: false });
+        set({ subscription: null, subscriptionLoading: false, subscriptionError: null });
       }
     } catch (err) {
       console.error("Failed to load subscription in profile", err);
-      set({ subscriptionLoading: false });
+      set({
+        subscriptionLoading: false,
+        subscriptionError: err?.response?.data?.message || err?.message || "Failed to load subscription",
+      });
     }
   },
 }));

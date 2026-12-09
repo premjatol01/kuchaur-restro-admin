@@ -16,6 +16,7 @@ import {
   Bookmark
 } from "lucide-react";
 import { bizGrowthApi } from "../../api/bizGrowth.api";
+import { clear404Cache } from "../../api/client";
 import SearchInput from "../../components/ui/SearchInput";
 import EmptyState from "../../components/ui/EmptyState";
 import VideoPlayerModal from "./modals/VideoPlayerModal";
@@ -54,36 +55,47 @@ export default function BizGrowthPage() {
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState("all");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [search, setSearch] = useState("");
   const [selectedVideo, setSelectedVideo] = useState(null);
 
+  const fetchResources = async (retry = false, isMountedCheck = () => true) => {
+    if (!retry && error) return;
+    if (retry) {
+      clear404Cache("/biz-growth");
+    }
+    setLoading(true);
+    if (retry) setError(null);
+    try {
+      const res = await bizGrowthApi.getAll({
+        type: activeTab !== "all" ? activeTab : undefined,
+        category: selectedCategory !== "all" ? selectedCategory : undefined,
+        search: search.trim() || undefined,
+      });
+      const isSuccess = res?.data?.success ?? res?.success;
+      const dataPayload = res?.data?.data || res?.data || {};
+      if (isMountedCheck() && (isSuccess || dataPayload?.items)) {
+        setItems(dataPayload.items || []);
+        if (dataPayload.categories) {
+          setCategories(dataPayload.categories);
+        }
+        setError(null);
+      }
+    } catch (err) {
+      console.warn("Could not load Biz Growth resources:", err);
+      if (isMountedCheck()) {
+        setError(err?.response?.data?.message || err?.message || "Failed to load Biz Growth resources.");
+      }
+    } finally {
+      if (isMountedCheck()) setLoading(false);
+    }
+  };
+
   useEffect(() => {
     let isMounted = true;
-    const fetchResources = async () => {
-      setLoading(true);
-      try {
-        const res = await bizGrowthApi.getAll({
-          type: activeTab !== "all" ? activeTab : undefined,
-          category: selectedCategory !== "all" ? selectedCategory : undefined,
-          search: search.trim() || undefined,
-        });
-        const isSuccess = res?.data?.success ?? res?.success;
-        const dataPayload = res?.data?.data || res?.data || {};
-        if (isMounted && (isSuccess || dataPayload?.items)) {
-          setItems(dataPayload.items || []);
-          if (dataPayload.categories) {
-            setCategories(dataPayload.categories);
-          }
-        }
-      } catch (err) {
-        console.warn("Could not load Biz Growth resources:", err);
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    };
-    fetchResources();
+    fetchResources(false, () => isMounted);
     return () => {
       isMounted = false;
     };
@@ -264,6 +276,17 @@ export default function BizGrowthPage() {
               <div className="h-3 bg-surface-soft rounded w-2/3" />
             </div>
           ))}
+        </div>
+      ) : error ? (
+        <div className="p-6 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-sm flex items-center justify-between gap-4">
+          <span className="font-medium">{error}</span>
+          <button
+            type="button"
+            onClick={() => fetchResources(true)}
+            className="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shrink-0 cursor-pointer transition-colors"
+          >
+            Retry
+          </button>
         </div>
       ) : items.length === 0 ? (
         <div className="bg-surface rounded-2xl border border-theme p-12 text-center">

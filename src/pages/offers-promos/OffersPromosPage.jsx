@@ -407,9 +407,16 @@ export default function OffersPromosPage() {
             )}
           </h2>
           {error && (
-            <span className="text-xs text-red-500 bg-red-50 border border-red-200 px-2.5 py-1 rounded-md inline-block mt-1">
-              {error}
-            </span>
+            <div className="flex items-center gap-2 text-xs text-red-500 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 px-2.5 py-1 rounded-md mt-1">
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={() => fetchOffers(true)}
+                className="underline font-semibold cursor-pointer hover:text-red-700"
+              >
+                Retry
+              </button>
+            </div>
           )}
         </div>
         <div className="flex items-center gap-2.5">

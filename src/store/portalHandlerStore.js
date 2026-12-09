@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { toast } from "sonner";
+import { clear404Cache } from "../api/client";
 import { profileApi } from "../api/profile.api";
 import { menuApi } from "../api/menu.api";
 
@@ -279,19 +280,40 @@ export const usePortalHandlerStore = create((set, get) => ({
   activeTab: "categories", // Default to Top 5 Categories
   isDirty: false,
   loading: false,
+  loaded: false,
+  error: null,
   saving: false,
 
   setActiveTab: (tab) => set({ activeTab: tab }),
 
   // ─── Fetch live data from backend APIs ─────────────────────────────────────
-  fetchPortalData: async () => {
-    set({ loading: true });
+  fetchPortalData: async (force = false) => {
+    if (get().loading) return;
+    if (!force && (get().loaded || get().error)) return;
+    if (force) {
+      clear404Cache("/restaurant/profile");
+      clear404Cache("/menu");
+    }
+    set({ loading: true, error: null });
     try {
       const [profileRes, catRes, itemsRes] = await Promise.allSettled([
         profileApi.get(),
         menuApi.getCategories(),
         menuApi.getItems(),
       ]);
+
+      const allFailed =
+        profileRes.status === "rejected" &&
+        catRes.status === "rejected" &&
+        itemsRes.status === "rejected";
+      if (allFailed) {
+        const firstErr = profileRes.reason || catRes.reason || itemsRes.reason;
+        set({
+          loading: false,
+          error: firstErr?.response?.data?.message || firstErr?.message || "Failed to load portal data.",
+        });
+        return;
+      }
 
       const profile = profileRes.status === "fulfilled" ? profileRes.value?.data?.data : null;
       const categories = catRes.status === "fulfilled" ? catRes.value?.data?.data || [] : [];
@@ -428,10 +450,13 @@ export const usePortalHandlerStore = create((set, get) => ({
         },
       };
 
-      set({ portalData: mergedData, isDirty: false, loading: false });
+      set({ portalData: mergedData, isDirty: false, loading: false, loaded: true, error: null });
     } catch (err) {
       console.error("Failed to fetch portal data:", err);
-      set({ loading: false });
+      set({
+        loading: false,
+        error: err?.response?.data?.message || err?.message || "Failed to load portal data.",
+      });
     }
   },
 

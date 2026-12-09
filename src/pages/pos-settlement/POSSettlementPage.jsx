@@ -34,6 +34,7 @@ export default function POSSettlementPage() {
   const orders = useOrdersStore((state) => state.orders);
   const getTableName = useOrdersStore((state) => state.getTableName);
   const fetchOrdersData = useOrdersStore((state) => state.fetchData);
+  const ordersError = useOrdersStore((state) => state.error);
   const fetchTablesData = useTablesQRStore((state) => state.fetchData);
   const fetchProfile = useProfileStore((state) => state.fetchProfile);
   const endSession = useOrdersStore((state) => state.endSession);
@@ -97,6 +98,18 @@ export default function POSSettlementPage() {
 
   return (
     <div className="space-y-5 pb-12">
+      {ordersError && (
+        <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs flex items-center justify-between gap-3">
+          <span className="font-medium">{ordersError}</span>
+          <button
+            type="button"
+            onClick={() => fetchOrdersData(true)}
+            className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold shrink-0 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
       {/* KPI Cards Ribbon */}
       <POSKPICards
         activeUnsettledSessions={sessions}

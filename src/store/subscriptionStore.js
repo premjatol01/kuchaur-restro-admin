@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { clear404Cache } from "../api/client";
 import { subscriptionApi } from "../api/subscription.api";
 import { setCachedSubscription } from "../hooks/useSubscriptionPlan";
 
@@ -15,8 +16,13 @@ export const useSubscriptionStore = create((set, get) => ({
   error: null,
   submitting: false,
 
-  loadSubscription: async () => {
-    const firstLoad = get().status !== "ready";
+  loadSubscription: async (force = false) => {
+    if (get().status === "loading") return false;
+    if (!force && get().status === "error") return false;
+    if (force) {
+      clear404Cache("/restaurant/subscription");
+    }
+    const firstLoad = get().status !== "ready" || force;
     if (firstLoad) set({ status: "loading", error: null });
     try {
       const res = await subscriptionApi.getOverview();

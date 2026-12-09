@@ -18,6 +18,7 @@ import {
 import SelectReact from "react-select";
 import { toast } from "sonner";
 import { useAuth } from "../../hooks/useAuth";
+import { clear404Cache } from "../../api/client";
 import { accountApi } from "../../api/account.api";
 import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
@@ -32,6 +33,7 @@ export default function AccountPage() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState("details"); // 'details' | 'security'
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [updatingPassword, setUpdatingPassword] = useState(false);
 
@@ -67,9 +69,13 @@ export default function AccountPage() {
   const [passwordErrors, setPasswordErrors] = useState({});
 
   // Fetch account data
-  const loadAccount = async () => {
+  const loadAccount = async (retry = false) => {
+    if (retry) {
+      clear404Cache("/restaurant/account");
+    }
     try {
       setLoading(true);
+      setError(null);
       const res = await accountApi.getAccount();
       if (res.data?.success && res.data?.data) {
         const d = res.data.data;
@@ -89,11 +95,17 @@ export default function AccountPage() {
           country: addr.country || "India",
         });
       } else {
-        toast.error("Failed to load account details");
+        const msg = res.data?.message || "Failed to load account details";
+        setError(msg);
+        toast.error(msg);
       }
     } catch (err) {
       console.error("Error fetching account:", err);
-      toast.error(err.response?.data?.message || "Failed to load account details");
+      const msg = err.response?.data?.message || err.message || "Failed to load account details";
+      setError(msg);
+      if (!err?._notified404) {
+        toast.error(msg);
+      }
     } finally {
       setLoading(false);
     }
@@ -101,7 +113,7 @@ export default function AccountPage() {
 
   useEffect(() => {
     loadAccount();
-  }, [activeTab]);
+  }, []);
 
   const handleFieldChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -298,6 +310,20 @@ export default function AccountPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-12 pt-2">
+      {error && (
+        <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2 font-medium">
+            <AlertCircle size={16} /> {error}
+          </span>
+          <button
+            type="button"
+            onClick={() => loadAccount(true)}
+            className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold shrink-0 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
       {/* Overview Card */}
       <div className="bg-surface rounded-2xl border border-theme p-6 relative overflow-hidden shadow-sm">
         <div className="absolute top-0 right-0 w-80 h-80 bg-primary/5 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />

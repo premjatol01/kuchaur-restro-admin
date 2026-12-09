@@ -8,13 +8,14 @@ export function useMenuItems() {
   const menuItems = useMenuStore((state) => state.menuItems);
   const loading = useMenuStore((state) => state.loading);
   const loaded = useMenuStore((state) => state.loaded);
+  const error = useMenuStore((state) => state.error);
   const fetchMenuData = useMenuStore((state) => state.fetchMenuData);
 
   useEffect(() => {
-    if (!loaded && !loading) {
+    if (!loaded && !loading && !error) {
       fetchMenuData();
     }
-  }, [loaded, loading, fetchMenuData]);
+  }, [loaded, loading, error, fetchMenuData]);
 
   // Normalize items to ensure consistent isAvailable and isVeg flags
   const items = useMemo(() => {
@@ -35,6 +36,7 @@ export function useMenuItems() {
     items,
     loading,
     loaded,
+    error,
   };
 }
 

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { clear404Cache } from "../api/client";
 import { offersApi } from "../api/offers.api";
 
 // Normalizes MongoDB _id to id so components consistently use `id`
@@ -21,7 +22,11 @@ export const useOffersStore = create((set, get) => ({
   designerContact,
 
   fetchOffers: async (force = false) => {
-    if (get().loaded && !force) return;
+    if (get().loading) return;
+    if (!force && (get().loaded || get().error)) return;
+    if (force) {
+      clear404Cache("/offers");
+    }
     set({ loading: true, error: null });
     try {
       const res = await offersApi.getOffers();

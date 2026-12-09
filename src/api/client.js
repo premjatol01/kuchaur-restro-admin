@@ -1,4 +1,5 @@
 import axios from "axios";
+import { toast } from "sonner";
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
@@ -6,9 +7,69 @@ export const apiClient = axios.create({
 });
 
 // ---------------------------------------------------------------------------
+// 404 protection — prevent repeated automatic GET calls & show 404 message once.
+// ---------------------------------------------------------------------------
+const cached404Gets = new Map();
+const notified404Endpoints = new Set();
+const recent404Messages = new Map();
+const MESSAGE_DEDUPE_WINDOW_MS = 3000;
+
+const normalizeUrlPath = (url = "") => String(url).split("?")[0];
+
+const getRequestCacheKey = (config) => {
+  const method = (config?.method || "get").toUpperCase();
+  const url = config?.url || "";
+  let paramsKey = "";
+  if (config?.params && typeof config.params === "object") {
+    const entries = Object.entries(config.params)
+      .filter(([, v]) => v !== undefined && v !== null && v !== "")
+      .sort(([a], [b]) => a.localeCompare(b));
+    if (entries.length > 0) {
+      paramsKey = `?${entries.map(([k, v]) => `${k}=${String(v)}`).join("&")}`;
+    }
+  }
+  return `${method}:${url}${paramsKey}`;
+};
+
+export const clear404Cache = (urlPrefix = "") => {
+  if (!urlPrefix) {
+    cached404Gets.clear();
+    notified404Endpoints.clear();
+    recent404Messages.clear();
+    return;
+  }
+  for (const key of cached404Gets.keys()) {
+    if (key.includes(urlPrefix)) {
+      cached404Gets.delete(key);
+    }
+  }
+  for (const key of notified404Endpoints.keys()) {
+    if (key.includes(urlPrefix)) {
+      notified404Endpoints.delete(key);
+    }
+  }
+};
+
+// ---------------------------------------------------------------------------
 // Request interceptor — attach Bearer token from localStorage as a fallback.
 // ---------------------------------------------------------------------------
 apiClient.interceptors.request.use((config) => {
+  const method = (config.method || "get").toLowerCase();
+  if (method === "get" && !config.skip404Guard) {
+    const cacheKey = getRequestCacheKey(config);
+    const cachedErr = cached404Gets.get(cacheKey);
+    if (cachedErr) {
+      const blockedError = Object.assign(new Error(cachedErr.message || "Resource not found (404)"), {
+        config,
+        response: cachedErr.response,
+        isAxiosError: true,
+        _isCached404: true,
+        _notified404: true,
+      });
+      return Promise.reject(blockedError);
+    }
+  }
+
   const token =
     localStorage.getItem("restaurant_admin_token") ||
     localStorage.getItem("restaurant_token");
@@ -41,6 +102,7 @@ const processQueue = (error, token = null) => {
 };
 
 const clearAuthAndRedirect = (reason = "") => {
+  clear404Cache();
   localStorage.removeItem("restaurant_admin_token");
   localStorage.removeItem("restaurant_admin_refresh_token");
   localStorage.removeItem("restaurant_admin_remember");
@@ -57,10 +119,58 @@ const clearAuthAndRedirect = (reason = "") => {
 };
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const reqConfig = response?.config;
+    if (reqConfig) {
+      const cacheKey = getRequestCacheKey(reqConfig);
+      const endpointKey = `${(reqConfig.method || "get").toUpperCase()}:${normalizeUrlPath(reqConfig.url)}`;
+      cached404Gets.delete(cacheKey);
+      notified404Endpoints.delete(endpointKey);
+    }
+    return response;
+  },
   async (error) => {
+    if (error?._isCached404) {
+      return Promise.reject(error);
+    }
+
     const originalRequest = error.config;
     const status = error.response?.status;
+
+    // 0. Handle Not Found (404) — cache GET failures to stop repeat calls and notify once
+    if (status === 404 && originalRequest) {
+      const reqMethod = (originalRequest.method || "get").toUpperCase();
+      const urlPath = normalizeUrlPath(originalRequest.url);
+      const endpointKey = `${reqMethod}:${urlPath}`;
+
+      if (reqMethod === "GET") {
+        cached404Gets.set(getRequestCacheKey(originalRequest), {
+          message: error.response?.data?.message || error.message,
+          response: error.response,
+        });
+      }
+
+      const serverMsg = error.response?.data?.message;
+      const displayMsg =
+        typeof serverMsg === "string" && serverMsg.trim()
+          ? serverMsg.trim()
+          : "Requested resource or API endpoint was not found (404).";
+
+      const now = Date.now();
+      const lastShownAt = recent404Messages.get(displayMsg) || 0;
+      const isBurstDuplicate = now - lastShownAt < MESSAGE_DEDUPE_WINDOW_MS;
+
+      if (!notified404Endpoints.has(endpointKey) && !isBurstDuplicate) {
+        notified404Endpoints.add(endpointKey);
+        recent404Messages.set(displayMsg, now);
+        toast.error(displayMsg, { id: `http-404-${endpointKey}` });
+      } else {
+        notified404Endpoints.add(endpointKey);
+      }
+
+      error._notified404 = true;
+      return Promise.reject(error);
+    }
 
     // 1. Handle Account Inactive (403 Forbidden)
     if (status === 403) {

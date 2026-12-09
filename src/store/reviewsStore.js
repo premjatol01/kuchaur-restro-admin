@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { clear404Cache } from "../api/client";
 import { reviewsApi } from "../api/reviews.api";
 
 export const PAGE_SIZE = 10;
@@ -19,7 +20,11 @@ export const useReviewsStore = create((set, get) => ({
   loaded: false, // true once the first successful load has finished
   error: null,
 
-  fetchReviews: async () => {
+  fetchReviews: async (force = false) => {
+    if (!force && (get().loading || get().error)) return;
+    if (force) {
+      clear404Cache("/reviews");
+    }
     const seq = ++requestSeq;
     set({ loading: true, error: null });
     try {
@@ -54,17 +59,17 @@ export const useReviewsStore = create((set, get) => ({
   // Changing any filter goes back to page 1.
   setFilters: (patch) => {
     set((s) => ({ filters: { ...s.filters, ...patch }, page: 1 }));
-    return get().fetchReviews();
+    return get().fetchReviews(true);
   },
 
   clearFilters: () => {
     set({ filters: { ...EMPTY_FILTERS }, page: 1 });
-    return get().fetchReviews();
+    return get().fetchReviews(true);
   },
 
   setPage: (page) => {
     set({ page });
-    return get().fetchReviews();
+    return get().fetchReviews(true);
   },
 
   // status: "accepted" | "rejected". Only pending reviews can be moderated.
