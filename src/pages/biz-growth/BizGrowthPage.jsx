@@ -286,7 +286,7 @@ export default function BizGrowthPage() {
             onClick={() => fetchResources(true)}
             className="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shrink-0 cursor-pointer transition-colors"
           >
-            Retry!
+            Retry
           </button>
         </div>
       ) : items.length === 0 ? (
