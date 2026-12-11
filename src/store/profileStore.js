@@ -1,3 +1,4 @@
+import { getBackendOrigin } from "../utils/network";
 import { create } from "zustand";
 import { clear404Cache } from "../api/client";
 import { profileApi } from "../api/profile.api";
@@ -278,7 +279,7 @@ export const useProfileStore = create((set, get) => ({
       const rawCategories = catRes.data.data || [];
       const rawItems = itemRes.data.data || [];
 
-      const baseUrl = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace('/api', '');
+      const baseUrl = getBackendOrigin();
       const getImageUrl = (path) => (path && !path.startsWith('http') ? `${baseUrl}${path}` : path);
 
       const itemsByCat = {};

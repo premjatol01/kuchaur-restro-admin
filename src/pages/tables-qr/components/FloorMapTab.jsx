@@ -1,3 +1,4 @@
+import { getBackendOrigin } from "../../../utils/network";
 import React, { useState, useMemo, useEffect } from "react";
 import {
   Users,
@@ -693,7 +694,7 @@ import { useProfileStore } from "../../../store/profileStore";
                             src={
                               viewQrTable.qr.imageUrl.startsWith("http")
                                 ? viewQrTable.qr.imageUrl
-                                : `http://localhost:5000${viewQrTable.qr.imageUrl}`
+                                : `${getBackendOrigin()}${viewQrTable.qr.imageUrl}`
                             }
                             alt={viewQrTable.tableNo}
                             className="w-48 h-48 object-contain mx-auto"

@@ -1,8 +1,9 @@
 import axios from "axios";
 import { toast } from "sonner";
+import { getApiUrl, getRuntimeHostOrigin } from "../utils/network";
 
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
+  baseURL: getApiUrl(),
   withCredentials: true, // sends HttpOnly JWT cookies automatically
 });
 
@@ -110,7 +111,7 @@ const clearAuthAndRedirect = (reason = "") => {
   localStorage.removeItem("restaurant_user");
 
   const marketingWebUrl =
-    import.meta.env.VITE_MARKETING_WEBSITE_URL || "http://localhost:3000";
+    import.meta.env.VITE_MARKETING_WEBSITE_URL || getRuntimeHostOrigin(3000);
   const target = reason
     ? `${marketingWebUrl}/login?error=${encodeURIComponent(reason)}`
     : `${marketingWebUrl}/login`;
@@ -229,7 +230,7 @@ apiClient.interceptors.response.use(
 
       try {
         const refreshRes = await axios.post(
-          `${import.meta.env.VITE_API_URL || "http://localhost:5000/api"}/auth/refresh-token`,
+          `${getApiUrl()}/auth/refresh-token`,
           { refreshToken },
           { withCredentials: true }
         );

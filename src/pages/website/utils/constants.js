@@ -1,9 +1,9 @@
+import { getRuntimeHostWithPort } from "../../../utils/network";
 // Shared constants for the Website module.
 
 export const MAIN_WEBSITE_DOMAIN =
   import.meta.env.VITE_MAIN_WEBSITE_DOMAIN ||
-  import.meta.env.VITE_BASE_DOMAIN ||
-  "localhost:3000";
+  import.meta.env.VITE_BASE_DOMAIN || getRuntimeHostWithPort(3000);
 
 export const BASE_DOMAIN = MAIN_WEBSITE_DOMAIN;
 

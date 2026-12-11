@@ -1,3 +1,4 @@
+import { getBackendOrigin } from "../../utils/network";
 import { useState, useEffect, useMemo } from "react";
 import {
   Search,
@@ -134,7 +135,7 @@ export default function BizGrowthPage() {
                   featuredItem.thumbnail
                     ? featuredItem.thumbnail.startsWith("http")
                       ? featuredItem.thumbnail
-                      : `http://localhost:5000${featuredItem.thumbnail}`
+                      : `${getBackendOrigin()}${featuredItem.thumbnail}`
                     : "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=800&auto=format&fit=crop&q=80"
                 }
                 alt={featuredItem.title}
@@ -304,7 +305,7 @@ export default function BizGrowthPage() {
             const thumb = item.thumbnail
               ? item.thumbnail.startsWith("http")
                 ? item.thumbnail
-                : `http://localhost:5000${item.thumbnail}`
+                : `${getBackendOrigin()}${item.thumbnail}`
               : null;
 
             return (

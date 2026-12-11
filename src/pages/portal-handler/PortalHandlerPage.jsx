@@ -1,3 +1,4 @@
+import { getRuntimeHostWithPort } from "../../utils/network";
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -69,8 +70,7 @@ export default function PortalHandlerPage() {
 
   const mainDomain =
     import.meta.env.VITE_MAIN_WEBSITE_DOMAIN ||
-    import.meta.env.VITE_BASE_DOMAIN ||
-    "localhost:3000";
+    import.meta.env.VITE_BASE_DOMAIN || getRuntimeHostWithPort(3000);
   const protocol = window.location.protocol === "https:" ? "https:" : "http:";
   const subdomain = portalData?.general?.subdomain || "spicegarden";
 

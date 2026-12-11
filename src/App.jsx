@@ -1,3 +1,4 @@
+import { getRuntimeHostWithPort } from "./utils/network";
 import React, { Suspense, lazy, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "sonner";
@@ -39,8 +40,7 @@ function RestaurantWebsiteRedirect() {
   useEffect(() => {
     const mainDomain =
       import.meta.env.VITE_MAIN_WEBSITE_DOMAIN ||
-      import.meta.env.VITE_BASE_DOMAIN ||
-      "localhost:3000";
+      import.meta.env.VITE_BASE_DOMAIN || getRuntimeHostWithPort(3000);
     const protocol = window.location.protocol === "https:" ? "https:" : "http:";
     const pathParts = window.location.pathname.split("/").filter(Boolean);
     const slug = pathParts[0] || "restaurant";

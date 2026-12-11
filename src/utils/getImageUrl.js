@@ -1,3 +1,5 @@
+import { getApiUrl } from "./network";
+
 export const getImageUrl = (path) => {
   if (!path) return "";
   if (typeof path === "object" && path !== null) {
@@ -14,10 +16,10 @@ export const getImageUrl = (path) => {
     return path;
   }
 
-  const apiUrl =
-    import.meta.env.VITE_API_BASE_URL ||
-    import.meta.env.VITE_API_URL ||
-    "http://localhost:5000/api";
+  const apiUrl = getApiUrl();
+
+
+
   const baseUrl = apiUrl.replace(/\/api\/?$/, "");
 
   return `${baseUrl}${path.startsWith("/") ? "" : "/"}${path}`;

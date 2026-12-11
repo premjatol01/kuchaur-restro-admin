@@ -1,3 +1,4 @@
+import { getRuntimeHostWithPort } from "../../../utils/network";
 import React, { useState } from "react";
 import { Mail, Copy, Check, ExternalLink, ShieldCheck, Clock, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -12,7 +13,7 @@ export default function InvitationEmailModal({ isOpen, onClose, member }) {
   if (!isOpen || !member) return null;
 
   const restaurantName = profile?.name || "Your Restaurant";
-  const mainDomain = import.meta.env.VITE_MAIN_WEBSITE_DOMAIN || "localhost:3000";
+  const mainDomain = import.meta.env.VITE_MAIN_WEBSITE_DOMAIN || getRuntimeHostWithPort(3000);
   const protocol = window.location.protocol === "https:" ? "https:" : "http:";
   const activationUrl = `${protocol}//${mainDomain}/setup-password?token=${member.activationToken || "demo_token_123"}&email=${encodeURIComponent(member.email)}`;
 
