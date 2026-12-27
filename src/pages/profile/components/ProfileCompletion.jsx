@@ -20,14 +20,14 @@ export default function ProfileCompletion({ onTabChange }) {
   const TAB_MAP = { basic: "basic", logo: "branding", cover: "branding", contact: "contact", address: "address", hours: "hours", social: "social" };
 
   return (
-    <div className="bg-surface rounded-xl border border-theme p-5">
+    <div className="bg-surface rounded-2xl border border-theme p-5">
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-semibold text-theme">Profile Completion</h3>
-        <span className="text-sm font-bold text-[var(--color-primary)]">{percentage}%</span>
+        <h3 className="text-sm font-medium text-theme">Profile completion</h3>
+        <span className="text-sm font-medium font-mono-tabular text-primary">{percentage}%</span>
       </div>
-      <div className="w-full bg-gray-100 dark:bg-gray-700 rounded-full h-2 mb-4">
+      <div className="w-full bg-surface-raised rounded-full h-2 mb-4">
         <div
-          className="h-2 rounded-full bg-[var(--color-primary)] transition-all duration-500"
+          className="h-2 rounded-full bg-primary transition-[width] duration-300"
           style={{ width: `${percentage}%` }}
         />
       </div>

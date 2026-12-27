@@ -73,7 +73,7 @@ export default function WebsiteBuilder() {
     const Editor = EDITORS[editingSection.type];
     if (Editor) {
       return (
-        <div className="bg-surface border border-theme rounded-xl p-5">
+        <div className="bg-surface border border-theme rounded-2xl p-5">
           <Editor
             key={editingSection._id || editingSection.id}
             section={editingSection}
@@ -89,9 +89,9 @@ export default function WebsiteBuilder() {
     <div className="space-y-6">
       <SubdomainSettings />
 
-      <div className="space-y-4">
+      <div className="space-y-3">
         <div>
-          <h2 className="font-semibold text-theme">Website Sections</h2>
+          <h2 className="text-[15px] font-semibold text-theme">Website sections</h2>
           <p className="text-xs text-secondary">Turn sections on or off and edit their content</p>
         </div>
         {sortedSections.map((section) => (

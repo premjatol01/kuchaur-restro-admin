@@ -120,33 +120,33 @@ export default function CompletedTab() {
           />
         </div>
       ) : (
-        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-xl overflow-hidden shadow-xs">
+        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
           <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
             <table className="w-full text-sm border-collapse text-left">
-              <thead className="bg-primary-light/30 border-b border-theme sticky top-0 z-10 backdrop-blur-sm bg-surface/95">
+              <thead className="bg-surface border-b border-theme sticky top-0 z-10">
                 <tr>
-                  <th className="text-left px-5 py-3.5 font-medium text-theme">Session</th>
-                  <th className="text-left px-4 py-3.5 font-medium text-theme">Table</th>
-                  <th className="text-left px-4 py-3.5 font-medium text-theme">Orders</th>
-                  <th className="text-left px-4 py-3.5 font-medium text-theme">Total</th>
-                  <th className="text-left px-4 py-3.5 font-medium text-theme">Closed At</th>
-                  <th className="text-right px-5 py-3.5 font-medium text-theme">Actions</th>
+                  <th className="text-left px-5 py-3 text-xs font-medium text-muted">Session</th>
+                  <th className="text-left px-4 py-3 text-xs font-medium text-muted">Table</th>
+                  <th className="text-left px-4 py-3 text-xs font-medium text-muted">Orders</th>
+                  <th className="text-left px-4 py-3 text-xs font-medium text-muted">Total</th>
+                  <th className="text-left px-4 py-3 text-xs font-medium text-muted">Closed at</th>
+                  <th className="text-right px-5 py-3 text-xs font-medium text-muted">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredSessions.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-20 text-center text-secondary">
-                      No sessions match your filters.
+                    <td colSpan={6} className="px-4 py-20 text-center text-sm text-muted">
+                      No sessions match your filters
                     </td>
                   </tr>
                 ) : (
                   paginatedSessions.map((session) => (
-                    <tr key={session.id} className="border-b border-theme last:border-0 hover:bg-primary-light/10 transition-colors">
-                      <td className="px-5 py-3.5 font-semibold text-theme">{session.sessionNumber}</td>
+                    <tr key={session.id} className="border-b border-theme-faded last:border-0 hover:bg-surface-raised/45 transition-colors duration-150">
+                      <td className="px-5 py-3.5 font-medium font-mono-tabular text-theme">{session.sessionNumber}</td>
                       <td className="px-4 py-3.5 text-theme">{getTableName(session.tableId)}</td>
-                      <td className="px-4 py-3.5 text-theme font-medium">{session.orderIds.length}</td>
-                      <td className="px-4 py-3.5 font-bold text-theme">₹{session.total}</td>
+                      <td className="px-4 py-3.5 font-mono-tabular text-secondary">{session.orderIds.length}</td>
+                      <td className="px-4 py-3.5 font-medium font-mono-tabular text-theme">₹{session.total}</td>
                       <td className="px-4 py-3.5 text-secondary">
                         {session.closedAt ? new Date(session.closedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}
                       </td>

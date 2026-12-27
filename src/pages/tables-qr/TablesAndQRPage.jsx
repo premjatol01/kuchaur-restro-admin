@@ -56,7 +56,7 @@ export default function TablesAndQRPage() {
   if (loading) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-12 text-center h-[calc(100vh-7rem)]">
-        <div className="inline-block w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3" />
+        <div className="inline-block w-7 h-7 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
         <p className="text-sm text-secondary">Loading tables and floor map...</p>
       </div>
     );
@@ -64,12 +64,12 @@ export default function TablesAndQRPage() {
 
   if (error && !loaded) {
     return (
-      <div className="p-6 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-sm flex items-center justify-between gap-4">
+      <div className="p-5 rounded-2xl bg-surface border border-theme text-[#dc2626] text-sm flex items-center justify-between gap-4">
         <span className="font-medium">{error}</span>
         <button
           type="button"
           onClick={() => fetchData(true, true)}
-          className="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shrink-0 cursor-pointer transition-colors"
+          className="px-3.5 py-1.5 rounded-lg bg-[#dc2626] hover:bg-[#b91c1c] text-white text-xs font-medium shrink-0 cursor-pointer transition-colors"
         >
           Retry
         </button>

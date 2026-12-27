@@ -61,7 +61,7 @@ export default function Select({
       fontSize: "0.875rem",
       cursor: state.isDisabled ? "not-allowed" : "pointer",
       opacity: state.isDisabled ? 0.6 : 1,
-      transition: "all 0.15s ease",
+      transition: "border-color 0.15s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.15s cubic-bezier(0.22, 1, 0.36, 1)",
     }),
     valueContainer: (base) => ({
       ...base,

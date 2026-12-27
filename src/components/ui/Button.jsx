@@ -1,11 +1,11 @@
 export default function Button({ children, variant = "primary", size = "md", loading = false, className = "", ...props }) {
-  const base = "inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
-  const sizes = { sm: "px-3 py-1.5 text-xs", md: "px-4 py-2 text-sm", lg: "px-5 py-2.5 text-base" };
+  const base = "inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed";
+  const sizes = { sm: "h-8 px-3 text-xs", md: "h-9 px-4 text-sm", lg: "h-11 px-5 text-sm" };
   const variants = {
-    primary: "bg-primary text-white hover:bg-[var(--color-primary-hover)]",
-    secondary: "bg-surface border border-theme text-theme hover:bg-[var(--color-border)]",
-    danger: "bg-red-500 text-white hover:bg-red-600",
-    ghost: "text-theme hover:bg-secondary",
+    primary: "bg-primary text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-[var(--color-primary-hover)]",
+    secondary: "bg-surface border border-theme text-theme hover:bg-surface-raised",
+    danger: "bg-red-600 text-white hover:bg-red-700",
+    ghost: "text-secondary hover:text-theme hover:bg-surface-raised",
   };
 
   const buttonType = props.type || "button";

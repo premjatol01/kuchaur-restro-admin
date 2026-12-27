@@ -92,10 +92,10 @@ export default function SectionCard({ section, onEdit }) {
   const meta = getSectionMeta(section, popularCount, profileCover);
 
   return (
-    <div className={`border border-theme rounded-lg p-4 bg-surface ${section.enabled ? "" : "opacity-60"}`}>
+    <div className={`border border-theme rounded-2xl p-4 bg-surface transition-colors hover:border-theme-strong ${section.enabled ? "" : "opacity-60"}`}>
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-lg bg-primary-soft text-primary shrink-0 flex items-center justify-center overflow-hidden border border-theme">
+          <div className="w-9 h-9 rounded-lg bg-surface-raised text-secondary shrink-0 flex items-center justify-center overflow-hidden border border-theme">
             {heroImage ? (
               <img
                 src={getImageUrl(heroImage)}
@@ -103,19 +103,19 @@ export default function SectionCard({ section, onEdit }) {
                 className="w-full h-full object-cover"
               />
             ) : (
-              <Icon size={18} />
+              <Icon size={16} strokeWidth={1.5} />
             )}
           </div>
           <div className="min-w-0">
-            <h3 className="font-medium text-theme">{section.title}</h3>
+            <h3 className="font-medium text-theme text-[14px]">{section.title}</h3>
             <p className="text-xs text-secondary truncate">
               {section.description}
               {meta && <span> &middot; {meta}</span>}
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <label className="flex items-center gap-2 text-sm">
+        <div className="flex items-center gap-2.5 shrink-0">
+          <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
             <input
               type="checkbox"
               checked={section.enabled}
@@ -126,11 +126,11 @@ export default function SectionCard({ section, onEdit }) {
           </label>
           <button
             onClick={() => onEdit(section)}
-            className="p-1.5 text-secondary hover-text-primary hover-bg-primary-soft rounded"
+            className="p-2 text-secondary hover:text-theme hover:bg-surface-raised rounded-lg transition-colors cursor-pointer"
             title="Edit section"
             aria-label={`Edit ${section.title}`}
           >
-            <Pencil size={16} />
+            <Pencil size={15} strokeWidth={1.5} />
           </button>
         </div>
       </div>

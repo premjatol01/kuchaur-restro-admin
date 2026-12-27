@@ -2,7 +2,7 @@
 const block = { backgroundColor: "var(--color-border)" };
 
 function Bar({ className }) {
-  return <div className={`animate-pulse rounded ${className}`} style={block} />;
+  return <div className={`rounded-lg opacity-70 ${className}`} style={block} />;
 }
 
 export default function SubscriptionSkeleton() {

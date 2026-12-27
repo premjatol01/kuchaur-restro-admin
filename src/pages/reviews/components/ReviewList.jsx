@@ -66,15 +66,15 @@ function ReviewTable({ reviews, onAccept, onReject, onTogglePortfolio }) {
   return (
     <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
       <table className="w-full text-sm border-collapse text-left">
-        <thead className="bg-primary-light/30 border-b border-theme sticky top-0 z-10 backdrop-blur-sm bg-surface/95">
+        <thead className="bg-surface-raised border-b border-theme sticky top-0 z-10">
           <tr>
-            <th className="text-left px-5 py-3.5 font-medium text-theme">Customer</th>
-            <th className="text-left px-4 py-3.5 font-medium text-theme">Rating</th>
-            <th className="text-left px-4 py-3.5 font-medium text-theme">Review</th>
-            <th className="text-left px-4 py-3.5 font-medium text-theme whitespace-nowrap">Submitted</th>
-            <th className="text-left px-4 py-3.5 font-medium text-theme">Status</th>
-            <th className="text-center px-4 py-3.5 font-medium text-theme whitespace-nowrap">Portfolio (Top 5)</th>
-            <th className="text-right px-5 py-3.5 font-medium text-theme">Actions</th>
+            <th className="text-left px-5 py-3 text-[12px] font-medium text-secondary">Customer</th>
+            <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Rating</th>
+            <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Review</th>
+            <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary whitespace-nowrap">Submitted</th>
+            <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Status</th>
+            <th className="text-center px-4 py-3 text-[12px] font-medium text-secondary whitespace-nowrap">Portfolio (Top 5)</th>
+            <th className="text-right px-5 py-3 text-[12px] font-medium text-secondary">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -83,13 +83,13 @@ function ReviewTable({ reviews, onAccept, onReject, onTogglePortfolio }) {
             const isSelected = Boolean(review.selectedForPortfolio);
 
             return (
-              <tr key={review.id || review._id} className="border-b border-theme last:border-0 hover:bg-primary-light/10 align-top transition-colors">
+              <tr key={review.id || review._id} className="border-b border-theme last:border-0 hover:bg-surface-raised/60 align-top transition-colors">
                 <td className="px-5 py-3.5"><CustomerName name={review.customerName} mobile={review.customerMobile} tableName={review.tableName} /></td>
                 <td className="px-4 py-3.5"><StarRating rating={review.rating} /></td>
                 <td className="px-4 py-3.5 max-w-md"><Comment text={review.comment} /></td>
                 <td className="px-4 py-3.5 whitespace-nowrap">
-                  <p className="text-theme font-medium">{formatDate(review.submittedAt)}</p>
-                  <p className="text-xs text-secondary">{formatTime(review.submittedAt)}</p>
+                  <p className="text-theme font-medium font-mono-tabular">{formatDate(review.submittedAt)}</p>
+                  <p className="text-xs text-secondary font-mono-tabular">{formatTime(review.submittedAt)}</p>
                 </td>
                 <td className="px-4 py-3.5"><ReviewStatusBadge status={review.status} /></td>
                 <td className="px-4 py-3.5 text-center whitespace-nowrap">
@@ -97,10 +97,10 @@ function ReviewTable({ reviews, onAccept, onReject, onTogglePortfolio }) {
                     <button
                       type="button"
                       onClick={() => onTogglePortfolio && onTogglePortfolio(review)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shadow-2xs ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                         isSelected
-                          ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/40 hover:bg-amber-500/25"
-                          : "bg-surface text-secondary hover:text-theme border border-theme hover:bg-primary-light/40"
+                          ? "bg-primary-light text-primary border border-primary/20"
+                          : "bg-surface text-secondary hover:text-theme border border-theme hover:bg-surface-raised"
                       }`}
                       title={
                         isSelected
@@ -110,16 +110,16 @@ function ReviewTable({ reviews, onAccept, onReject, onTogglePortfolio }) {
                     >
                       <Star
                         size={13}
-                        className={isSelected ? "fill-amber-500 text-amber-500" : "text-secondary"}
+                        className={isSelected ? "fill-current text-primary" : "text-muted"}
                       />
-                      <span>{isSelected ? "On Portfolio" : "Feature"}</span>
+                      <span>{isSelected ? "On portfolio" : "Feature"}</span>
                     </button>
                   ) : (
                     <span
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] text-secondary/40 border border-theme/30 bg-surface/40 cursor-not-allowed"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] text-muted border border-theme bg-surface-raised/50 cursor-not-allowed"
                       title="Accept this review first before featuring on portfolio"
                     >
-                      <Star size={11} className="opacity-30" />
+                      <Star size={11} className="opacity-40" />
                       <span>Accept first</span>
                     </span>
                   )}
@@ -139,7 +139,7 @@ function ReviewCard({ review, onAccept, onReject, onTogglePortfolio }) {
   const isSelected = Boolean(review.selectedForPortfolio);
 
   return (
-    <div className="bg-surface rounded-xl border border-theme p-4 space-y-3 shadow-sm">
+    <div className="bg-surface rounded-2xl border border-theme p-4 space-y-3">
       <div className="flex items-start justify-between gap-2">
         <CustomerName name={review.customerName} mobile={review.customerMobile} tableName={review.tableName} />
         <ReviewStatusBadge status={review.status} />
@@ -150,14 +150,14 @@ function ReviewCard({ review, onAccept, onReject, onTogglePortfolio }) {
           <button
             type="button"
             onClick={() => onTogglePortfolio && onTogglePortfolio(review)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
               isSelected
-                ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/40"
-                : "bg-surface text-secondary border border-theme hover:bg-primary-light/40"
+                ? "bg-primary-light text-primary border border-primary/20"
+                : "bg-surface text-secondary border border-theme hover:bg-surface-raised"
             }`}
           >
-            <Star size={12} className={isSelected ? "fill-amber-500 text-amber-500" : "text-secondary"} />
-            <span>{isSelected ? "On Portfolio" : "Feature on Portfolio"}</span>
+            <Star size={12} className={isSelected ? "fill-current text-primary" : "text-muted"} />
+            <span>{isSelected ? "On portfolio" : "Feature"}</span>
           </button>
         )}
       </div>

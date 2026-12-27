@@ -96,49 +96,50 @@ export default function SessionCard({ session, orders, onMarkPaid, onRemoveItem,
 
   return (
     <>
-      <article className="rounded-2xl border border-black/10 dark:border-white/10 bg-surface shadow-xs hover:shadow-md transition-all flex flex-col overflow-hidden">
-        {/* Session Header - Soft, modern & airy */}
-        <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-slate-50/80 dark:bg-slate-900/40 border-b border-black/5 dark:border-white/5">
+      <article className="rounded-2xl border border-theme bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex flex-col overflow-hidden">
+        {/* Session Header */}
+        <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 bg-theme border-b border-theme">
           <div className="space-y-0.5">
             <div className="flex items-center gap-2">
-              <h4 className="text-base font-bold text-theme">{getTableName(session.tableId)}</h4>
-              <span className="text-[11px] font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
+              <h4 className="text-sm font-medium text-theme">{getTableName(session.tableId)}</h4>
+              <span className="text-xs font-mono-tabular font-medium text-primary bg-surface-raised border border-theme px-2 py-0.5 rounded-md">
                 #{session.sessionNumber}
               </span>
             </div>
-            <p className="text-xs text-secondary">
+            <p className="text-xs text-muted font-mono-tabular">
               Started {formatTime(session.startedAt)} · {formatDistanceToNowStrict(new Date(session.startedAt))} ago
-              {session.customerMobile && <span className="ml-2 font-medium">· 📱 {session.customerMobile}</span>}
+              {session.customerMobile && <span className="ml-2 text-secondary">· {session.customerMobile}</span>}
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             {unresolved > 0 ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                <TriangleAlert size={12} /> {unresolved} unserved
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400 border border-amber-500/20">
+                <TriangleAlert size={12} strokeWidth={1.5} /> {unresolved} unserved
               </span>
             ) : hasOrders && activeOrders.length > 0 ? (
-              <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-surface border border-theme px-2.5 py-0.5 text-xs font-medium text-secondary">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
                 All served
               </span>
             ) : null}
             <div className="text-right">
-              <span className="text-base font-black text-theme">{formatCurrency(total)}</span>
+              <span className="text-base font-medium font-mono-tabular text-theme">{formatCurrency(total)}</span>
               {sessionGst > 0 && (
-                <span className="block text-[10px] text-secondary">
-                  (incl. {formatCurrency(sessionGst)} GST)
+                <span className="block text-[11px] font-mono-tabular text-muted">
+                  incl. {formatCurrency(sessionGst)} GST
                 </span>
               )}
             </div>
           </div>
         </header>
 
-        {/* Orders in this Table - Clean, separated light cards */}
-        <div className="p-3.5 space-y-3 flex-1 bg-surface">
+        {/* Orders in this Table */}
+        <div className="p-4 space-y-3 flex-1 bg-surface">
           {!hasOrders ? (
-            <div className="rounded-xl border border-dashed border-black/10 dark:border-white/10 p-5 text-center text-xs text-secondary">
-              <p className="font-medium text-theme">No orders placed yet</p>
-              <p className="text-[11px] mt-0.5">Table is active and awaiting orders.</p>
+            <div className="rounded-xl border border-dashed border-theme p-5 text-center text-xs text-muted">
+              <p className="font-medium text-theme">No orders placed</p>
+              <p className="mt-0.5">Table is active and awaiting orders</p>
             </div>
           ) : (
             orders.map((order) => {
@@ -150,14 +151,14 @@ export default function SessionCard({ session, orders, onMarkPaid, onRemoveItem,
               return (
                 <div
                   key={order.id}
-                  className={`rounded-xl border transition-all overflow-hidden ${
+                  className={`rounded-xl border transition-colors duration-150 overflow-hidden ${
                     isOrderCancelled
-                      ? "border-red-300/30 bg-red-50/40 dark:bg-red-950/20"
-                      : "border-black/5 dark:border-white/5 bg-slate-50/60 dark:bg-slate-900/30 hover:border-black/10 dark:hover:border-white/10"
+                      ? "border-red-300/30 bg-red-500/[0.04]"
+                      : "border-theme bg-theme/60"
                   }`}
                 >
                   {/* Order Top Line */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-100/40 dark:bg-slate-800/30 border-b border-black/5 dark:border-white/5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-surface-raised/60 border-b border-theme-faded">
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-xs sm:text-sm text-theme">{order.orderNumber}</span>
                       <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-surface border border-black/5 dark:border-white/5 text-secondary capitalize">

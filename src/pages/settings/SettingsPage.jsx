@@ -194,15 +194,15 @@ export default function SettingsPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-12 pt-2">
       {/* Main GST Control Section */}
-      <section className="bg-surface rounded-2xl border border-theme shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-theme/60 bg-primary-light/5">
+      <section className="bg-surface rounded-2xl border border-theme overflow-hidden">
+        <div className="p-6 border-b border-theme bg-surface-raised/60">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0 mt-0.5">
-                <Percent size={20} />
+              <div className="w-10 h-10 rounded-xl bg-surface border border-theme flex items-center justify-center text-primary shrink-0 mt-0.5">
+                <Percent size={18} strokeWidth={1.5} />
               </div>
               <div>
-                <h2 className="text-lg font-bold text-theme">GST &amp; Tax Configuration</h2>
+                <h2 className="text-base font-semibold text-theme">GST &amp; tax configuration</h2>
                 <p className="text-xs text-secondary mt-0.5">
                   Control how GST is calculated on manual orders, table bills, and the customer QR ordering portal.
                 </p>
@@ -271,10 +271,10 @@ export default function SettingsPage() {
                         key={preset.value}
                         type="button"
                         onClick={() => setGstPercentage(preset.value)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                           isSelected
-                            ? "bg-primary text-white border-primary shadow-xs"
-                            : "bg-surface border-theme text-theme hover:bg-primary-light/10"
+                            ? "bg-primary text-white border-primary"
+                            : "bg-surface border-theme text-theme hover:bg-surface-raised"
                         }`}
                       >
                         {preset.label}
@@ -309,15 +309,15 @@ export default function SettingsPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div
                     onClick={() => setChargeType("exclusive")}
-                    className={`cursor-pointer rounded-xl p-4 border transition-all ${
+                    className={`cursor-pointer rounded-xl p-4 border transition-colors ${
                       chargeType === "exclusive"
-                        ? "border-primary bg-primary/5 ring-1 ring-primary/30"
-                        : "border-theme bg-surface hover:border-theme/80"
+                        ? "border-primary bg-surface-raised shadow-[inset_2px_0_0_var(--color-primary)]"
+                        : "border-theme bg-surface hover:border-theme-strong"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1">
-                      <span className="text-sm font-bold text-theme">Exclusive (Added on top)</span>
-                      {chargeType === "exclusive" && <CheckCircle2 size={16} className="text-primary" />}
+                      <span className="text-sm font-semibold text-theme">Exclusive (Added on top)</span>
+                      {chargeType === "exclusive" && <CheckCircle2 size={16} strokeWidth={1.5} className="text-primary" />}
                     </div>
                     <p className="text-xs text-secondary leading-relaxed">
                       GST is added to the subtotal during checkout and billing (e.g. ₹500 dish + {gstPercentage}% GST = ₹{Math.round(500 * (1 + (gstPercentage/100)))} total). Recommended for restaurants.
@@ -326,15 +326,15 @@ export default function SettingsPage() {
 
                   <div
                     onClick={() => setChargeType("inclusive")}
-                    className={`cursor-pointer rounded-xl p-4 border transition-all ${
+                    className={`cursor-pointer rounded-xl p-4 border transition-colors ${
                       chargeType === "inclusive"
-                        ? "border-primary bg-primary/5 ring-1 ring-primary/30"
-                        : "border-theme bg-surface hover:border-theme/80"
+                        ? "border-primary bg-surface-raised shadow-[inset_2px_0_0_var(--color-primary)]"
+                        : "border-theme bg-surface hover:border-theme-strong"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1">
-                      <span className="text-sm font-bold text-theme">Inclusive (Prices include GST)</span>
-                      {chargeType === "inclusive" && <CheckCircle2 size={16} className="text-primary" />}
+                      <span className="text-sm font-semibold text-theme">Inclusive (Prices include GST)</span>
+                      {chargeType === "inclusive" && <CheckCircle2 size={16} strokeWidth={1.5} className="text-primary" />}
                     </div>
                     <p className="text-xs text-secondary leading-relaxed">
                       Menu prices already include GST. The GST amount is shown as a tax breakup on the customer bill without adding extra cost.
@@ -344,24 +344,24 @@ export default function SettingsPage() {
               </div>
 
               {/* Bill Simulation Preview */}
-              <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-2.5">
-                <div className="flex items-center gap-2 text-xs font-bold text-primary uppercase tracking-wider">
-                  <Sparkles size={14} />
-                  Live Bill Preview Example
+              <div className="rounded-xl border border-theme bg-surface-raised p-4 space-y-2.5">
+                <div className="flex items-center gap-2 text-xs font-medium text-primary">
+                  <Sparkles size={14} strokeWidth={1.5} />
+                  Live bill preview example
                 </div>
-                <div className="text-xs space-y-1.5 pt-1">
+                <div className="text-xs space-y-1.5 pt-1 font-mono-tabular">
                   <div className="flex justify-between text-secondary">
-                    <span>Sample Order Subtotal</span>
-                    <span className="font-semibold text-theme">₹{previewSubtotal}</span>
+                    <span>Sample order subtotal</span>
+                    <span className="font-medium text-theme">₹{previewSubtotal}</span>
                   </div>
                   <div className="flex justify-between text-secondary">
                     <span>
                       Taxes (GST {gstPercentage}% {chargeType === "inclusive" ? "inclusive" : "exclusive"})
                     </span>
-                    <span className="font-semibold text-theme">₹{previewGst}</span>
+                    <span className="font-medium text-theme">₹{previewGst}</span>
                   </div>
-                  <div className="flex justify-between text-sm font-bold text-theme pt-1 border-t border-theme/40">
-                    <span>Final Bill Total</span>
+                  <div className="flex justify-between text-sm font-semibold text-theme pt-1.5 border-t border-theme">
+                    <span>Final bill total</span>
                     <span>₹{previewTotal}</span>
                   </div>
                 </div>
@@ -372,13 +372,13 @@ export default function SettingsPage() {
       </section>
 
       {/* Operations & Ordering Controls */}
-      <section className="bg-surface rounded-2xl border border-theme shadow-sm p-6 space-y-5">
-        <div className="flex items-center gap-3 pb-3 border-b border-theme/60">
-          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-            <UtensilsCrossed size={20} />
+      <section className="bg-surface rounded-2xl border border-theme p-6 space-y-5">
+        <div className="flex items-center gap-3 pb-3 border-b border-theme">
+          <div className="w-10 h-10 rounded-xl bg-surface-raised border border-theme flex items-center justify-center text-primary">
+            <UtensilsCrossed size={18} strokeWidth={1.5} />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-theme">Ordering &amp; Operations</h2>
+            <h2 className="text-base font-semibold text-theme">Ordering &amp; operations</h2>
             <p className="text-xs text-secondary mt-0.5">
               Control ordering availability on customer digital menus and table QR codes.
             </p>
@@ -386,9 +386,9 @@ export default function SettingsPage() {
         </div>
 
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl border border-theme bg-surface hover:bg-primary-light/5 transition-colors">
+          <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl border border-theme bg-surface hover:bg-surface-raised/60 transition-colors">
             <div>
-              <p className="text-sm font-semibold text-theme">Accept QR &amp; Online Orders</p>
+              <p className="text-sm font-medium text-theme">Accept QR &amp; online orders</p>
               <p className="text-xs text-secondary mt-0.5">
                 When disabled, customers can view menu items but cannot place new orders from their phones.
               </p>
@@ -404,9 +404,9 @@ export default function SettingsPage() {
             </label>
           </div>
 
-          <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl border border-theme bg-surface hover:bg-primary-light/5 transition-colors">
+          <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl border border-theme bg-surface hover:bg-surface-raised/60 transition-colors">
             <div>
-              <p className="text-sm font-semibold text-theme">Restaurant Active Status</p>
+              <p className="text-sm font-medium text-theme">Restaurant active status</p>
               <p className="text-xs text-secondary mt-0.5">
                 Mark restaurant as active or temporarily closed for maintenance.
               </p>
@@ -425,14 +425,14 @@ export default function SettingsPage() {
       </section>
 
       {/* Floor / Section Management */}
-      <section className="bg-surface rounded-2xl border border-theme shadow-sm p-6 space-y-5">
-        <div className="flex items-start justify-between gap-3 pb-3 border-b border-theme/60">
+      <section className="bg-surface rounded-2xl border border-theme p-6 space-y-5">
+        <div className="flex items-start justify-between gap-3 pb-3 border-b border-theme">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-600 shrink-0 mt-0.5">
-              <Layers size={20} />
+            <div className="w-10 h-10 rounded-xl bg-surface-raised border border-theme flex items-center justify-center text-secondary shrink-0 mt-0.5">
+              <Layers size={18} strokeWidth={1.5} />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-theme">Floor / Section Categories</h2>
+              <h2 className="text-base font-semibold text-theme">Floor / section categories</h2>
               <p className="text-xs text-secondary mt-0.5">
                 Configure floor zones &amp; dining areas for table assignment in &ldquo;Add Table&rdquo; and the Floor Map.
               </p>
@@ -441,11 +441,11 @@ export default function SettingsPage() {
           <button
             type="button"
             onClick={handleResetDefaultSections}
-            className="text-xs text-secondary hover:text-primary transition-colors flex items-center gap-1 font-medium shrink-0 pt-1"
+            className="text-xs text-secondary hover:text-primary transition-colors flex items-center gap-1 font-medium shrink-0 pt-1 cursor-pointer"
             title="Reset to default sections"
           >
             <RotateCcw size={12} />
-            <span>Reset Defaults</span>
+            <span>Reset defaults</span>
           </button>
         </div>
 
@@ -464,7 +464,7 @@ export default function SettingsPage() {
                   }
                 }}
                 placeholder="e.g. Garden Patio, VIP Lounge, Terrace, Bar Counter..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-theme bg-surface text-sm text-theme outline-none focus:ring-2 focus:ring-primary placeholder:text-secondary/60"
+                className="w-full h-9 px-3.5 rounded-xl border border-theme bg-surface text-sm text-theme outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary placeholder:text-muted"
               />
             </div>
             <Button
@@ -474,37 +474,38 @@ export default function SettingsPage() {
               disabled={!newSectionInput.trim()}
               className="shrink-0"
             >
-              <Plus size={16} />
-              <span>Add Category</span>
+              <Plus size={15} />
+              <span>Add category</span>
             </Button>
           </div>
 
           {/* Active Section Tags */}
           <div>
-            <label className="block text-xs font-semibold text-secondary uppercase tracking-wider mb-2.5">
-              Configured Categories ({floorSections.length})
+            <label className="block text-xs font-medium text-secondary mb-2.5">
+              Configured categories ({floorSections.length})
             </label>
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap gap-2">
               {floorSections.map((sec) => (
                 <div
                   key={sec}
-                  className="group flex items-center gap-2 px-3.5 py-2 rounded-xl border border-theme bg-surface hover:border-primary/50 shadow-2xs transition-all"
+                  className="group flex items-center gap-2 px-3 py-1.5 rounded-lg border border-theme bg-surface-raised hover:border-theme-strong transition-colors"
                 >
-                  <span className="text-sm font-semibold text-theme">{sec}</span>
+                  <span className="text-xs font-medium text-theme">{sec}</span>
                   <button
                     type="button"
                     onClick={() => handleRemoveSection(sec)}
                     disabled={floorSections.length <= 1}
-                    className="p-1 rounded-lg text-secondary hover:text-red-500 hover:bg-red-500/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="p-0.5 rounded text-secondary hover:text-[#dc2626] hover:bg-red-500/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                     title={floorSections.length <= 1 ? "At least one section required" : `Remove ${sec}`}
                   >
-                    <X size={14} />
+                    <X size={13} />
                   </button>
                 </div>
               ))}
             </div>
-            <p className="text-[11px] text-secondary mt-2.5">
-              💡 These categories will appear in the &ldquo;Floor / Section&rdquo; dropdown when adding or editing tables.
+            <p className="text-[11px] text-secondary mt-2.5 flex items-center gap-1.5">
+              <Info size={12} strokeWidth={1.5} className="shrink-0 text-muted" />
+              <span>These categories appear in the &ldquo;Floor / Section&rdquo; selector when adding or editing tables.</span>
             </p>
           </div>
         </div>

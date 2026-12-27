@@ -79,9 +79,9 @@ export default function CategoriesTab() {
             Organize your menu items into categories. Select up to 5 top categories to feature on your customer ordering portal.
           </p>
           <div className="flex items-center gap-2 mt-2">
-            <span className="text-xs px-2.5 py-1 rounded-full font-semibold bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1.5">
-              <Star size={13} className="fill-amber-400 text-amber-500" />
-              Top Categories: {topCategoryCount} / 5 Selected
+            <span className="text-xs px-2.5 py-1 rounded-md font-medium bg-surface-raised text-theme border border-theme inline-flex items-center gap-1.5 font-mono-tabular">
+              <Star size={13} className="text-[#c27803]" strokeWidth={1.75} />
+              Top categories: {topCategoryCount} / 5 selected
             </span>
           </div>
         </div>
@@ -100,29 +100,29 @@ export default function CategoriesTab() {
           />
         </div>
       ) : (
-        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-xl overflow-hidden shadow-sm">
+        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-2xl overflow-hidden">
           <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
             <table className="w-full text-sm border-collapse text-left">
-              <thead className="bg-primary-light/30 border-b border-theme sticky top-0 z-10 backdrop-blur-sm bg-surface/95">
+              <thead className="bg-surface-raised border-b border-theme sticky top-0 z-10">
                 <tr>
-                  <th className="text-left px-5 py-3.5 font-medium text-theme">Category</th>
-                  <th className="text-left px-4 py-3.5 font-medium text-theme">Top 5</th>
-                  <th className="text-left px-4 py-3.5 font-medium text-theme">Items</th>
-                  <th className="text-left px-4 py-3.5 font-medium text-theme">Status</th>
-                  <th className="text-right px-5 py-3.5 font-medium text-theme">Actions</th>
+                  <th className="text-left px-5 py-3 text-[12px] font-medium text-secondary">Category</th>
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Top 5</th>
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Items</th>
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Status</th>
+                  <th className="text-right px-5 py-3 text-[12px] font-medium text-secondary">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {paginatedCategories.map((category) => (
-                  <tr key={category.id} className="border-b border-theme last:border-0 hover:bg-primary-light/10 transition-colors">
+                  <tr key={category.id} className="border-b border-theme last:border-0 hover:bg-surface-raised/60 transition-colors">
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-primary-light flex items-center justify-center text-primary flex-shrink-0 overflow-hidden shadow-sm">
-                          {category.image || category.imageUrl ? <img src={getImageUrl(category.image || category.imageUrl)} alt={category.name} className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} /> : <Folder size={18} />}
+                        <div className="w-10 h-10 rounded-lg bg-surface-raised border border-theme flex items-center justify-center text-secondary flex-shrink-0 overflow-hidden">
+                          {category.image || category.imageUrl ? <img src={getImageUrl(category.image || category.imageUrl)} alt={category.name} className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} /> : <Folder size={16} strokeWidth={1.5} />}
                         </div>
                         <div>
-                          <p className="font-semibold text-theme">{category.name}</p>
-                          {category.description && <p className="text-xs text-secondary">{category.description}</p>}
+                          <p className="font-medium text-theme">{category.name}</p>
+                          {category.description && <p className="text-xs text-secondary line-clamp-1">{category.description}</p>}
                         </div>
                       </div>
                     </td>
@@ -130,10 +130,10 @@ export default function CategoriesTab() {
                       <button
                         type="button"
                         onClick={() => handleToggleTop(category)}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all active:scale-95 cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                           category.isTopCategory
-                            ? "bg-amber-100 text-amber-800 border border-amber-300 hover:bg-amber-200"
-                            : "bg-surface text-secondary border border-theme hover:border-amber-300 hover:text-amber-700"
+                            ? "bg-primary-light text-primary border border-primary/20"
+                            : "bg-surface text-secondary border border-theme hover:border-theme-strong hover:text-theme"
                         }`}
                         title={
                           category.isTopCategory
@@ -142,19 +142,20 @@ export default function CategoriesTab() {
                         }
                       >
                         <Star
-                          size={14}
+                          size={13}
                           className={
                             category.isTopCategory
-                              ? "fill-amber-400 text-amber-500"
-                              : "text-gray-400 hover:text-amber-500"
+                              ? "fill-current text-primary"
+                              : "text-muted"
                           }
                         />
-                        <span>{category.isTopCategory ? "Top 5" : "Set Top"}</span>
+                        <span>{category.isTopCategory ? "Top 5" : "Set top"}</span>
                       </button>
                     </td>
-                    <td className="px-4 py-3.5 text-theme font-medium">{getItemCount(category.id)}</td>
+                    <td className="px-4 py-3.5 text-theme font-medium font-mono-tabular">{getItemCount(category.id)}</td>
                     <td className="px-4 py-3.5">
-                      <span className={`text-xs px-2.5 py-0.5 rounded-full font-semibold ${category.status === "active" ? "bg-green-500/15 text-green-600 dark:text-green-400" : "bg-gray-100 dark:bg-gray-800 text-gray-500"}`}>
+                      <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${category.status === "active" ? "text-[#16a34a]" : "text-muted"}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${category.status === "active" ? "bg-[#16a34a]" : "bg-theme-strong"}`} />
                         {category.status === "active" ? "Active" : "Inactive"}
                       </span>
                     </td>

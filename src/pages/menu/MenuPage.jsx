@@ -22,7 +22,7 @@ export default function MenuPage() {
   if (loading) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-12 text-center h-[calc(100vh-7rem)]">
-        <div className="inline-block w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3" />
+        <div className="inline-block w-7 h-7 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
         <p className="text-sm text-secondary">Loading menu...</p>
       </div>
     );
@@ -46,15 +46,15 @@ export default function MenuPage() {
   return (
     <div className="flex flex-col h-[calc(100vh-7rem)]">
       {/* Tabs Bar & Content Card */}
-      <div className="flex-1 min-h-0 flex flex-col bg-surface rounded-xl border border-theme overflow-hidden shadow-sm">
-        <div className="flex-none flex border-b border-theme overflow-x-auto bg-surface">
+      <div className="flex-1 min-h-0 flex flex-col bg-surface rounded-2xl border border-theme overflow-hidden">
+        <div className="flex-none flex items-center gap-1 px-4 py-2.5 border-b border-theme overflow-x-auto bg-surface-raised">
           {TABS.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 px-4 py-3.5 text-sm font-medium whitespace-nowrap transition-colors cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                 activeTab === tab.id
-                  ? "border-b-2 border-primary text-primary font-semibold"
+                  ? "bg-surface text-theme border border-theme"
                   : "text-secondary hover:text-theme"
               }`}
             >

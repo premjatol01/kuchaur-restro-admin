@@ -164,18 +164,18 @@ export default function MenuItemsTab() {
           />
         </div>
       ) : (
-        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-xl overflow-hidden shadow-sm">
+        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-2xl overflow-hidden">
           <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
             <table className="w-full text-sm border-collapse text-left">
-              <thead className="bg-primary-light/30 border-b border-theme sticky top-0 z-10 backdrop-blur-sm bg-surface/95">
+              <thead className="bg-surface-raised border-b border-theme sticky top-0 z-10">
                 <tr>
-                  <th className="text-left px-5 py-3.5 font-medium text-theme">Item</th>
-                  <th className="text-left px-4 py-3.5 font-medium text-theme">Category</th>
-                  <th className="text-left px-4 py-3.5 font-medium text-theme">Price</th>
-                  <th className="text-left px-4 py-3.5 font-medium text-theme hidden md:table-cell">Description</th>
-                  <th className="text-left px-4 py-3.5 font-medium text-theme">Status</th>
-                  <th className="text-center px-4 py-3.5 font-medium text-theme">Popular</th>
-                  <th className="text-right px-5 py-3.5 font-medium text-theme">Actions</th>
+                  <th className="text-left px-5 py-3 text-[12px] font-medium text-secondary">Item</th>
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Category</th>
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Price</th>
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary hidden md:table-cell">Description</th>
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Status</th>
+                  <th className="text-center px-4 py-3 text-[12px] font-medium text-secondary">Popular</th>
+                  <th className="text-right px-5 py-3 text-[12px] font-medium text-secondary">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -194,13 +194,13 @@ export default function MenuItemsTab() {
                         key={item.id}
                         className={`border-b last:border-0 transition-colors ${
                           isZeroPrice
-                            ? "bg-amber-500/10 hover:bg-amber-500/20 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 border-amber-300/30"
-                            : "border-theme hover:bg-primary-light/10"
+                            ? "bg-amber-500/5 hover:bg-amber-500/10 border-amber-500/20"
+                            : "border-theme hover:bg-surface-raised/60"
                         }`}
                       >
                         <td className="px-5 py-3.5">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-lg bg-primary-light flex items-center justify-center text-primary font-medium flex-shrink-0 overflow-hidden border border-theme/40 shadow-sm">
+                            <div className="w-10 h-10 rounded-lg bg-surface-raised flex items-center justify-center text-secondary font-medium flex-shrink-0 overflow-hidden border border-theme">
                               {item.image || item.imageUrl ? (
                                 <img
                                   src={getImageUrl(item.image || item.imageUrl)}
@@ -211,43 +211,44 @@ export default function MenuItemsTab() {
                                   }}
                                 />
                               ) : (
-                                <UtensilsCrossed size={18} />
+                                <UtensilsCrossed size={16} strokeWidth={1.5} />
                               )}
                             </div>
                             <div>
-                              <span className="font-semibold text-theme">{item.name}</span>
+                              <span className="font-medium text-theme">{item.name}</span>
                               {item.hasVariants && item.variants?.length > 0 && (
-                                <span className="ml-2 inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary-light text-primary">
+                                <span className="ml-2 inline-flex items-center text-[11px] font-medium px-1.5 py-0.5 rounded bg-surface-raised border border-theme text-secondary">
                                   Portions
                                 </span>
                               )}
                               {isZeroPrice && !item.hasVariants && (
-                                <span className="ml-2 inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-400">
-                                  ₹0 Price
+                                <span className="ml-2 inline-flex items-center text-[11px] font-medium px-1.5 py-0.5 rounded bg-amber-500/10 text-[#c27803]">
+                                  ₹0 price
                                 </span>
                               )}
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3.5 text-theme">{getCategoryName(item.categoryId)}</td>
-                        <td className="px-4 py-3.5 text-theme font-medium">
+                        <td className="px-4 py-3.5 text-secondary">{getCategoryName(item.categoryId)}</td>
+                        <td className="px-4 py-3.5 text-theme font-medium font-mono-tabular">
                           {item.hasVariants && item.variants?.length > 0 ? (
                             <div className="flex flex-col gap-0.5 text-xs">
                               {item.variants.map((v) => (
                                 <span key={v.name} className="whitespace-nowrap">
-                                  <span className="text-secondary">{v.name}:</span> <span className="font-semibold text-theme">₹{v.price}</span>
+                                  <span className="text-secondary">{v.name}:</span> <span className="font-medium text-theme">₹{v.price}</span>
                                 </span>
                               ))}
                             </div>
                           ) : isZeroPrice ? (
-                            <span className="font-bold text-amber-700 dark:text-amber-400">₹0</span>
+                            <span className="font-medium text-[#c27803]">₹0</span>
                           ) : (
                             `₹${item.price}`
                           )}
                         </td>
                         <td className="px-4 py-3.5 text-secondary hidden md:table-cell max-w-xs truncate">{item.description}</td>
                         <td className="px-4 py-3.5">
-                          <span className={`text-xs px-2.5 py-0.5 rounded-full font-semibold ${item.status === "available" ? "bg-green-500/15 text-green-600 dark:text-green-400" : "bg-gray-100 dark:bg-gray-800 text-gray-500"}`}>
+                          <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${item.status === "available" ? "text-[#16a34a]" : "text-muted"}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${item.status === "available" ? "bg-[#16a34a]" : "bg-theme-strong"}`} />
                             {item.status === "available" ? "Available" : "Unavailable"}
                           </span>
                         </td>
@@ -257,11 +258,11 @@ export default function MenuItemsTab() {
                             onClick={() => handleTogglePopular(item)}
                             aria-label={item.isPopular ? `Remove ${item.name} from popular items` : `Mark ${item.name} as popular`}
                             title={item.isPopular ? "Remove from popular" : "Mark as popular"}
-                            className="p-1.5 rounded-lg hover:bg-primary-light transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg hover:bg-surface-raised transition-colors cursor-pointer"
                           >
                             <Star
-                              size={18}
-                              className={item.isPopular ? "text-amber-500" : "text-secondary"}
+                              size={16}
+                              className={item.isPopular ? "text-[#c27803]" : "text-muted"}
                               fill={item.isPopular ? "currentColor" : "none"}
                             />
                           </button>

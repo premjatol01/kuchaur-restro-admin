@@ -28,11 +28,11 @@ const TABS = [
 
 function SkeletonLoader() {
   return (
-    <div className="animate-pulse space-y-4">
-      <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3" />
-      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/2" />
-      <div className="bg-surface rounded-xl border border-theme p-6 space-y-3">
-        {[1, 2, 3].map((i) => <div key={i} className="h-10 bg-gray-200 dark:bg-gray-700 rounded" />)}
+    <div className="space-y-4 opacity-70">
+      <div className="h-8 bg-surface-raised border border-theme rounded-xl w-1/3" />
+      <div className="h-4 bg-surface-raised border border-theme rounded-xl w-1/2" />
+      <div className="bg-surface rounded-2xl border border-theme p-6 space-y-3">
+        {[1, 2, 3].map((i) => <div key={i} className="h-10 bg-surface-raised rounded-xl" />)}
       </div>
     </div>
   );
@@ -107,22 +107,25 @@ export default function RestaurantProfilePage() {
     <div className="space-y-5">
       <div className="flex flex-col lg:flex-row gap-5">
         {/* Sidebar nav */}
-        <aside className="lg:w-56 flex-shrink-0">
-          <nav className="bg-surface rounded-xl border border-theme overflow-hidden">
-            {TABS.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                onClick={() => handleTabChange(id)}
-                className={`w-full flex items-center gap-2.5 text-left px-4 py-2.5 text-sm transition-colors border-b border-theme last:border-0 cursor-pointer ${
-                  activeTab === id
-                    ? "bg-primary text-white font-medium"
-                    : "text-theme hover:bg-primary-light"
-                }`}
-              >
-                <Icon size={15} className="flex-shrink-0" />
-                {label}
-              </button>
-            ))}
+        <aside className="lg:w-60 flex-shrink-0">
+          <nav className="bg-surface rounded-2xl border border-theme p-1.5 space-y-0.5">
+            {TABS.map(({ id, label, icon: Icon }) => {
+              const isActive = activeTab === id;
+              return (
+                <button
+                  key={id}
+                  onClick={() => handleTabChange(id)}
+                  className={`w-full flex items-center gap-2.5 text-left px-3 py-2.5 rounded-xl text-[13px] transition-colors cursor-pointer ${
+                    isActive
+                      ? "bg-surface-raised text-theme font-medium shadow-[inset_2px_0_0_var(--color-primary)]"
+                      : "text-secondary hover:text-theme hover:bg-surface-raised/60"
+                  }`}
+                >
+                  <Icon size={16} strokeWidth={1.5} className={`flex-shrink-0 ${isActive ? "text-primary" : ""}`} />
+                  {label}
+                </button>
+              );
+            })}
           </nav>
         </aside>
 

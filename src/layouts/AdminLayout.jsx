@@ -18,6 +18,7 @@ export default function AdminLayout() {
   const { isAuthenticated, isLoggingOut, user } = useAuth();
   const { isInitialLoading } = useSubscriptionPlan();
   const [maintenanceInfo, setMaintenanceInfo] = useState(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const marketingWebUrl = import.meta.env.VITE_MARKETING_WEBSITE_URL || getRuntimeHostOrigin(3000);
 
   useEffect(() => {
@@ -59,21 +60,21 @@ export default function AdminLayout() {
   // Not logged in — show ONLY a clean centered message, no sidebar/header
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-theme flex items-center justify-center p-6">
-        <div className="max-w-sm w-full bg-surface rounded-2xl border border-theme p-8 text-center shadow-sm">
-          <div className="w-12 h-12 rounded-xl bg-secondary flex items-center justify-center text-primary mx-auto mb-5">
-            <Lock size={22} />
+      <div className="min-h-screen bg-theme text-theme flex items-center justify-center p-6">
+        <div className="max-w-sm w-full bg-surface rounded-2xl border border-theme p-8 text-center shadow-[0_8px_24px_rgba(0,0,0,0.05)]">
+          <div className="w-11 h-11 rounded-xl bg-surface-raised border border-theme flex items-center justify-center text-primary mx-auto mb-5">
+            <Lock size={20} strokeWidth={1.5} />
           </div>
-          <h2 className="text-xl font-bold text-theme mb-2">Access Required</h2>
+          <h2 className="text-lg font-medium text-theme mb-2">Access required</h2>
           <p className="text-sm text-secondary mb-6 leading-relaxed">
-            Please log in through the marketing website to access the Restaurant Admin panel.
+            Sign in through the KuchAur portal to open your restaurant admin workspace
           </p>
           <a
             href={`${marketingWebUrl}/login`}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-[var(--color-primary-hover)] transition-colors"
+            className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-lg bg-primary text-white text-sm font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-[var(--color-primary-hover)] transition-colors duration-150"
           >
-            Go to Login Page
-            <ArrowRight size={15} />
+            <span>Go to sign in</span>
+            <ArrowRight size={15} strokeWidth={1.5} />
           </a>
         </div>
       </div>
@@ -87,32 +88,34 @@ export default function AdminLayout() {
 
   // Logged in with valid role — full layout with sidebar + header
   return (
-    <div className="flex h-screen overflow-hidden bg-theme">
-      <Sidebar />
-      <div className="flex flex-col flex-1 overflow-hidden">
-        <Header />
+    <div className="flex h-screen overflow-hidden bg-theme text-theme">
+      <Sidebar mobileOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
+      <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+        <Header onOpenMobileMenu={() => setMobileMenuOpen(true)} />
         <WebNotificationManager />
         {maintenanceInfo && (
-          <div className="bg-amber-500/15 border-b border-amber-500/30 px-6 py-2.5 text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between gap-3 shrink-0">
+          <div className="bg-amber-500/10 border-b border-amber-500/25 px-4 sm:px-6 py-2.5 text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2">
-              <AlertTriangle size={15} className="text-amber-600 dark:text-amber-400 shrink-0" />
+              <AlertTriangle size={15} strokeWidth={1.5} className="text-amber-600 dark:text-amber-400 shrink-0" />
               <span>
-                <strong>Platform Maintenance Notice:</strong> Super Admin has activated platform maintenance mode. Customer ordering portals and public restaurant pages are displaying the maintenance notice.
+                <strong className="font-medium">Platform maintenance mode:</strong> Customer ordering portals and public restaurant pages are currently showing the maintenance notice
               </span>
             </div>
           </div>
         )}
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           {isInitialLoading ? (
             <div className="flex-1 flex flex-col items-center justify-center min-h-[50vh] p-8 text-center">
-              <div className="w-9 h-9 rounded-full border-2 border-primary border-t-transparent animate-spin mb-3" />
-              <p className="text-sm font-semibold text-theme">Verifying restaurant workspace...</p>
-              <p className="text-xs text-secondary mt-1">Confirming accessible modules and subscription</p>
+              <div className="w-7 h-7 rounded-full border-2 border-primary border-t-transparent animate-spin mb-3" />
+              <p className="text-sm font-medium text-theme">Loading restaurant workspace</p>
+              <p className="text-xs text-muted mt-1">Confirming accessible modules and plan status</p>
             </div>
           ) : (
-            <ErrorBoundary>
-              <Outlet />
-            </ErrorBoundary>
+            <div className="max-w-[1480px] mx-auto w-full">
+              <ErrorBoundary>
+                <Outlet />
+              </ErrorBoundary>
+            </div>
           )}
         </main>
       </div>

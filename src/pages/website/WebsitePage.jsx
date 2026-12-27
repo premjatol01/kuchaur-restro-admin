@@ -44,7 +44,7 @@ export default function WebsitePage() {
   if (loading && !restaurantId) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-12 text-center h-[calc(100vh-7rem)]">
-        <div className="inline-block w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3" />
+        <div className="inline-block w-7 h-7 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
         <p className="text-sm text-secondary">Loading website settings...</p>
       </div>
     );
@@ -52,14 +52,14 @@ export default function WebsitePage() {
 
   if (error && !restaurantId) {
     return (
-      <div className="p-6 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-sm flex items-center justify-between gap-4">
+      <div className="p-5 rounded-2xl bg-surface border border-theme text-[#dc2626] text-sm flex items-center justify-between gap-4">
         <span className="flex items-center gap-2 font-medium">
-          <AlertCircle size={18} /> {error}
+          <AlertCircle size={18} strokeWidth={1.5} /> {error}
         </span>
         <button
           type="button"
           onClick={() => loadProfile(true)}
-          className="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shrink-0 cursor-pointer transition-colors"
+          className="px-3.5 py-1.5 rounded-lg bg-[#dc2626] hover:bg-[#b91c1c] text-white text-xs font-medium shrink-0 cursor-pointer transition-colors"
         >
           Retry
         </button>
@@ -120,43 +120,43 @@ export default function WebsitePage() {
       }
     >
       {/* Status Card */}
-      <div className="flex-none bg-surface border border-theme rounded-xl p-5">
+      <div className="flex-none bg-surface border border-theme rounded-2xl p-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-secondary">Website Status</span>
-              <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium ${websiteStatus === "published"
-                ? "bg-green-100 text-green-700"
-                : "bg-yellow-100 text-yellow-700"
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-medium text-secondary">Website status</span>
+              <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium ${websiteStatus === "published"
+                ? "bg-emerald-500/10 text-[#16a34a]"
+                : "bg-amber-500/10 text-[#c27803]"
                 }`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${websiteStatus === "published" ? "bg-green-500" : "bg-yellow-500"
+                <span className={`w-1.5 h-1.5 rounded-full ${websiteStatus === "published" ? "bg-[#16a34a]" : "bg-[#c27803]"
                   }`} />
                 {websiteStatus === "published" ? "Published" : "Draft"}
               </span>
               {hasDraft && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700">
-                  <span className="w-1.5 h-1.5 rounded-full bg-orange-500" />
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-primary-light text-primary">
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                   Unpublished changes
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs text-secondary">Website URL</span>
-              <code className="text-sm text-theme bg-primary-light/30 px-2 py-1 rounded">{websiteUrl}</code>
+              <code className="text-xs font-mono-tabular text-theme bg-surface-raised border border-theme px-2.5 py-1 rounded-lg">{websiteUrl}</code>
               {restaurantSlug && (
                 <>
                   <button
                     onClick={handleCopyUrl}
-                    className="p-1.5 text-secondary hover:text-primary hover:bg-primary-light rounded transition-colors"
+                    className="p-1.5 text-secondary hover:text-theme hover:bg-surface-raised rounded-lg transition-colors cursor-pointer"
                     title="Copy URL"
                   >
-                    {copied ? <Check size={14} className="text-green-500" /> : <Copy size={14} />}
+                    {copied ? <Check size={14} className="text-[#16a34a]" /> : <Copy size={14} />}
                   </button>
                   <a
                     href={websiteUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-1.5 text-secondary hover:text-primary hover:bg-primary-light rounded transition-colors"
+                    className="p-1.5 text-secondary hover:text-theme hover:bg-surface-raised rounded-lg transition-colors"
                     title="Open live website"
                   >
                     <ExternalLink size={14} />
@@ -204,25 +204,25 @@ export default function WebsitePage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex-none flex gap-1 bg-primary-light/20 p-1 rounded-lg w-fit">
+      <div className="flex-none inline-flex gap-1 bg-surface-raised border border-theme p-1 rounded-xl w-fit">
         <button
           onClick={() => setActiveTab("builder")}
-          className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md transition-colors ${activeTab === "builder"
-            ? "bg-primary text-white"
-            : "text-theme hover:bg-primary-light/30"
+          className={`flex items-center gap-2 px-3.5 py-1.5 text-[13px] font-medium rounded-lg transition-colors cursor-pointer ${activeTab === "builder"
+            ? "bg-surface text-theme border border-theme"
+            : "text-secondary hover:text-theme"
             }`}
         >
-          <Globe size={16} />
+          <Globe size={15} strokeWidth={1.5} />
           Builder
         </button>
         <button
           onClick={() => setActiveTab("inquiries")}
-          className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md transition-colors ${activeTab === "inquiries"
-            ? "bg-primary text-white"
-            : "text-theme hover:bg-primary-light/30"
+          className={`flex items-center gap-2 px-3.5 py-1.5 text-[13px] font-medium rounded-lg transition-colors cursor-pointer ${activeTab === "inquiries"
+            ? "bg-surface text-theme border border-theme"
+            : "text-secondary hover:text-theme"
             }`}
         >
-          <MessageSquare size={16} />
+          <MessageSquare size={15} strokeWidth={1.5} />
           Inquiries
         </button>
       </div>

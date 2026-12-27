@@ -172,82 +172,66 @@ export default function StaffPage() {
         </div>
       )}
       {/* KPI Stats Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-surface rounded-xl border border-theme p-4 shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center shrink-0">
-              <Users size={20} />
-            </div>
-            <div>
-              <p className="text-xs text-secondary font-medium">Total Staff</p>
-              <p className="text-xl font-black text-theme">{stats.total}</p>
-            </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 bg-surface rounded-2xl border border-theme divide-y lg:divide-y-0 lg:divide-x divide-theme">
+        <div className="p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs text-secondary font-medium">Total staff</p>
+            <p className="text-xl font-medium font-mono-tabular text-theme mt-1">{stats.total}</p>
           </div>
+          <Users size={16} strokeWidth={1.5} className="text-muted shrink-0" />
         </div>
 
-        <div className="bg-surface rounded-xl border border-theme p-4 shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-green-500/10 text-green-600 flex items-center justify-center shrink-0">
-              <CheckCircle2 size={20} />
-            </div>
-            <div>
-              <p className="text-xs text-secondary font-medium">Active Logins</p>
-              <p className="text-xl font-black text-theme">{stats.active}</p>
-            </div>
+        <div className="p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs text-secondary font-medium">Active logins</p>
+            <p className="text-xl font-medium font-mono-tabular text-[#16a34a] mt-1">{stats.active}</p>
           </div>
+          <CheckCircle2 size={16} strokeWidth={1.5} className="text-[#16a34a] shrink-0" />
         </div>
 
-        <div className="bg-surface rounded-xl border border-theme p-4 shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0">
-              <Clock size={20} />
-            </div>
-            <div>
-              <p className="text-xs text-secondary font-medium">Pending Activation</p>
-              <p className="text-xl font-black text-theme">{stats.pending}</p>
-            </div>
+        <div className="p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs text-secondary font-medium">Pending activation</p>
+            <p className="text-xl font-medium font-mono-tabular text-[#c27803] mt-1">{stats.pending}</p>
           </div>
+          <Clock size={16} strokeWidth={1.5} className="text-[#c27803] shrink-0" />
         </div>
 
-        <div className="bg-surface rounded-xl border border-theme p-4 shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-600 flex items-center justify-center shrink-0">
-              <Shield size={20} />
-            </div>
-            <div>
-              <p className="text-xs text-secondary font-medium">Defined Roles</p>
-              <p className="text-xl font-black text-theme">{stats.rolesCount}</p>
-            </div>
+        <div className="p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs text-secondary font-medium">Defined roles</p>
+            <p className="text-xl font-medium font-mono-tabular text-theme mt-1">{stats.rolesCount}</p>
           </div>
+          <Shield size={16} strokeWidth={1.5} className="text-muted shrink-0" />
         </div>
       </div>
 
       {/* Tabs Header */}
-      <div className="flex border-b border-theme bg-surface rounded-t-xl px-2">
+      <div className="inline-flex items-center gap-1 p-1 bg-surface-raised border border-theme rounded-xl w-fit">
         <button
           type="button"
           onClick={() => setActiveTab("members")}
-          className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
+          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
             activeTab === "members"
-              ? "border-primary text-primary"
-              : "border-transparent text-secondary hover:text-theme"
+              ? "bg-surface text-theme border border-theme"
+              : "text-secondary hover:text-theme"
           }`}
         >
-          <Users size={16} />
-          <span>Team Members ({staffMembers.length})</span>
+          <Users size={15} strokeWidth={1.5} />
+          <span>Team members ({staffMembers.length})</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("roles")}
-          className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
+          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
             activeTab === "roles"
-              ? "border-primary text-primary"
-              : "border-transparent text-secondary hover:text-theme"
+              ? "bg-surface text-theme border border-theme"
+              : "text-secondary hover:text-theme"
           }`}
         >
-          <Shield size={16} />
-          <span>Roles & RBAC Matrix ({roles.length})</span>
+          <Shield size={15} strokeWidth={1.5} />
+          <span>Roles & RBAC matrix ({roles.length})</span>
         </button>
       </div>
 
@@ -255,7 +239,7 @@ export default function StaffPage() {
       {activeTab === "members" && (
         <div className="space-y-4">
           {/* Search & Filters Bar */}
-          <div className="bg-surface rounded-xl border border-theme p-3.5 flex flex-col sm:flex-row gap-3 shadow-xs">
+          <div className="bg-surface rounded-2xl border border-theme p-3.5 flex flex-col sm:flex-row gap-3">
             <div className="flex-1">
               <SearchInput
                 value={searchQuery}
@@ -308,21 +292,21 @@ export default function StaffPage() {
               />
             </div>
           ) : (
-            <div className="bg-surface border border-theme rounded-xl overflow-hidden shadow-xs">
+            <div className="bg-surface border border-theme rounded-2xl overflow-hidden">
               <div className="w-full overflow-x-auto lg:overflow-x-visible">
                 <table className="w-full text-xs text-left border-collapse">
-                  <thead className="bg-primary-light/25 border-b border-theme sticky top-0 z-10 backdrop-blur-sm bg-surface/95">
-                    <tr className="text-secondary font-semibold text-[11px] uppercase tracking-wider">
-                      <th className="px-3.5 py-3 whitespace-nowrap">Team Member</th>
+                  <thead className="bg-surface-raised border-b border-theme sticky top-0 z-10">
+                    <tr className="text-secondary font-medium text-[12px]">
+                      <th className="px-4 py-3 whitespace-nowrap">Team member</th>
                       <th className="px-3 py-3 whitespace-nowrap">Role</th>
-                      <th className="px-3 py-3 whitespace-nowrap">Contact Phone</th>
-                      <th className="px-3 py-3 whitespace-nowrap">Account Status</th>
+                      <th className="px-3 py-3 whitespace-nowrap">Contact phone</th>
+                      <th className="px-3 py-3 whitespace-nowrap">Status</th>
                       <th className="px-3 py-3 whitespace-nowrap">Permissions</th>
-                      <th className="px-3 py-3 whitespace-nowrap">Last Login</th>
-                      <th className="px-3.5 py-3 whitespace-nowrap text-right w-24">Actions</th>
+                      <th className="px-3 py-3 whitespace-nowrap">Last login</th>
+                      <th className="px-4 py-3 whitespace-nowrap text-right w-24">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-theme/60">
+                  <tbody className="divide-y divide-theme">
                     {filteredStaff.map((member) => {
                       const isPending = member.status === "pending_activation";
                       const isActive = member.status === "active";
@@ -331,21 +315,21 @@ export default function StaffPage() {
                       return (
                         <tr
                           key={member.id || member._id}
-                          className="hover:bg-primary-light/10 transition-colors"
+                          className="hover:bg-surface-raised/60 transition-colors"
                         >
                           {/* 1. Name & Email */}
-                          <td className="px-3.5 py-2.5 whitespace-nowrap">
+                          <td className="px-4 py-3 whitespace-nowrap">
                             <div className="flex items-center gap-2.5">
-                              <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary font-bold text-xs flex items-center justify-center border border-primary/20 shrink-0">
+                              <div className="w-8 h-8 rounded-lg bg-surface-raised border border-theme text-theme font-medium text-xs flex items-center justify-center shrink-0">
                                 {member.name.charAt(0).toUpperCase()}
                               </div>
                               <div className="min-w-0">
                                 <div className="flex items-center gap-1.5">
-                                  <span className="font-semibold text-theme text-xs truncate">
+                                  <span className="font-medium text-theme text-[13px] truncate">
                                     {member.name}
                                   </span>
                                   {member.isOwner && (
-                                    <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded bg-primary text-white">
+                                    <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-primary-light text-primary">
                                       Owner
                                     </span>
                                   )}
@@ -358,10 +342,10 @@ export default function StaffPage() {
                           </td>
 
                           {/* 2. Role */}
-                          <td className="px-3 py-2.5 whitespace-nowrap">
+                          <td className="px-3 py-3 whitespace-nowrap">
                             <span
-                              className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md font-semibold border ${
-                                roleObj?.badgeColor || "bg-primary-light text-primary border-primary/20"
+                              className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md font-medium border ${
+                                roleObj?.badgeColor || "bg-surface-raised text-theme border-theme"
                               }`}
                             >
                               <Shield size={11} />
@@ -370,24 +354,25 @@ export default function StaffPage() {
                           </td>
 
                           {/* 3. Contact Phone */}
-                          <td className="px-3 py-2.5 whitespace-nowrap text-xs text-secondary font-mono">
+                          <td className="px-3 py-3 whitespace-nowrap text-xs text-secondary font-mono-tabular">
                             {member.phone ? `+91 ${member.phone}` : "—"}
                           </td>
 
                           {/* 4. Account Status (Clean static badge, no popup button) */}
-                          <td className="px-3 py-2.5 whitespace-nowrap">
+                          <td className="px-3 py-3 whitespace-nowrap">
                             {isPending ? (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                                <Clock size={11} />
-                                <span>Activation Pending</span>
+                              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#c27803]">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#c27803]" />
+                                <span>Pending</span>
                               </span>
                             ) : isActive ? (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-green-500/15 text-green-700 dark:text-green-300 border border-green-500/30">
-                                <CheckCircle2 size={11} />
+                              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#16a34a]">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
                                 <span>Active</span>
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gray-500/15 text-gray-700 dark:text-gray-300 border border-gray-500/30">
+                              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+                                <span className="w-1.5 h-1.5 rounded-full bg-theme-strong" />
                                 <span>Suspended</span>
                               </span>
                             )}

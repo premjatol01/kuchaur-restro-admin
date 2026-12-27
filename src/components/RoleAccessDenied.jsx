@@ -26,29 +26,29 @@ export default function RoleAccessDenied({ requiredRole = "restaurant_admin" }) 
   };
 
   return (
-    <div className="min-h-screen bg-theme flex items-center justify-center p-4 sm:p-6">
-      <div className="max-w-md w-full bg-surface rounded-2xl border border-theme shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-        {/* Top Header Banner */}
-        <div className="bg-gradient-to-b from-amber-500/10 to-transparent border-b border-theme p-6 sm:p-8 text-center relative">
-          <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto mb-4 shadow-sm">
-            <ShieldAlert size={32} />
+    <div className="min-h-screen bg-theme text-theme flex items-center justify-center p-4 sm:p-6">
+      <div className="max-w-md w-full bg-surface rounded-2xl border border-theme shadow-[0_8px_24px_rgba(0,0,0,0.06)] overflow-hidden">
+        {/* Top Header */}
+        <div className="border-b border-theme p-6 sm:p-7 text-center">
+          <div className="w-12 h-12 rounded-xl bg-surface-raised border border-theme text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto mb-4">
+            <ShieldAlert size={22} strokeWidth={1.5} />
           </div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 mb-2">
-            <Lock size={12} /> Access Restricted
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-surface-raised text-secondary border border-theme mb-3">
+            <Lock size={12} strokeWidth={1.5} /> Access restricted
           </span>
-          <h2 className="text-2xl font-bold text-theme">Role Access Required</h2>
+          <h2 className="text-xl font-medium text-theme">Role access required</h2>
           <p className="text-sm text-secondary mt-1.5 max-w-sm mx-auto">
-            Your account does not have permission to access the Restaurant Admin Workspace.
+            Your account does not have permission to open the Restaurant Admin workspace
           </p>
         </div>
 
         {/* Content Body */}
         <div className="p-6 sm:p-7 space-y-5">
           {/* Role Comparison Card */}
-          <div className="bg-primary-light/10 border border-theme rounded-xl p-4 space-y-3">
-            <div className="flex items-center justify-between text-xs font-medium text-secondary uppercase tracking-wider pb-2 border-b border-theme">
-              <span>Account Info</span>
-              <span>Permission Status</span>
+          <div className="bg-theme border border-theme rounded-xl p-4 space-y-3">
+            <div className="flex items-center justify-between text-xs font-medium text-muted pb-2 border-b border-theme">
+              <span>Account</span>
+              <span>Permission status</span>
             </div>
 
             <div className="flex items-center justify-between gap-3 text-sm">

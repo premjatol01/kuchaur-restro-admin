@@ -67,41 +67,17 @@ export default function NotificationDropdown() {
   const getCategoryConfig = (category) => {
     switch (category) {
       case "order":
-        return {
-          icon: UtensilsCrossed,
-          bg: "bg-orange-500/10 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400",
-          badge: "Order",
-        };
+        return { icon: UtensilsCrossed, badge: "Order" };
       case "subscription":
-        return {
-          icon: CreditCard,
-          bg: "bg-green-500/10 text-green-600 dark:bg-green-500/20 dark:text-green-400",
-          badge: "Subscription",
-        };
+        return { icon: CreditCard, badge: "Subscription" };
       case "waiter_call":
-        return {
-          icon: BellRing,
-          bg: "bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400",
-          badge: "Table Service",
-        };
+        return { icon: BellRing, badge: "Table service" };
       case "biz_growth":
-        return {
-          icon: Sparkles,
-          bg: "bg-purple-500/10 text-purple-600 dark:bg-purple-500/20 dark:text-purple-400",
-          badge: "Biz Growth",
-        };
+        return { icon: Sparkles, badge: "Biz growth" };
       case "ticket":
-        return {
-          icon: LifeBuoy,
-          bg: "bg-cyan-500/10 text-cyan-600 dark:bg-cyan-500/20 dark:text-cyan-400",
-          badge: "Support",
-        };
+        return { icon: LifeBuoy, badge: "Support" };
       default:
-        return {
-          icon: Info,
-          bg: "bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400",
-          badge: "Alert",
-        };
+        return { icon: Info, badge: "Alert" };
     }
   };
 
@@ -129,13 +105,13 @@ export default function NotificationDropdown() {
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="relative w-9 h-9 rounded-lg flex items-center justify-center text-secondary hover:bg-primary-light hover:text-theme transition-colors cursor-pointer"
+        className="relative w-9 h-9 rounded-lg flex items-center justify-center text-secondary hover:bg-surface-raised hover:text-theme transition-colors duration-150 cursor-pointer"
         title="Notifications"
         aria-label="Notifications"
       >
-        <Bell size={18} />
+        <Bell size={16} strokeWidth={1.5} />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-white text-[10px] font-bold flex items-center justify-center shadow-xs animate-in zoom-in-75">
+          <span className="font-mono-tabular absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-white text-[10px] font-medium flex items-center justify-center">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
@@ -143,13 +119,13 @@ export default function NotificationDropdown() {
 
       {/* Dropdown Popover */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-surface rounded-2xl border border-theme shadow-2xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-surface rounded-2xl border border-theme shadow-[0_8px_24px_rgba(0,0,0,0.08)] z-50 overflow-hidden">
           {/* Header */}
-          <div className="p-3.5 border-b border-theme flex items-center justify-between bg-surface/50 backdrop-blur-xs">
+          <div className="px-4 py-3 border-b border-theme flex items-center justify-between bg-surface">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-sm text-theme">Notifications</span>
+              <span className="font-medium text-sm text-theme">Notifications</span>
               {unreadCount > 0 && (
-                <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                <span className="font-mono-tabular text-xs font-medium px-2 py-0.5 rounded-md bg-surface-raised text-secondary">
                   {unreadCount} unread
                 </span>
               )}
@@ -159,68 +135,68 @@ export default function NotificationDropdown() {
               <button
                 type="button"
                 onClick={() => setSoundEnabled(!soundEnabled)}
-                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                className={`p-1.5 rounded-lg transition-colors duration-150 cursor-pointer ${
                   soundEnabled
-                    ? "text-primary hover:bg-primary/10"
-                    : "text-secondary hover:bg-surface-secondary opacity-60"
+                    ? "text-theme hover:bg-surface-raised"
+                    : "text-muted hover:bg-surface-raised"
                 }`}
-                title={soundEnabled ? "Notification sound is ON" : "Notification sound is MUTED"}
+                title={soundEnabled ? "Sound on" : "Sound muted"}
               >
-                {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+                {soundEnabled ? <Volume2 size={15} strokeWidth={1.5} /> : <VolumeX size={15} strokeWidth={1.5} />}
               </button>
 
               {unreadCount > 0 && (
                 <button
                   type="button"
                   onClick={markAllAsRead}
-                  className="flex items-center gap-1 text-[11px] font-medium text-secondary hover:text-theme px-2 py-1 rounded-lg hover:bg-surface-secondary transition-colors cursor-pointer"
+                  className="flex items-center gap-1 text-xs font-medium text-secondary hover:text-theme px-2 py-1 rounded-lg hover:bg-surface-raised transition-colors duration-150 cursor-pointer"
                   title="Mark all as read"
                 >
-                  <CheckCheck size={14} className="text-primary" />
-                  <span>Mark all read</span>
+                  <CheckCheck size={14} strokeWidth={1.5} className="text-primary" />
+                  <span>Mark read</span>
                 </button>
               )}
             </div>
           </div>
 
           {/* Filter Bar */}
-          <div className="flex items-center gap-1 p-2 border-b border-theme bg-surface-secondary/40 text-xs font-semibold">
+          <div className="flex items-center gap-1 p-2 border-b border-theme bg-surface-raised/60 text-xs font-medium">
             <button
               type="button"
               onClick={() => setFilter("all")}
-              className={`flex-1 py-1 px-2.5 rounded-lg text-center transition-colors cursor-pointer ${
+              className={`flex-1 py-1.5 px-2.5 rounded-md text-center transition-colors duration-150 cursor-pointer ${
                 filter === "all"
-                  ? "bg-surface text-theme shadow-xs border border-theme"
+                  ? "bg-surface text-theme border border-theme"
                   : "text-secondary hover:text-theme"
               }`}
             >
-              All ({notifications.length})
+              <span className="font-mono-tabular">All ({notifications.length})</span>
             </button>
             <button
               type="button"
               onClick={() => setFilter("unread")}
-              className={`flex-1 py-1 px-2.5 rounded-lg text-center transition-colors cursor-pointer ${
+              className={`flex-1 py-1.5 px-2.5 rounded-md text-center transition-colors duration-150 cursor-pointer ${
                 filter === "unread"
-                  ? "bg-surface text-theme shadow-xs border border-theme"
+                  ? "bg-surface text-theme border border-theme"
                   : "text-secondary hover:text-theme"
               }`}
             >
-              Unread ({unreadCount})
+              <span className="font-mono-tabular">Unread ({unreadCount})</span>
             </button>
           </div>
 
           {/* Notifications List */}
-          <div className="max-h-[380px] overflow-y-auto divide-y divide-theme/60">
+          <div className="max-h-96 overflow-y-auto divide-y divide-theme-faded">
             {filteredList.length === 0 ? (
               <div className="p-8 text-center">
-                <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3">
-                  <CheckCheck size={22} />
+                <div className="w-10 h-10 rounded-xl bg-surface-raised border border-theme text-secondary flex items-center justify-center mx-auto mb-3">
+                  <CheckCheck size={18} strokeWidth={1.5} />
                 </div>
-                <p className="text-sm font-semibold text-theme">You&apos;re all caught up!</p>
-                <p className="text-xs text-secondary mt-1">
+                <p className="text-sm font-medium text-theme">No new notifications</p>
+                <p className="text-xs text-muted mt-1">
                   {filter === "unread"
-                    ? "No unread notifications left."
-                    : "No new notifications right now."}
+                    ? "All notifications have been read"
+                    : "Updates will appear here when received"}
                 </p>
               </div>
             ) : (
@@ -232,45 +208,44 @@ export default function NotificationDropdown() {
                   <div
                     key={notif._id}
                     onClick={() => handleItemClick(notif)}
-                    className={`group p-3.5 flex items-start gap-3 transition-colors cursor-pointer ${
+                    className={`group p-3.5 flex items-start gap-3 transition-colors duration-150 cursor-pointer ${
                       notif.isRead
-                        ? "bg-surface hover:bg-surface-secondary/60 opacity-80"
-                        : "bg-primary-light/15 hover:bg-primary-light/30 border-l-4 border-primary"
+                        ? "bg-surface hover:bg-surface-raised/60"
+                        : "bg-surface-raised/70 hover:bg-surface-raised shadow-[inset_2px_0_0_var(--color-primary)]"
                     }`}
                   >
                     {/* Category Icon */}
-                    <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${config.bg}`}
-                    >
-                      <IconComponent size={18} />
+                    <div className="w-8 h-8 rounded-lg bg-surface-raised border border-theme flex items-center justify-center shrink-0 mt-0.5 text-secondary">
+                      <IconComponent size={16} strokeWidth={1.5} />
                     </div>
 
                     {/* Content */}
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-secondary">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-secondary">
                           {config.badge}
                         </span>
-                        <span className="text-[10px] text-secondary shrink-0">
+                        <span className="text-[11px] text-muted shrink-0">
                           {formatTime(notif.createdAt)}
                         </span>
                       </div>
 
                       <p
                         className={`text-xs mt-0.5 truncate ${
-                          notif.isRead ? "font-medium text-theme" : "font-bold text-theme"
+                          notif.isRead ? "font-normal text-secondary" : "font-medium text-theme"
                         }`}
                       >
                         {notif.title}
                       </p>
 
-                      <p className="text-xs text-secondary mt-0.5 line-clamp-2 leading-relaxed">
+                      <p className="text-xs text-muted mt-0.5 line-clamp-2 leading-relaxed">
                         {notif.message}
                       </p>
 
                       {notif.actionUrl && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary mt-1.5 hover:underline">
-                          View details <ExternalLink size={10} />
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-primary mt-1.5 hover:underline">
+                          <span>View details</span>
+                          <ExternalLink size={12} strokeWidth={1.5} />
                         </span>
                       )}
                     </div>
@@ -282,10 +257,10 @@ export default function NotificationDropdown() {
                         e.stopPropagation();
                         deleteNotification(notif._id);
                       }}
-                      className="opacity-0 group-hover:opacity-100 p-1 text-secondary hover:text-red-500 rounded transition-opacity shrink-0"
+                      className="opacity-0 group-hover:opacity-100 p-1 text-muted hover:text-red-600 rounded transition-opacity duration-150 shrink-0"
                       title="Dismiss"
                     >
-                      <Trash2 size={13} />
+                      <Trash2 size={14} strokeWidth={1.5} />
                     </button>
                   </div>
                 );

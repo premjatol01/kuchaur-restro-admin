@@ -122,61 +122,56 @@ export default function POSSettlementPage() {
         }}
       />
 
-      {/* Navigation Tabs & Actions Bar */}
-      <div className="flex items-center justify-between border-b border-theme pb-2 gap-3 flex-wrap">
-        <div className="flex items-center gap-2">
+      {/* Navigation Tabs */}
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="inline-flex flex-wrap items-center gap-1 bg-surface-raised p-1 rounded-xl border border-theme">
           <button
+            type="button"
             onClick={() => setActiveTab("counter")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer ${
               activeTab === "counter"
-                ? "bg-primary text-white shadow-xs"
-                : "text-secondary hover:text-theme hover:bg-theme"
+                ? "bg-surface text-theme shadow-xs"
+                : "text-secondary hover:text-theme"
             }`}
           >
-            <LayoutList size={15} />
-            <span>Live Counter</span>
+            <LayoutList size={14} strokeWidth={1.5} className={activeTab === "counter" ? "text-primary" : "text-muted"} />
+            <span>Live counter</span>
             {sessions.length > 0 && (
-              <span
-                className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                  activeTab === "counter" ? "bg-white/20 text-white" : "bg-primary/10 text-primary"
-                }`}
-              >
+              <span className="px-1.5 py-0.5 rounded bg-surface-raised border border-theme text-[11px] font-mono-tabular text-theme">
                 {sessions.length}
               </span>
             )}
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab("register")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer ${
               activeTab === "register"
-                ? "bg-primary text-white shadow-xs"
-                : "text-secondary hover:text-theme hover:bg-theme"
+                ? "bg-surface text-theme shadow-xs"
+                : "text-secondary hover:text-theme"
             }`}
           >
-            <History size={15} />
-            <span>Settlement Register</span>
+            <History size={14} strokeWidth={1.5} className={activeTab === "register" ? "text-primary" : "text-muted"} />
+            <span>Settlement register</span>
             {completedSessions.length > 0 && (
-              <span
-                className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                  activeTab === "register" ? "bg-white/20 text-white" : "bg-theme border border-theme text-secondary"
-                }`}
-              >
+              <span className="px-1.5 py-0.5 rounded bg-surface-raised border border-theme text-[11px] font-mono-tabular text-secondary">
                 {completedSessions.length}
               </span>
             )}
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab("shift")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer ${
               activeTab === "shift"
-                ? "bg-primary text-white shadow-xs"
-                : "text-secondary hover:text-theme hover:bg-theme"
+                ? "bg-surface text-theme shadow-xs"
+                : "text-secondary hover:text-theme"
             }`}
           >
-            <Coins size={15} />
-            <span>Daily Cash Drawer</span>
+            <Coins size={14} strokeWidth={1.5} className={activeTab === "shift" ? "text-primary" : "text-muted"} />
+            <span>Cash drawer</span>
           </button>
         </div>
       </div>

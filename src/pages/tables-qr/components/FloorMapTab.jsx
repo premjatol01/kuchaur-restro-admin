@@ -203,106 +203,108 @@ import { useProfileStore } from "../../../store/profileStore";
         <div className="flex-1 flex flex-col min-h-0 h-full space-y-4">
           {/* ─── 1. TOP METRICS BAR ────────────────────────────────────────── */}
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 shrink-0">
-            <div
+            <button
+              type="button"
               onClick={() => setStatusFilter("all")}
-              className={`p-3.5 rounded-xl border transition-all cursor-pointer ${statusFilter === "all"
-                  ? "bg-surface border-primary shadow-xs ring-1 ring-primary/30"
-                  : "bg-surface border-theme hover:border-theme/80"
+              className={`text-left p-3.5 rounded-xl border transition-colors cursor-pointer ${statusFilter === "all"
+                  ? "bg-surface border-primary shadow-[inset_2px_0_0_var(--color-primary)]"
+                  : "bg-surface border-theme hover:border-theme-strong"
                 }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-secondary">Total Active Tables</span>
-                <span className="p-1 rounded-md bg-secondary/15 text-theme">
-                  <Layers size={14} />
-                </span>
+                <span className="text-xs font-medium text-secondary">Active tables</span>
+                <Layers size={14} strokeWidth={1.5} className="text-muted" />
               </div>
               <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl font-bold text-theme">{metrics.total}</span>
+                <span className="text-2xl font-medium font-mono-tabular text-theme">{metrics.total}</span>
                 <span className="text-[11px] text-secondary">registered</span>
               </div>
-            </div>
+            </button>
 
-            <div
+            <button
+              type="button"
               onClick={() => setStatusFilter(statusFilter === "free" ? "all" : "free")}
-              className={`p-3.5 rounded-xl border transition-all cursor-pointer ${statusFilter === "free"
-                  ? "bg-emerald-500/10 border-emerald-500 shadow-xs ring-1 ring-emerald-500/30"
-                  : "bg-surface border-theme hover:border-emerald-500/40"
+              className={`text-left p-3.5 rounded-xl border transition-colors cursor-pointer ${statusFilter === "free"
+                  ? "bg-surface border-[#16a34a] shadow-[inset_2px_0_0_#16a34a]"
+                  : "bg-surface border-theme hover:border-[#16a34a]/50"
                 }`}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">Free / Vacant</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
+                  <span className="text-xs font-medium text-theme">Vacant</span>
                 </div>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-500/10 text-[#16a34a]">
                   Clean
                 </span>
               </div>
               <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{metrics.free}</span>
+                <span className="text-2xl font-medium font-mono-tabular text-[#16a34a]">{metrics.free}</span>
                 <span className="text-[11px] text-secondary">ready to seat</span>
               </div>
-            </div>
+            </button>
 
-            <div
+            <button
+              type="button"
               onClick={() => setStatusFilter(statusFilter === "dining" ? "all" : "dining")}
-              className={`p-3.5 rounded-xl border transition-all cursor-pointer ${statusFilter === "dining"
-                  ? "bg-blue-500/10 border-blue-500 shadow-xs ring-1 ring-blue-500/30"
-                  : "bg-surface border-theme hover:border-blue-500/40"
+              className={`text-left p-3.5 rounded-xl border transition-colors cursor-pointer ${statusFilter === "dining"
+                  ? "bg-surface border-[#2563eb] shadow-[inset_2px_0_0_#2563eb]"
+                  : "bg-surface border-theme hover:border-[#2563eb]/50"
                 }`}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
-                  <span className="text-xs font-semibold text-blue-600 dark:text-blue-400">Dining</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#2563eb]" />
+                  <span className="text-xs font-medium text-theme">Dining</span>
                 </div>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300">
-                  In-Service
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-blue-500/10 text-[#2563eb]">
+                  In service
                 </span>
               </div>
               <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">{metrics.dining}</span>
-                <span className="text-[11px] text-secondary">eating / cooking</span>
+                <span className="text-2xl font-medium font-mono-tabular text-[#2563eb]">{metrics.dining}</span>
+                <span className="text-[11px] text-secondary">active guests</span>
               </div>
-            </div>
+            </button>
 
-            <div
+            <button
+              type="button"
               onClick={() => setStatusFilter(statusFilter === "billed" ? "all" : "billed")}
-              className={`p-3.5 rounded-xl border transition-all cursor-pointer ${statusFilter === "billed"
-                  ? "bg-amber-500/15 border-amber-500 shadow-xs ring-1 ring-amber-500/30"
-                  : "bg-surface border-theme hover:border-amber-500/40"
+              className={`text-left p-3.5 rounded-xl border transition-colors cursor-pointer ${statusFilter === "billed"
+                  ? "bg-surface border-[#c27803] shadow-[inset_2px_0_0_#c27803]"
+                  : "bg-surface border-theme hover:border-[#c27803]/50"
                 }`}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-bounce" />
-                  <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">Billed</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#c27803]" />
+                  <span className="text-xs font-medium text-theme">Billed</span>
                 </div>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                  Pay Pending
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-amber-500/10 text-[#c27803]">
+                  Pay pending
                 </span>
               </div>
               <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl font-bold text-amber-600 dark:text-amber-400">{metrics.billed}</span>
+                <span className="text-2xl font-medium font-mono-tabular text-[#c27803]">{metrics.billed}</span>
                 <span className="text-[11px] text-secondary">awaiting settle</span>
               </div>
-            </div>
+            </button>
 
             <div className="col-span-2 lg:col-span-1 p-3.5 rounded-xl border border-theme bg-surface flex flex-col justify-between">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-secondary">Floor Occupancy</span>
-                <span className="text-xs font-bold text-theme">{metrics.occupancyRate}%</span>
+                <span className="text-xs font-medium text-secondary">Floor occupancy</span>
+                <span className="text-xs font-medium font-mono-tabular text-theme">{metrics.occupancyRate}%</span>
               </div>
               <div className="mt-3">
-                <div className="w-full h-2 rounded-full bg-theme overflow-hidden flex">
+                <div className="w-full h-2 rounded-full bg-surface-raised overflow-hidden flex">
                   <div
                     style={{ width: `${(metrics.dining / (metrics.total || 1)) * 100}%` }}
-                    className="bg-blue-500 h-full"
+                    className="bg-[#2563eb] h-full"
                     title="Dining"
                   />
                   <div
                     style={{ width: `${(metrics.billed / (metrics.total || 1)) * 100}%` }}
-                    className="bg-amber-500 h-full"
+                    className="bg-[#c27803] h-full"
                     title="Billed"
                   />
                 </div>
@@ -316,12 +318,12 @@ import { useProfileStore } from "../../../store/profileStore";
               <button
                 key={sec}
                 onClick={() => setSelectedSection(sec)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium capitalize whitespace-nowrap transition-colors ${selectedSection === sec
-                    ? "bg-primary text-white shadow-xs font-semibold"
-                    : "bg-surface border border-theme text-secondary hover:text-theme hover:bg-theme"
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize whitespace-nowrap transition-colors cursor-pointer ${selectedSection === sec
+                    ? "bg-primary text-white"
+                    : "bg-surface border border-theme text-secondary hover:text-theme hover:bg-surface-raised"
                   }`}
               >
-                {sec === "all" ? "All Sections" : sec}
+                {sec === "all" ? "All sections" : sec}
               </button>
             ))}
           </div>
@@ -329,23 +331,33 @@ import { useProfileStore } from "../../../store/profileStore";
           {/* ─── 3. ACTIONS & VIEW TOGGLE ROW ─────────────────────────────── */}
           <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
             {/* Left: View Mode Toggles */}
-            <div className="flex items-center gap-2">
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-surface-raised border border-theme">
               {setActiveView && (
                 <>
-                  <Button
-                    variant={activeView === "floor" ? "primary" : "secondary"}
+                  <button
+                    type="button"
                     onClick={() => setActiveView("floor")}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
+                      activeView === "floor"
+                        ? "bg-surface text-theme border border-theme"
+                        : "text-secondary hover:text-theme"
+                    }`}
                   >
-                    <LayoutGrid size={15} />
-                    <span>Floor Map</span>
-                  </Button>
-                  <Button
-                    variant={activeView === "list" ? "primary" : "secondary"}
+                    <LayoutGrid size={15} strokeWidth={1.5} />
+                    <span>Floor map</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setActiveView("list")}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
+                      activeView === "list"
+                        ? "bg-surface text-theme border border-theme"
+                        : "text-secondary hover:text-theme"
+                    }`}
                   >
-                    <QrCode size={15} />
-                    <span>Table & QR List</span>
-                  </Button>
+                    <QrCode size={15} strokeWidth={1.5} />
+                    <span>Tables & QR</span>
+                  </button>
                 </>
               )}
             </div>
@@ -368,7 +380,7 @@ import { useProfileStore } from "../../../store/profileStore";
                 }}
               >
                 <Plus size={15} />
-                <span>Take Order</span>
+                <span>Take order</span>
               </Button>
             </div>
           </div>
@@ -377,18 +389,18 @@ import { useProfileStore } from "../../../store/profileStore";
               <div className="flex-1 min-h-0 overflow-y-auto pr-1.5">
                 {filteredTables.length === 0 ? (
                   <div className="bg-surface rounded-2xl border border-theme p-12 text-center my-8 max-w-md mx-auto">
-                    <div className="w-12 h-12 rounded-2xl bg-secondary/20 text-secondary flex items-center justify-center mx-auto mb-3">
-                      <Coffee size={24} />
+                    <div className="w-11 h-11 rounded-xl bg-surface-raised border border-theme text-secondary flex items-center justify-center mx-auto mb-3">
+                      <Coffee size={20} strokeWidth={1.5} />
                     </div>
-                    <h3 className="text-base font-bold text-theme mb-1">No tables found</h3>
+                    <h3 className="text-[15px] font-semibold text-theme mb-1">No tables found</h3>
                     <p className="text-xs text-secondary leading-relaxed mb-4">
                       {tables.length === 0
-                        ? "No tables configured yet. Switch to the Table & QR List tab to add tables."
+                        ? "No tables configured yet. Switch to Tables & QR to add tables."
                         : "No tables match your selected section or status filter."}
                     </p>
                     {tables.length === 0 ? (
                         <Button size="sm" onClick={onSwitchToList || (() => setActiveView?.("list"))}>
-                          Go to Table Setup
+                          Go to table setup
                         </Button>
                         ) : (
                         <button
@@ -397,9 +409,9 @@ import { useProfileStore } from "../../../store/profileStore";
                             setStatusFilter("all");
                             setSearch("");
                           }}
-                          className="text-xs text-primary font-semibold hover:underline"
+                          className="text-xs text-primary font-medium hover:underline cursor-pointer"
                         >
-                          Reset All Filters
+                          Reset all filters
                         </button>
             )}
                       </div>
@@ -413,54 +425,54 @@ import { useProfileStore } from "../../../store/profileStore";
                           const session = table.activeSession;
 
                           // Border and card styling based on state
-                          let statusClasses = "border-theme bg-surface hover:border-theme/80";
-                          let badgeColor = "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300";
-                          let statusDot = "bg-gray-400";
+                          let statusClasses = "border-theme bg-surface hover:border-theme-strong";
+                          let badgeColor = "bg-surface-raised border border-theme text-secondary";
+                          let statusDot = "bg-theme-strong";
                           let statusLabel = "Free";
 
                           if (status === "free") {
                             statusClasses =
-                              "border-emerald-500/30 bg-emerald-500/[0.02] dark:bg-emerald-500/[0.04] hover:border-emerald-500/60 shadow-xs";
-                            badgeColor = "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300";
-                            statusDot = "bg-emerald-500";
+                              "border-theme bg-surface hover:border-[#16a34a]/50";
+                            badgeColor = "bg-emerald-500/10 text-[#16a34a]";
+                            statusDot = "bg-[#16a34a]";
                             statusLabel = "Free";
                           } else if (status === "dining") {
                             statusClasses =
-                              "border-blue-500/40 bg-blue-500/[0.02] dark:bg-blue-500/[0.04] hover:border-blue-500/70 shadow-sm ring-1 ring-blue-500/20";
-                            badgeColor = "bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300";
-                            statusDot = "bg-blue-500 animate-pulse";
+                              "border-[#2563eb]/35 bg-surface shadow-[inset_3px_0_0_#2563eb] hover:border-[#2563eb]/60";
+                            badgeColor = "bg-blue-500/10 text-[#2563eb]";
+                            statusDot = "bg-[#2563eb]";
                             statusLabel = "Dining";
                           } else if (status === "billed") {
                             statusClasses =
-                              "border-amber-500/60 bg-amber-500/[0.04] dark:bg-amber-500/[0.06] hover:border-amber-500 shadow-md ring-1 ring-amber-500/40";
-                            badgeColor = "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300";
-                            statusDot = "bg-amber-500 animate-ping";
+                              "border-[#c27803]/45 bg-surface shadow-[inset_3px_0_0_#c27803] hover:border-[#c27803]/70";
+                            badgeColor = "bg-amber-500/10 text-[#c27803]";
+                            statusDot = "bg-[#c27803]";
                             statusLabel = "Billed";
                           } else if (status === "inactive") {
-                            statusClasses = "border-theme/40 bg-theme/50 opacity-60";
-                            badgeColor = "bg-gray-100 text-gray-500 dark:bg-gray-800";
-                            statusDot = "bg-gray-400";
+                            statusClasses = "border-theme bg-surface-raised/50 opacity-60";
+                            badgeColor = "bg-surface-raised text-muted";
+                            statusDot = "bg-theme-strong";
                             statusLabel = "Inactive";
                           }
 
                           return (
                             <div
                               key={table.id}
-                              className={`relative rounded-2xl border flex flex-col justify-between p-4 transition-all duration-200 group ${statusClasses}`}
+                              className={`relative rounded-2xl border flex flex-col justify-between p-4 transition-colors group ${statusClasses}`}
                             >
                               {/* Top Bar: Table Label, Capacity, Status Badge */}
                               <div>
                                 <div className="flex items-start justify-between gap-2 mb-3">
                                   <div>
                                     <div className="flex items-center gap-1.5">
-                                      <h4 className="text-base font-bold text-theme tracking-tight">{tableName}</h4>
+                                      <h4 className="text-[15px] font-semibold text-theme tracking-tight">{tableName}</h4>
                                       {table.qr && (
                                         <button
                                           onClick={() => setViewQrTable(table)}
-                                          className="text-secondary hover:text-primary transition-colors p-0.5"
+                                          className="text-secondary hover:text-primary transition-colors p-0.5 cursor-pointer"
                                           title="View table QR"
                                         >
-                                          <QrCode size={14} />
+                                          <QrCode size={14} strokeWidth={1.5} />
                                         </button>
                                       )}
                                     </div>
@@ -469,13 +481,13 @@ import { useProfileStore } from "../../../store/profileStore";
 
                                   <div className="flex flex-col items-end gap-1">
                                     <span
-                                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badgeColor}`}
+                                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium ${badgeColor}`}
                                     >
                                       <span className={`w-1.5 h-1.5 rounded-full ${statusDot}`} />
                                       <span>{statusLabel}</span>
                                     </span>
-                                    <span className="text-[10px] text-secondary font-medium flex items-center gap-1">
-                                      <Users size={11} /> {capacity} seats
+                                    <span className="text-[11px] text-secondary font-medium font-mono-tabular flex items-center gap-1">
+                                      <Users size={11} strokeWidth={1.5} /> {capacity} seats
                                     </span>
                                   </div>
                                 </div>
@@ -483,47 +495,48 @@ import { useProfileStore } from "../../../store/profileStore";
                                 {/* Middle: Live State Details */}
                                 {status === "free" && (
                                   <div className="py-5 text-center flex flex-col items-center justify-center">
-                                    <div className="w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-2">
-                                      <CheckCircle2 size={20} />
+                                    <div className="w-9 h-9 rounded-full bg-emerald-500/10 text-[#16a34a] flex items-center justify-center mb-2">
+                                      <CheckCircle2 size={18} strokeWidth={1.5} />
                                     </div>
-                                    <p className="text-xs font-semibold text-theme">Ready for Guests</p>
+                                    <p className="text-xs font-medium text-theme">Ready for guests</p>
                                     <p className="text-[11px] text-secondary mt-0.5">Vacant & sanitized</p>
                                   </div>
                                 )}
 
                                 {status === "dining" && (
-                                  <div className="space-y-2.5 py-2">
+                                  <div className="space-y-2 py-2">
                                     <div className="flex items-center justify-between text-xs">
                                       <span className="text-secondary flex items-center gap-1">
-                                        <Clock size={12} /> Seated:
+                                        <Clock size={12} strokeWidth={1.5} /> Seated
                                       </span>
-                                      <span className="font-semibold text-theme">
+                                      <span className="font-medium font-mono-tabular text-theme">
                                         {table.elapsedMins > 0 ? `${table.elapsedMins}m ago` : "Just now"}
                                       </span>
                                     </div>
 
                                     <div className="flex items-center justify-between text-xs">
                                       <span className="text-secondary flex items-center gap-1">
-                                        <Utensils size={12} /> Orders:
+                                        <Utensils size={12} strokeWidth={1.5} /> Orders
                                       </span>
-                                      <span className="font-semibold text-theme">
+                                      <span className="font-medium font-mono-tabular text-theme">
                                         {table.sessionOrders.length} order(s)
                                       </span>
                                     </div>
 
                                     {table.unresolvedCount > 0 ? (
-                                      <div className="bg-blue-500/15 text-blue-700 dark:text-blue-300 text-[11px] font-semibold px-2 py-1 rounded-md flex items-center gap-1">
-                                        <span>🍳 {table.unresolvedCount} items in kitchen</span>
+                                      <div className="bg-blue-500/10 text-[#2563eb] text-[11px] font-medium px-2 py-1 rounded-md flex items-center gap-1.5 font-mono-tabular">
+                                        <Utensils size={11} strokeWidth={1.5} />
+                                        <span>{table.unresolvedCount} items in kitchen</span>
                                       </div>
                                     ) : (
-                                      <div className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold px-2 py-1 rounded-md flex items-center gap-1">
+                                      <div className="bg-emerald-500/10 text-[#16a34a] text-[11px] font-medium px-2 py-1 rounded-md flex items-center gap-1.5">
                                         <Check size={12} /> All items delivered
                                       </div>
                                     )}
 
-                                    <div className="pt-2 border-t border-theme/60 flex items-baseline justify-between">
-                                      <span className="text-xs text-secondary">Running Bill:</span>
-                                      <span className="text-base font-bold text-primary">
+                                    <div className="pt-2 border-t border-theme flex items-baseline justify-between">
+                                      <span className="text-xs text-secondary">Running bill</span>
+                                      <span className="text-[15px] font-medium font-mono-tabular text-theme">
                                         {formatCurrency(table.totalAmount)}
                                       </span>
                                     </div>
@@ -531,26 +544,26 @@ import { useProfileStore } from "../../../store/profileStore";
                                 )}
 
                                 {status === "billed" && (
-                                  <div className="space-y-2.5 py-2">
-                                    <div className="bg-amber-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-bold px-2.5 py-1.5 rounded-lg flex items-center justify-between">
+                                  <div className="space-y-2 py-2">
+                                    <div className="bg-amber-500/10 border border-amber-500/20 text-[#c27803] text-xs font-medium px-2.5 py-1.5 rounded-lg flex items-center justify-between">
                                       <span className="flex items-center gap-1">
-                                        <Receipt size={13} /> Bill Presented
+                                        <Receipt size={13} strokeWidth={1.5} /> Bill presented
                                       </span>
-                                      <span className="text-[10px] uppercase font-mono tracking-wider">Unpaid</span>
+                                      <span className="text-[11px] font-mono-tabular">Unpaid</span>
                                     </div>
 
                                     <div className="flex items-center justify-between text-xs text-secondary">
-                                      <span>Seated Time:</span>
-                                      <span className="font-medium text-theme">
-                                        {table.elapsedMins > 0 ? `${table.elapsedMins} mins` : "—"}
+                                      <span>Seated time</span>
+                                      <span className="font-medium font-mono-tabular text-theme">
+                                        {table.elapsedMins > 0 ? `${table.elapsedMins}m` : "—"}
                                       </span>
                                     </div>
 
-                                    <div className="pt-2 border-t border-amber-500/30 flex items-baseline justify-between">
-                                      <span className="text-xs font-semibold text-amber-800 dark:text-amber-300">
-                                        Total Due:
+                                    <div className="pt-2 border-t border-theme flex items-baseline justify-between">
+                                      <span className="text-xs font-medium text-secondary">
+                                        Total due
                                       </span>
-                                      <span className="text-lg font-extrabold text-amber-600 dark:text-amber-400">
+                                      <span className="text-lg font-medium font-mono-tabular text-[#c27803]">
                                         {formatCurrency(table.totalAmount)}
                                       </span>
                                     </div>
@@ -559,20 +572,20 @@ import { useProfileStore } from "../../../store/profileStore";
 
                                 {status === "inactive" && (
                                   <div className="py-5 text-center">
-                                    <p className="text-xs text-secondary font-medium">Table Inactive / Disabled</p>
+                                    <p className="text-xs text-secondary font-medium">Table inactive</p>
                                   </div>
                                 )}
                               </div>
 
                               {/* Bottom: Context Actions */}
-                              <div className="pt-3 border-t border-theme/60 mt-2">
+                              <div className="pt-3 border-t border-theme mt-2">
                                 {status === "free" && (
                                   <div className="flex gap-2">
                                     <button
                                       onClick={() => handleOpenSeatOrOrder(table)}
-                                      className="flex-1 py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-xs"
+                                      className="flex-1 h-8 px-3 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-medium transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                                     >
-                                      <Plus size={13} /> Take Order
+                                      <Plus size={13} /> Take order
                                     </button>
                                   </div>
                                 )}
@@ -581,13 +594,13 @@ import { useProfileStore } from "../../../store/profileStore";
                                   <div className="flex gap-2">
                                     <button
                                       onClick={() => setViewSession(session)}
-                                      className="flex-1 py-1.5 px-2.5 rounded-lg border border-theme bg-surface hover:bg-theme text-theme text-xs font-semibold transition-colors flex items-center justify-center gap-1"
+                                      className="flex-1 h-8 px-2.5 rounded-lg border border-theme bg-surface hover:bg-surface-raised text-theme text-xs font-medium transition-colors flex items-center justify-center gap-1 cursor-pointer"
                                     >
-                                      <Eye size={12} /> View Orders
+                                      <Eye size={12} /> View orders
                                     </button>
                                     <button
                                       onClick={() => handleRequestBill(session)}
-                                      className="py-1.5 px-3 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1 shadow-xs"
+                                      className="h-8 px-3 rounded-lg bg-[#c27803] hover:bg-[#a66502] text-white text-xs font-medium transition-colors flex items-center justify-center gap-1 cursor-pointer"
                                       title="Generate bill for table"
                                     >
                                       <Receipt size={12} /> Bill
@@ -599,16 +612,16 @@ import { useProfileStore } from "../../../store/profileStore";
                                   <div className="flex gap-2">
                                     <button
                                       onClick={() => setViewSession(session)}
-                                      className="py-1.5 px-2 rounded-lg border border-theme bg-surface hover:bg-theme text-theme text-xs font-semibold"
+                                      className="h-8 px-2.5 rounded-lg border border-theme bg-surface hover:bg-surface-raised text-theme text-xs font-medium cursor-pointer"
                                       title="View order summary"
                                     >
                                       <Eye size={13} />
                                     </button>
                                     <button
                                       onClick={() => setPayTargetSessionId(session.id)}
-                                      className="flex-1 py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-xs"
+                                      className="flex-1 h-8 px-3 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white text-xs font-medium transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                                     >
-                                      <CheckCircle2 size={13} /> Settle & Clear
+                                      <CheckCircle2 size={13} /> Settle & clear
                                     </button>
                                   </div>
                                 )}
@@ -616,9 +629,9 @@ import { useProfileStore } from "../../../store/profileStore";
                                 {status === "inactive" && (
                                   <button
                                     onClick={onSwitchToList || (() => setActiveView?.("list"))}
-                                    className="w-full py-1 text-center text-xs text-primary hover:underline font-medium"
+                                    className="w-full py-1 text-center text-xs text-primary hover:underline font-medium cursor-pointer"
                                   >
-                                    Manage in Table List
+                                    Manage in table list
                                   </button>
                                 )}
                               </div>

@@ -171,23 +171,33 @@ import { downloadQRCode, downloadAllQRCodes } from "../utils/qrDownload";
         {/* Action Bar - Row 2: View Toggles & Table Actions */}
         <div className="flex-none mb-4 flex flex-wrap items-center justify-between gap-3">
           {/* View toggle buttons */}
-          <div className="flex items-center gap-2">
+          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-surface-raised border border-theme">
             {setActiveView && (
               <>
-                <Button
-                  variant={activeView === "floor" ? "primary" : "secondary"}
+                <button
+                  type="button"
                   onClick={() => setActiveView("floor")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
+                    activeView === "floor"
+                      ? "bg-surface text-theme border border-theme"
+                      : "text-secondary hover:text-theme"
+                  }`}
                 >
-                  <LayoutGrid size={15} />
-                  <span>Floor Map</span>
-                </Button>
-                <Button
-                  variant={activeView === "list" ? "primary" : "secondary"}
+                  <LayoutGrid size={15} strokeWidth={1.5} />
+                  <span>Floor map</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setActiveView("list")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
+                    activeView === "list"
+                      ? "bg-surface text-theme border border-theme"
+                      : "text-secondary hover:text-theme"
+                  }`}
                 >
-                  <QrCode size={15} />
-                  <span>Table & QR List</span>
-                </Button>
+                  <QrCode size={15} strokeWidth={1.5} />
+                  <span>Tables & QR</span>
+                </button>
               </>
             )}
           </div>
@@ -208,34 +218,34 @@ import { downloadQRCode, downloadAllQRCodes } from "../utils/qrDownload";
         </div>
 
           {/* Table Capacity Banner */}
-          <div className={`flex-none mb-3 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-xs ${tables.length >= maxTables
-              ? "bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-300"
+          <div className={`flex-none mb-3 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl border text-xs ${tables.length >= maxTables
+              ? "bg-amber-500/10 border-amber-500/25 text-[#c27803]"
               : "bg-surface border-theme text-theme"
             }`}>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-semibold text-theme">Table Capacity:</span>
-              <span className="font-bold">
-                {tables.length} / {maxTables} Tables Used
+              <span className="font-medium text-secondary">Table capacity:</span>
+              <span className="font-medium font-mono-tabular">
+                {tables.length} / {maxTables} tables used
               </span>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-surface-raised text-secondary border border-theme">
                 {planName}
               </span>
               {tables.length >= maxTables && (
-                <span className="text-red-500 font-semibold text-[11px]">
-                  (Limit Reached)
+                <span className="text-[#dc2626] font-medium text-[11px]">
+                  Limit reached
                 </span>
               )}
             </div>
             <div className="flex items-center gap-3">
-              <span className="text-secondary">
-                <strong className="text-primary">{Math.max(0, maxTables - tables.length)}</strong> slots available
+              <span className="text-secondary font-mono-tabular">
+                <strong className="font-medium text-theme">{Math.max(0, maxTables - tables.length)}</strong> slots available
               </span>
               {tables.length >= maxTables && (
                 <Link
                   to="/subscription"
-                  className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+                  className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
                 >
-                  Upgrade Plan <ArrowUpRight size={13} />
+                  Upgrade plan <ArrowUpRight size={13} />
                 </Link>
               )}
             </div>
@@ -259,17 +269,17 @@ import { downloadQRCode, downloadAllQRCodes } from "../utils/qrDownload";
               />
             </div>
           ) : (
-            <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-xl overflow-hidden shadow-sm">
+            <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-2xl overflow-hidden">
               <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
                 <table className="w-full text-sm border-collapse text-left">
-                  <thead className="bg-primary-light/30 border-b border-theme sticky top-0 z-10 backdrop-blur-sm bg-surface/95">
+                  <thead className="bg-surface-raised border-b border-theme sticky top-0 z-10">
                     <tr>
-                      <th className="text-left px-5 py-3.5 font-medium text-theme">Table No.</th>
-                      <th className="text-left px-4 py-3.5 font-medium text-theme">QR Code</th>
-                      <th className="text-left px-4 py-3.5 font-medium text-theme">QR Type</th>
-                      <th className="text-left px-4 py-3.5 font-medium text-theme">Session</th>
-                      <th className="text-left px-4 py-3.5 font-medium text-theme">Status</th>
-                      <th className="text-right px-5 py-3.5 font-medium text-theme whitespace-nowrap min-w-[120px]">Actions</th>
+                      <th className="text-left px-5 py-3 text-[12px] font-medium text-secondary">Table No.</th>
+                      <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">QR code</th>
+                      <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">QR type</th>
+                      <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Session</th>
+                      <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Status</th>
+                      <th className="text-right px-5 py-3 text-[12px] font-medium text-secondary whitespace-nowrap min-w-[120px]">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -283,27 +293,31 @@ import { downloadQRCode, downloadAllQRCodes } from "../utils/qrDownload";
                       paginatedTables.map((table) => {
                         const qr = getQRInfo(table.qrCodeId);
                         return (
-                          <tr key={table.id} className="border-b border-theme last:border-0 hover:bg-primary-light/10 transition-colors">
-                            <td className="px-5 py-3.5 font-semibold text-theme">
+                          <tr key={table.id} className="border-b border-theme last:border-0 hover:bg-surface-raised/60 transition-colors">
+                            <td className="px-5 py-3.5 font-medium text-theme font-mono-tabular">
                               <span>{formatTableName(table.tableNo || table.tableId)}</span>
                             </td>
                             <td className="px-4 py-3.5">
                               {qr ? (
                                 <span className="inline-flex items-center gap-1.5 text-theme font-medium">
-                                  <QrCode size={14} className="text-primary" /> {qr.name}
+                                  <QrCode size={14} strokeWidth={1.5} className="text-primary" /> {qr.name}
                                 </span>
                               ) : (
-                                <span className="text-secondary text-xs">Not Assigned</span>
+                                <span className="text-muted text-xs">Not assigned</span>
                               )}
                             </td>
                             <td className="px-4 py-3.5">
-                              {qr ? <QRTypeBadge templateId={qr.templateId} type={qr.type} /> : <span className="text-secondary">—</span>}
+                              {qr ? <QRTypeBadge templateId={qr.templateId} type={qr.type} /> : <span className="text-muted">—</span>}
                             </td>
                             <td className="px-4 py-3.5">
-                              <span className="text-xs px-2.5 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 font-medium">Inactive</span>
+                              <span className="inline-flex items-center gap-1.5 text-xs text-muted font-medium">
+                                <span className="w-1.5 h-1.5 rounded-full bg-theme-strong" />
+                                Inactive
+                              </span>
                             </td>
                             <td className="px-4 py-3.5">
-                              <span className={`text-xs px-2.5 py-0.5 rounded-full font-semibold ${table.status === "active" ? "bg-green-500/15 text-green-600 dark:text-green-400" : "bg-gray-100 dark:bg-gray-800 text-gray-500"}`}>
+                              <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${table.status === "active" ? "text-[#16a34a]" : "text-muted"}`}>
+                                <span className={`w-1.5 h-1.5 rounded-full ${table.status === "active" ? "bg-[#16a34a]" : "bg-theme-strong"}`} />
                                 {table.status === "active" ? "Active" : "Inactive"}
                               </span>
                             </td>
@@ -378,14 +392,14 @@ import { downloadQRCode, downloadAllQRCodes } from "../utils/qrDownload";
         );
 }
 
-        function QRTypeBadge({templateId, type}) {
+function QRTypeBadge({ templateId, type }) {
   if (type === "standard" || !templateId) {
-    return <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 uppercase">Plain QR</span>;
+    return <span className="text-xs px-2 py-0.5 rounded-md font-medium bg-surface-raised border border-theme text-secondary">Plain QR</span>;
   }
-        const templates = useTablesQRStore.getState().qrTemplates || [];
+  const templates = useTablesQRStore.getState().qrTemplates || [];
   const layoutObj = templates.find((l) => l.id === templateId || l._id === templateId);
-        const name = layoutObj ? layoutObj.name : "Template";
-        return <span className="text-xs px-2.5 py-0.5 rounded-full font-medium bg-primary-light text-primary uppercase truncate max-w-[120px] inline-block">{name}</span>;
+  const name = layoutObj ? layoutObj.name : "Template";
+  return <span className="text-xs px-2 py-0.5 rounded-md font-medium bg-primary-light text-primary truncate max-w-[120px] inline-block">{name}</span>;
 }
 
         function TableActions({table, qr, downloading, onEdit, onAssign, onDownload, onToggle, onDelete}) {

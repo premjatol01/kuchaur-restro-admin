@@ -46,38 +46,42 @@ export default function SubscriptionOverviewCard({
   }
 
   return (
-    <div className="bg-surface rounded-xl border border-theme overflow-hidden shadow-sm">
+    <div className="bg-surface rounded-2xl border border-theme overflow-hidden">
       {/* Header: Plan Name, Price, and Action Buttons */}
       <div className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-theme">
         <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-12 h-12 rounded-xl bg-[var(--color-primary-light)]/30 text-primary flex items-center justify-center shrink-0 border border-primary/20">
-            <Crown size={24} className="text-primary" />
+          <div className="w-11 h-11 rounded-xl bg-surface-raised border border-theme text-primary flex items-center justify-center shrink-0">
+            <Crown size={20} strokeWidth={1.5} className="text-primary" />
           </div>
           <div className="min-w-0">
-            <span className="text-xs font-semibold uppercase tracking-wider text-secondary">Current Subscription</span>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-xl font-bold text-theme truncate">{planName} Plan</h2>
+            <span className="text-xs font-medium text-secondary">Current subscription</span>
+            <div className="flex items-center gap-2.5 flex-wrap mt-0.5">
+              <h2 className="text-xl font-semibold tracking-tight text-theme truncate">{planName} Plan</h2>
               {/* Status Badge */}
               {hasPendingPayment ? (
-                <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300">
-                  <Clock size={11} className="animate-spin" /> Payment Verification Pending
+                <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-0.5 rounded-md font-medium bg-amber-500/10 text-[#c27803]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#c27803]" />
+                  Verification pending
                 </span>
               ) : isExpired ? (
-                <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full font-semibold bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300 border border-red-200">
-                  <XCircle size={11} /> Plan Expired
+                <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-0.5 rounded-md font-medium bg-red-500/10 text-[#dc2626]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#dc2626]" />
+                  Plan expired
                 </span>
               ) : isExpiring ? (
-                <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200">
-                  <AlertTriangle size={11} /> Expiring Soon ({daysRemaining} days left)
+                <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-0.5 rounded-md font-medium bg-amber-500/10 text-[#c27803]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#c27803]" />
+                  Expiring soon ({daysRemaining} days left)
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full font-semibold bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-300 border border-green-200">
-                  <CheckCircle size={11} /> Active Plan
+                <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-0.5 rounded-md font-medium bg-emerald-500/10 text-[#16a34a]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
+                  Active plan
                 </span>
               )}
             </div>
-            <p className="text-xs text-secondary mt-0.5">
-              ₹{Number(amount).toLocaleString("en-IN")} · {durationDisplay} · Max {maxTables} Tables Capacity
+            <p className="text-xs text-secondary mt-1 font-mono-tabular">
+              ₹{Number(amount).toLocaleString("en-IN")} · {durationDisplay} · Max {maxTables} tables
             </p>
           </div>
         </div>
@@ -86,54 +90,54 @@ export default function SubscriptionOverviewCard({
         <div className="flex items-center gap-2 flex-wrap shrink-0">
           <Button variant="secondary" size="sm" onClick={onRaiseTicket} title="Send note or get update">
             <MessageSquare size={14} />
-            Raise Ticket / Note
+            Raise ticket
           </Button>
           <Button variant="secondary" size="sm" onClick={onChangePlan} title="Choose another package">
             <ArrowRightLeft size={14} />
-            Change Plan
+            Change plan
           </Button>
           <Button size="sm" onClick={onRenew} disabled={hasPendingPayment} title={hasPendingPayment ? "Verification in progress" : "Renew current plan"}>
             {hasPendingPayment ? <Clock size={14} /> : <RefreshCw size={14} />}
-            {hasPendingPayment ? "Verification Pending" : "Renew Plan"}
+            {hasPendingPayment ? "Verification pending" : "Renew plan"}
           </Button>
         </div>
       </div>
 
       {/* Validity & Progress Section */}
       <div className="p-6 space-y-5">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-xl border border-theme bg-surface/50">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-xl border border-theme bg-surface-raised/60">
           <div>
-            <p className="text-xs text-secondary mb-1">Start Date</p>
-            <p className="text-sm font-semibold text-theme">{formatDate(subscription.startDate)}</p>
+            <p className="text-xs text-secondary mb-1">Start date</p>
+            <p className="text-sm font-medium font-mono-tabular text-theme">{formatDate(subscription.startDate)}</p>
           </div>
           <div>
-            <p className="text-xs text-secondary mb-1">Expiration Date</p>
-            <p className="text-sm font-semibold text-theme">{formatDate(subscription.endDate)}</p>
+            <p className="text-xs text-secondary mb-1">Expiration date</p>
+            <p className="text-sm font-medium font-mono-tabular text-theme">{formatDate(subscription.endDate)}</p>
           </div>
           <div>
-            <p className="text-xs text-secondary mb-1">Days Remaining</p>
-            <p className={`text-sm font-bold ${isExpired ? "text-red-600" : isExpiring ? "text-amber-600" : "text-green-600"}`}>
-              {isExpired ? "0 Days (Expired)" : `${daysRemaining} Days`}
+            <p className="text-xs text-secondary mb-1">Days remaining</p>
+            <p className={`text-sm font-medium font-mono-tabular ${isExpired ? "text-[#dc2626]" : isExpiring ? "text-[#c27803]" : "text-[#16a34a]"}`}>
+              {isExpired ? "0 days (expired)" : `${daysRemaining} days`}
             </p>
           </div>
           <div>
-            <p className="text-xs text-secondary mb-1">Table Capacity</p>
-            <p className="text-sm font-semibold text-theme flex items-center gap-1">
-              <Layers size={14} className="text-primary" /> Up to {maxTables} Tables
+            <p className="text-xs text-secondary mb-1">Table capacity</p>
+            <p className="text-sm font-medium font-mono-tabular text-theme flex items-center gap-1.5">
+              <Layers size={14} strokeWidth={1.5} className="text-primary" /> Up to {maxTables} tables
             </p>
           </div>
         </div>
 
         {/* Progress Bar */}
         <div>
-          <div className="flex justify-between text-xs text-secondary mb-1.5 font-medium">
-            <span>Period Usage</span>
-            <span>{isExpired ? "100% (Period Ended)" : `${progressPercent}% Used`}</span>
+          <div className="flex justify-between text-xs text-secondary mb-1.5 font-medium font-mono-tabular">
+            <span>Period usage</span>
+            <span>{isExpired ? "100% (ended)" : `${progressPercent}% used`}</span>
           </div>
-          <div className="w-full h-2 rounded-full bg-theme/20 overflow-hidden">
+          <div className="w-full h-2 rounded-full bg-surface-raised overflow-hidden">
             <div
               className={`h-full rounded-full transition-all duration-500 ${
-                isExpired ? "bg-red-500" : isExpiring ? "bg-amber-500" : "bg-primary"
+                isExpired ? "bg-[#dc2626]" : isExpiring ? "bg-[#c27803]" : "bg-primary"
               }`}
               style={{ width: `${isExpired ? 100 : progressPercent}%` }}
             />

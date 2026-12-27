@@ -18,32 +18,26 @@ const SUCCESS_MESSAGES = {
 
 function SummaryCards({ stats }) {
   const cards = [
-    { label: "Total Reviews", value: stats.total, Icon: MessageSquare, tile: "bg-blue-100", icon: "text-blue-600" },
-    { label: "Pending", value: stats.pending, Icon: Clock, tile: "bg-yellow-100", icon: "text-yellow-600" },
-    { label: "Accepted", value: stats.accepted, Icon: CheckCircle, tile: "bg-green-100", icon: "text-green-600" },
-    { label: "Rejected", value: stats.rejected, Icon: XCircle, tile: "bg-red-100", icon: "text-red-600" },
+    { label: "Total reviews", value: stats.total, Icon: MessageSquare },
+    { label: "Pending", value: stats.pending, Icon: Clock },
+    { label: "Accepted", value: stats.accepted, Icon: CheckCircle },
+    { label: "Rejected", value: stats.rejected, Icon: XCircle },
     {
       label: "Portfolio Top 5",
-      value: `${stats.portfolioSelected || 0}/5 Picked`,
+      value: `${stats.portfolioSelected || 0}/5`,
       Icon: Star,
-      tile: "bg-amber-100",
-      icon: "text-amber-600 fill-amber-500"
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
-      {cards.map(({ label, value, Icon, tile, icon }) => (
-        <div key={label} className="bg-surface rounded-xl border border-theme p-3.5">
-          <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${tile}`}>
-              <Icon className={icon} size={20} />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs text-secondary truncate">{label}</p>
-              <p className="text-lg font-bold text-theme truncate">{value}</p>
-            </div>
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 bg-surface rounded-2xl border border-theme divide-y md:divide-y-0 md:divide-x divide-theme">
+      {cards.map(({ label, value, Icon }) => (
+        <div key={label} className="p-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs text-secondary truncate">{label}</p>
+            <p className="text-xl font-medium font-mono-tabular text-theme mt-1 truncate">{value}</p>
           </div>
+          <Icon size={16} strokeWidth={1.5} className="text-muted shrink-0" />
         </div>
       ))}
     </div>
@@ -52,13 +46,13 @@ function SummaryCards({ stats }) {
 
 function SkeletonLoader() {
   return (
-    <div className="animate-pulse space-y-4 flex-1 flex flex-col" aria-busy="true" aria-label="Loading reviews">
+    <div className="space-y-4 flex-1 flex flex-col opacity-70" aria-busy="true" aria-label="Loading reviews">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[1, 2, 3, 4].map((i) => <div key={i} className="h-[74px] bg-gray-200 dark:bg-gray-700 rounded-xl" />)}
+        {[1, 2, 3, 4].map((i) => <div key={i} className="h-[74px] bg-surface-raised border border-theme rounded-2xl" />)}
       </div>
-      <div className="h-16 bg-gray-200 dark:bg-gray-700 rounded-xl" />
-      <div className="flex-1 bg-surface rounded-xl border border-theme p-4 space-y-3">
-        {[1, 2, 3, 4, 5].map((i) => <div key={i} className="h-12 bg-gray-200 dark:bg-gray-700 rounded" />)}
+      <div className="h-14 bg-surface-raised border border-theme rounded-2xl" />
+      <div className="flex-1 bg-surface rounded-2xl border border-theme p-4 space-y-3">
+        {[1, 2, 3, 4, 5].map((i) => <div key={i} className="h-12 bg-surface-raised rounded-xl" />)}
       </div>
     </div>
   );
@@ -66,16 +60,16 @@ function SkeletonLoader() {
 
 function ErrorState({ message, onRetry }) {
   return (
-    <div className="bg-surface rounded-xl border border-theme p-8 flex flex-col items-center text-center gap-3" role="alert">
-      <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
-        <AlertTriangle size={20} className="text-red-600" />
+    <div className="bg-surface rounded-2xl border border-theme p-8 flex flex-col items-center text-center gap-3" role="alert">
+      <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center">
+        <AlertTriangle size={18} strokeWidth={1.5} className="text-[#dc2626]" />
       </div>
       <div>
         <p className="font-medium text-theme">Couldn't load reviews</p>
         <p className="text-sm text-secondary mt-0.5">{message}</p>
       </div>
       <Button variant="secondary" onClick={onRetry}>
-        <RotateCcw size={16} className="mr-2" /> Try Again
+        <RotateCcw size={15} className="mr-2" /> Try again
       </Button>
     </div>
   );
@@ -172,7 +166,7 @@ export default function ReviewsPage() {
     }
 
     return (
-      <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-xl overflow-hidden shadow-sm">
+      <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-2xl overflow-hidden">
         <ReviewList
           reviews={reviews}
           onAccept={(review) => setConfirm({ review, action: "accepted" })}
@@ -188,16 +182,16 @@ export default function ReviewsPage() {
     <div className="flex flex-col h-[calc(100vh-7rem)]">
       {/* Top Header Row: Info Line & Filter Button */}
       <div className="flex-none mb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-surface border border-theme rounded-lg text-sm text-secondary flex-1">
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-surface border border-theme rounded-xl text-[13px] text-secondary flex-1">
           <div className="flex items-center gap-2 min-w-0">
-            <Eye size={16} className="flex-shrink-0 text-primary" />
+            <Eye size={15} strokeWidth={1.5} className="flex-shrink-0 text-primary" />
             <p className="truncate sm:whitespace-normal">
-              Accepted reviews appear on your website. Pick your top 5 favorite reviews below to feature directly on your portfolio page.
+              Accepted reviews appear on your website. Pick your top 5 reviews below to feature on your portfolio page.
             </p>
           </div>
-          <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 text-xs font-bold shrink-0">
-            <Star size={12} className="fill-amber-500" />
-            <span>{stats.portfolioSelected || 0}/5 Selected for Portfolio</span>
+          <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-raised text-theme border border-theme text-xs font-medium font-mono-tabular shrink-0">
+            <Star size={12} className="text-[#c27803]" />
+            <span>{stats.portfolioSelected || 0}/5 portfolio</span>
           </span>
         </div>
         <Button
@@ -205,9 +199,9 @@ export default function ReviewsPage() {
           onClick={() => setShowFilters(true)}
           className="shrink-0 flex items-center gap-2 cursor-pointer self-start sm:self-auto"
         >
-          <Filter size={16} /> Filters
+          <Filter size={15} strokeWidth={1.5} /> Filters
           {activeFiltersCount > 0 && (
-            <span className="w-5 h-5 rounded-full bg-primary text-white text-xs flex items-center justify-center font-bold">
+            <span className="w-5 h-5 rounded-full bg-primary text-white text-xs flex items-center justify-center font-medium font-mono-tabular">
               {activeFiltersCount}
             </span>
           )}

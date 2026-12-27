@@ -102,47 +102,47 @@ export default function PortalHandlerPage() {
   return (
     <div className="space-y-5">
       {error && (
-        <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs flex items-center justify-between gap-3">
+        <div className="p-3 rounded-xl bg-surface border border-theme text-[#dc2626] text-xs flex items-center justify-between gap-3">
           <span className="font-medium">{error}</span>
           <button
             type="button"
             onClick={() => fetchPortalData(true)}
-            className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold shrink-0 cursor-pointer"
+            className="px-3 py-1 rounded-lg bg-[#dc2626] hover:bg-[#b91c1c] text-white font-medium shrink-0 cursor-pointer"
           >
             Retry
           </button>
         </div>
       )}
       {/* Single Row Top Bar: Portal Preview URL + Action Buttons (Preview Portal, Publish Changes) */}
-      <div className="bg-surface rounded-xl border border-theme px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs">
+      <div className="bg-surface rounded-2xl border border-theme px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
         {/* Left: Website / Portal URL */}
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <Globe size={16} />
+          <div className="w-8 h-8 rounded-lg bg-surface-raised border border-theme text-secondary flex items-center justify-center shrink-0">
+            <Globe size={16} strokeWidth={1.5} />
           </div>
-          <div className="flex items-center gap-2 min-w-0 bg-surface-soft border border-theme px-3 py-1.5 rounded-lg flex-1 max-w-xl">
-            <span className="text-[11px] font-semibold text-secondary shrink-0">
-              Portal Preview:
+          <div className="flex items-center gap-2 min-w-0 bg-surface-raised border border-theme px-3 py-1.5 rounded-lg flex-1 max-w-xl">
+            <span className="text-[11px] font-medium text-secondary shrink-0">
+              Portal preview
             </span>
-            <span className="text-xs font-mono font-medium text-theme truncate">
+            <span className="text-xs font-mono-tabular font-medium text-theme truncate">
               {previewPortalUrl}
             </span>
             <button
               type="button"
               onClick={handleCopyUrl}
               title="Copy Portal Preview URL"
-              className="p-1 rounded text-secondary hover:text-primary hover:bg-surface transition-colors cursor-pointer shrink-0 ml-auto"
+              className="p-1 rounded text-secondary hover:text-theme hover:bg-surface transition-colors cursor-pointer shrink-0 ml-auto"
             >
               {copied ? (
-                <Check size={14} className="text-green-600" />
+                <Check size={14} className="text-[#16a34a]" />
               ) : (
                 <Copy size={14} />
               )}
             </button>
           </div>
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 shrink-0">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
-            Portal Live
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-500/10 text-[#16a34a] shrink-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
+            Portal live
           </span>
         </div>
 
@@ -155,7 +155,7 @@ export default function PortalHandlerPage() {
             onClick={handlePreviewPortal}
             title="Preview live customer menu portal with dummy table"
           >
-            Preview Portal
+            Preview portal
           </Button>
 
           <Button
@@ -166,7 +166,7 @@ export default function PortalHandlerPage() {
             disabled={saving}
             onClick={handlePublish}
           >
-            {isDirty ? "Publish Changes" : "Changes Live"}
+            {isDirty ? "Publish changes" : "Changes live"}
           </Button>
         </div>
       </div>
@@ -175,35 +175,36 @@ export default function PortalHandlerPage() {
       <div className="flex flex-col lg:flex-row gap-5">
         {/* Section Navigation Sidebar */}
         <aside className="lg:w-64 flex-shrink-0">
-          <nav className="bg-surface rounded-xl border border-theme overflow-hidden shadow-xs">
+          <nav className="bg-surface rounded-2xl border border-theme p-1.5 space-y-0.5">
             {TABS.map(({ id, label, icon: Icon, badge, featureKey }) => {
               const isLocked = featureKey && !hasFeature(featureKey);
+              const isCurrent = currentSection === id;
               return (
                 <button
                   key={id}
                   onClick={() => handleTabChange(id)}
-                  className={`w-full flex items-center justify-between text-left px-4 py-3 text-sm transition-colors border-b border-theme last:border-0 cursor-pointer ${
-                    currentSection === id
-                      ? "bg-primary text-white font-medium"
+                  className={`w-full flex items-center justify-between text-left px-3 py-2.5 rounded-xl text-[13px] transition-colors cursor-pointer ${
+                    isCurrent
+                      ? "bg-surface-raised text-theme font-medium shadow-[inset_2px_0_0_var(--color-primary)]"
                       : isLocked
-                      ? "text-secondary hover:bg-primary-light/40"
-                      : "text-theme hover:bg-primary-light"
+                      ? "text-muted hover:bg-surface-raised/60"
+                      : "text-secondary hover:text-theme hover:bg-surface-raised/60"
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <Icon size={16} className="flex-shrink-0" />
+                    <Icon size={16} strokeWidth={1.5} className={`flex-shrink-0 ${isCurrent ? "text-primary" : ""}`} />
                     <span className="truncate">{label}</span>
                   </div>
                   {isLocked ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded bg-amber-500/10 text-[#c27803]">
                       <Lock size={10} /> Pro
                     </span>
                   ) : badge ? (
                     <span
-                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                        currentSection === id
-                          ? "bg-white/20 text-white"
-                          : "bg-surface-soft text-secondary"
+                      className={`text-[11px] font-medium font-mono-tabular px-1.5 py-0.5 rounded-md ${
+                        isCurrent
+                          ? "bg-surface border border-theme text-theme"
+                          : "bg-surface-raised text-secondary"
                       }`}
                     >
                       {badge}

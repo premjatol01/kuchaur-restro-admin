@@ -293,10 +293,10 @@ export default function AccountPage() {
 
   if (loading) {
     return (
-      <div className="max-w-4xl mx-auto space-y-6 pb-12 pt-2 animate-pulse">
-        <div className="h-44 bg-surface rounded-2xl border border-theme p-6" />
+      <div className="max-w-4xl mx-auto space-y-6 pb-12 pt-2 opacity-70">
+        <div className="h-40 bg-surface rounded-2xl border border-theme p-6" />
         <div className="h-10 bg-surface rounded-xl border border-theme w-64" />
-        <div className="h-96 bg-surface rounded-xl border border-theme" />
+        <div className="h-96 bg-surface rounded-2xl border border-theme" />
       </div>
     );
   }
@@ -325,40 +325,39 @@ export default function AccountPage() {
         </div>
       )}
       {/* Overview Card */}
-      <div className="bg-surface rounded-2xl border border-theme p-6 relative overflow-hidden shadow-sm">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-primary/5 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 relative">
+      <div className="bg-surface rounded-2xl border border-theme p-6 relative overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-[var(--color-primary-hover,#e03131)] text-white font-bold text-2xl flex items-center justify-center shadow-md flex-shrink-0">
+            <div className="w-14 h-14 rounded-2xl bg-primary text-white font-semibold text-xl flex items-center justify-center flex-shrink-0">
               {initials}
             </div>
             <div>
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h2 className="text-xl font-bold text-theme">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-lg font-semibold text-theme">
                   {accountData?.name || "Restaurant Administrator"}
                 </h2>
-                <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full bg-primary/10 text-primary font-semibold">
-                  <ShieldCheck size={12} />
+                <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-md bg-surface-raised border border-theme text-secondary font-medium">
+                  <ShieldCheck size={12} strokeWidth={1.5} className="text-primary" />
                   {user?.roleName || "Restaurant Admin"}
                 </span>
-                <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 font-semibold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span className="inline-flex items-center gap-1.5 text-xs px-2 py-0.5 rounded-md bg-emerald-500/10 text-[#16a34a] font-medium">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
                   Active
                 </span>
               </div>
 
               <div className="flex flex-wrap items-center gap-y-1 gap-x-4 text-xs text-secondary mt-2">
                 <span className="flex items-center gap-1.5">
-                  <Mail size={13} className="text-primary" />
+                  <Mail size={13} strokeWidth={1.5} className="text-muted" />
                   {accountData?.email || "N/A"}
                 </span>
-                <span className="flex items-center gap-1.5">
-                  <Phone size={13} className="text-primary" />
+                <span className="flex items-center gap-1.5 font-mono-tabular">
+                  <Phone size={13} strokeWidth={1.5} className="text-muted" />
                   {accountData?.phone ? `+91 ${accountData.phone}` : "N/A"}
                 </span>
                 {accountData?.restaurant && (
                   <span className="flex items-center gap-1.5">
-                    <Building2 size={13} className="text-primary" />
+                    <Building2 size={13} strokeWidth={1.5} className="text-muted" />
                     {accountData.restaurant.name}
                     {accountData.restaurant.city ? ` (${accountData.restaurant.city})` : ""}
                   </span>
@@ -368,8 +367,8 @@ export default function AccountPage() {
           </div>
 
           <div className="flex sm:flex-col items-start sm:items-end justify-between border-t sm:border-t-0 pt-3 sm:pt-0 border-theme">
-            <span className="text-[11px] text-secondary">Assigned Portal</span>
-            <span className="text-xs font-semibold text-theme px-2 py-0.5 rounded bg-primary-light/40 border border-theme">
+            <span className="text-[11px] text-secondary">Assigned portal</span>
+            <span className="text-xs font-medium text-theme px-2.5 py-0.5 rounded-md bg-surface-raised border border-theme mt-1">
               {user?.roleName ? `${user.roleName} Portal` : "KuchAur Restaurant Admin"}
             </span>
           </div>
@@ -377,28 +376,28 @@ export default function AccountPage() {
       </div>
 
       {/* Tabs Switcher */}
-      <div className="flex items-center gap-2 border-b border-theme pb-2">
+      <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-surface-raised border border-theme">
         <button
           onClick={() => setActiveTab("details")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
             activeTab === "details"
-              ? "bg-primary text-white shadow-sm"
-              : "text-secondary hover:text-theme hover:bg-primary-light/20"
+              ? "bg-surface text-theme border border-theme"
+              : "text-secondary hover:text-theme"
           }`}
         >
-          <User size={16} />
-          Profile & Address
+          <User size={15} strokeWidth={1.5} />
+          Profile & address
         </button>
         <button
           onClick={() => setActiveTab("security")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
             activeTab === "security"
-              ? "bg-primary text-white shadow-sm"
-              : "text-secondary hover:text-theme hover:bg-primary-light/20"
+              ? "bg-surface text-theme border border-theme"
+              : "text-secondary hover:text-theme"
           }`}
         >
-          <KeyRound size={16} />
-          Security & Password
+          <KeyRound size={15} strokeWidth={1.5} />
+          Security & password
         </button>
       </div>
 

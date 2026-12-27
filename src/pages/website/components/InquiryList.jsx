@@ -53,49 +53,21 @@ function PurposeTag({ purpose }) {
 
 function SummaryCards({ stats }) {
   const cards = [
-    {
-      label: "Total Inquiries",
-      value: stats.total || 0,
-      Icon: Inbox,
-      tile: "bg-blue-100 dark:bg-blue-950/40",
-      icon: "text-blue-600 dark:text-blue-400",
-    },
-    {
-      label: "New",
-      value: stats.new || 0,
-      Icon: Clock,
-      tile: "bg-sky-100 dark:bg-sky-950/40",
-      icon: "text-sky-600 dark:text-sky-400",
-    },
-    {
-      label: "In Progress",
-      value: stats.inProgress || 0,
-      Icon: RotateCcw,
-      tile: "bg-amber-100 dark:bg-amber-950/40",
-      icon: "text-amber-600 dark:text-amber-400",
-    },
-    {
-      label: "Resolved",
-      value: stats.resolved || 0,
-      Icon: CheckCircle2,
-      tile: "bg-emerald-100 dark:bg-emerald-950/40",
-      icon: "text-emerald-600 dark:text-emerald-400",
-    },
+    { label: "Total inquiries", value: stats.total || 0, Icon: Inbox, accent: "text-theme" },
+    { label: "New", value: stats.new || 0, Icon: Clock, accent: "text-[#2563eb]" },
+    { label: "In progress", value: stats.inProgress || 0, Icon: RotateCcw, accent: "text-[#c27803]" },
+    { label: "Resolved", value: stats.resolved || 0, Icon: CheckCircle2, accent: "text-[#16a34a]" },
   ];
 
   return (
-    <div className="flex-none grid grid-cols-2 md:grid-cols-4 gap-3.5">
-      {cards.map(({ label, value, Icon, tile, icon }) => (
-        <div key={label} className="bg-surface rounded-xl border border-theme p-4 shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${tile}`}>
-              <Icon className={icon} size={20} />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs text-secondary truncate">{label}</p>
-              <p className="text-xl font-bold text-theme truncate">{value}</p>
-            </div>
+    <div className="flex-none grid grid-cols-2 md:grid-cols-4 bg-surface rounded-2xl border border-theme divide-y md:divide-y-0 md:divide-x divide-theme">
+      {cards.map(({ label, value, Icon, accent }) => (
+        <div key={label} className="p-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs text-secondary truncate">{label}</p>
+            <p className={`text-xl font-medium font-mono-tabular mt-1 truncate ${accent}`}>{value}</p>
           </div>
+          <Icon size={16} strokeWidth={1.5} className="text-muted shrink-0" />
         </div>
       ))}
     </div>
@@ -230,20 +202,20 @@ export default function InquiryList() {
           />
         </div>
       ) : (
-        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-xl overflow-hidden shadow-xs">
+        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-2xl overflow-hidden">
           {/* Desktop Table View */}
           <div className="hidden md:block flex-1 min-h-0 overflow-y-auto overflow-x-auto">
             <table className="w-full text-sm border-collapse text-left">
-              <thead className="bg-primary-light/30 border-b border-theme sticky top-0 z-10 backdrop-blur-sm bg-surface/95">
+              <thead className="bg-surface-raised border-b border-theme sticky top-0 z-10">
                 <tr>
-                  <th className="text-left px-5 py-3.5 font-medium text-theme">Customer</th>
-                  <th className="text-left px-4 py-3.5 font-medium text-theme">Contact Number</th>
-                  <th className="text-left px-4 py-3.5 font-medium text-theme">Email Address</th>
-                  <th className="text-left px-4 py-3.5 font-medium text-theme">Purpose</th>
-                  <th className="text-left px-4 py-3.5 font-medium text-theme">Message</th>
-                  <th className="text-left px-4 py-3.5 font-medium text-theme">Submitted</th>
-                  <th className="text-left px-4 py-3.5 font-medium text-theme">Status</th>
-                  <th className="text-right px-5 py-3.5 font-medium text-theme whitespace-nowrap min-w-[90px]">
+                  <th className="text-left px-5 py-3 text-[12px] font-medium text-secondary">Customer</th>
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Contact number</th>
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Email address</th>
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Purpose</th>
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Message</th>
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Submitted</th>
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Status</th>
+                  <th className="text-right px-5 py-3 text-[12px] font-medium text-secondary whitespace-nowrap min-w-[90px]">
                     Actions
                   </th>
                 </tr>
@@ -259,16 +231,16 @@ export default function InquiryList() {
                   paginatedInquiries.map((inq) => (
                     <tr
                       key={inq.id}
-                      className="border-b border-theme last:border-0 hover:bg-primary-light/10 transition-colors"
+                      className="border-b border-theme last:border-0 hover:bg-surface-raised/60 transition-colors"
                     >
                       {/* Customer */}
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
+                          <div className="w-7 h-7 rounded-full bg-surface-raised border border-theme text-theme flex items-center justify-center font-medium text-xs shrink-0">
                             {(inq.name || "C").charAt(0).toUpperCase()}
                           </div>
-                          <span className="font-semibold text-theme whitespace-nowrap">
-                            {inq.name || "Anonymous Guest"}
+                          <span className="font-medium text-theme whitespace-nowrap">
+                            {inq.name || "Anonymous guest"}
                           </span>
                         </div>
                       </td>

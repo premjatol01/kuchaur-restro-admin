@@ -7,7 +7,6 @@ import {
   QrCode,
   ClipboardList,
   Users,
-  Palette,
   Tag,
   Globe,
   Star,
@@ -21,27 +20,43 @@ import {
   Smartphone,
   Lock,
   Receipt,
+  X,
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { useSubscriptionPlan } from "../hooks/useSubscriptionPlan";
 
-const navItems = [
-  { label: "Dashboard", icon: LayoutDashboard, path: "/" },
-  { label: "Restaurant Profile", icon: Store, path: "/profile", adminOnly: true },
-  { label: "Menu", icon: UtensilsCrossed, path: "/menu", featureKey: "qr_menu", requiredPerm: "menu_view" },
-  { label: "Tables & QR", icon: QrCode, path: "/tables", featureKey: "table_sessions", requiredPerm: "tables_view" },
-  { label: "Portal Handler", icon: Smartphone, path: "/portal-handler", requiredPerm: "portal_handler" },
-  { label: "Orders", icon: ClipboardList, path: "/orders", featureKey: "live_orders", requiredPerm: "orders_view" },
-  { label: "POS Settlement", icon: Receipt, path: "/pos-settlement", featureKey: "live_orders", requiredPerm: "billing_settle" },
-  { label: "Staff & RBAC", icon: Users, path: "/staff", featureKey: "multi_staff", tag: "ENT", requiredPerm: "staff_manage" },
-  { label: "Subscription", icon: CreditCard, path: "/subscription", adminOnly: true },
-  { label: "Offers & Promos", icon: Tag, path: "/offers-promos", featureKey: "offers_promos", tag: "PRO", requiredPerm: "offers_manage" },
-  { label: "Website", icon: Globe, path: "/website", featureKey: "website", adminOnly: true },
-  { label: "Reviews", icon: Star, path: "/reviews", featureKey: "google_review", tag: "PRO", requiredPerm: "reviews_manage" },
-  { label: "Biz Growth", icon: TrendingUp, path: "/biz-growth", featureKey: "biz_growth", tag: "PRO", requiredPerm: "biz_growth" },
+const NAV_GROUPS = [
+  {
+    label: "Operations",
+    items: [
+      { label: "Dashboard", icon: LayoutDashboard, path: "/" },
+      { label: "Orders", icon: ClipboardList, path: "/orders", featureKey: "live_orders", requiredPerm: "orders_view" },
+      { label: "POS settlement", icon: Receipt, path: "/pos-settlement", featureKey: "live_orders", requiredPerm: "billing_settle" },
+      { label: "Tables & QR", icon: QrCode, path: "/tables", featureKey: "table_sessions", requiredPerm: "tables_view" },
+      { label: "Menu", icon: UtensilsCrossed, path: "/menu", featureKey: "qr_menu", requiredPerm: "menu_view" },
+      { label: "Portal handler", icon: Smartphone, path: "/portal-handler", requiredPerm: "portal_handler" },
+    ],
+  },
+  {
+    label: "Growth & store",
+    items: [
+      { label: "Offers & promos", icon: Tag, path: "/offers-promos", featureKey: "offers_promos", tag: "Pro", requiredPerm: "offers_manage" },
+      { label: "Reviews", icon: Star, path: "/reviews", featureKey: "google_review", tag: "Pro", requiredPerm: "reviews_manage" },
+      { label: "Website", icon: Globe, path: "/website", featureKey: "website", adminOnly: true },
+      { label: "Biz growth", icon: TrendingUp, path: "/biz-growth", featureKey: "biz_growth", tag: "Pro", requiredPerm: "biz_growth" },
+      { label: "Restaurant profile", icon: Store, path: "/profile", adminOnly: true },
+    ],
+  },
+  {
+    label: "Administration",
+    items: [
+      { label: "Staff & RBAC", icon: Users, path: "/staff", featureKey: "multi_staff", tag: "Ent", requiredPerm: "staff_manage" },
+      { label: "Subscription", icon: CreditCard, path: "/subscription", adminOnly: true },
+    ],
+  },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ mobileOpen = false, onClose }) {
   const [collapsed, setCollapsed] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -51,7 +66,6 @@ export default function Sidebar() {
   const isProfileActive = location.pathname.startsWith("/account") || location.pathname.startsWith("/profile");
   const isSettingsActive = location.pathname.startsWith("/settings");
 
-  // Determine user initials and role label
   const roleInitials = user?.roleId === "manager"
     ? "FM"
     : user?.roleId === "kitchen"
@@ -62,154 +76,207 @@ export default function Sidebar() {
     ? "CA"
     : "RA";
 
-  const roleTitle = user?.roleName || (user?.isStaff ? "Staff Member" : "Restaurant Admin");
+  const roleTitle = user?.roleName || (user?.isStaff ? "Staff member" : "Restaurant admin");
 
-  // Filter navigation items by staff permissions
-  const visibleNavItems = navItems.filter((item) => {
-    // Restaurant Admin / Owner sees everything
+  const isItemVisible = (item) => {
     if (!user?.isStaff && (user?.isOwner || user?.roleId === "admin")) return true;
-
-    // Admin only pages hidden for staff
     if (item.adminOnly) return false;
-
-    // Check specific required permission
     if (item.requiredPerm) {
       return Array.isArray(user?.permissions) && user.permissions.includes(item.requiredPerm);
     }
-
     return true;
-  });
+  };
+
+  const handleNavClick = (path) => {
+    if (path) navigate(path);
+    onClose?.();
+  };
 
   return (
-    <aside
-      className={`relative flex flex-col h-screen bg-surface border-r border-theme transition-all duration-300 ${
-        collapsed ? "w-16" : "w-64"
-      }`}
-    >
-      {/* Sidebar Header */}
-      {collapsed ? (
-        <div className="h-16 shrink-0 flex items-center justify-center border-b border-theme px-2">
-          <div
-            className="relative w-8 h-8 group flex items-center justify-center cursor-pointer"
-            onClick={() => setCollapsed(false)}
-            title={`Expand sidebar (${roleTitle})`}
-            aria-label="Expand sidebar"
-          >
-            {/* Logo initials matching user's role */}
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-white font-bold text-xs shadow-xs transition-opacity duration-200 group-hover:opacity-0">
-              {roleInitials}
-            </div>
-            {/* Expand button appears on hover */}
-            <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-primary-light text-primary border border-theme opacity-0 group-hover:opacity-100 transition-all duration-200 shadow-xs hover:bg-primary hover:text-white">
-              <ChevronRight size={18} />
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="h-16 shrink-0 flex items-center justify-between px-4 border-b border-theme">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-primary shrink-0 flex items-center justify-center text-white font-bold text-xs shadow-xs">
-              {roleInitials}
-            </div>
-            <div className="min-w-0">
-              <span className="font-semibold text-theme text-sm truncate block leading-tight">
-                {roleTitle}
-              </span>
-              {user?.name && (
-                <span className="text-[11px] text-secondary truncate block leading-tight mt-0.5">
-                  {user.name}
-                </span>
-              )}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setCollapsed(true)}
-            title="Collapse sidebar"
-            aria-label="Collapse sidebar"
-            className="p-1.5 rounded-lg text-secondary hover:text-theme hover:bg-primary-light transition-colors cursor-pointer shrink-0"
-          >
-            <ChevronLeft size={18} />
-          </button>
-        </div>
+    <>
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+          onClick={onClose}
+          aria-hidden="true"
+        />
       )}
 
-      {/* Nav Items filtered by role */}
-      <nav className="flex-1 overflow-y-auto py-3 space-y-0.5 px-2">
-        {visibleNavItems.map(({ label, icon: Icon, path, featureKey, tag }) => {
-          const isLocked = featureKey && !hasFeature(featureKey);
-
-          return (
-            <NavLink
-              key={path}
-              to={path}
-              end={path === "/"}
-              title={collapsed ? label : undefined}
-              className={({ isActive }) =>
-                `group relative flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-150 ${
-                  isActive
-                    ? "bg-primary text-white shadow-xs font-bold"
-                    : "text-secondary hover:text-theme hover:bg-primary-light/50"
-                }`
-              }
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 lg:static lg:z-auto flex flex-col h-screen bg-surface border-r border-theme transition-[width,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 ${
+          mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        } ${collapsed ? "lg:w-16 w-64" : "w-64"}`}
+      >
+        {/* Sidebar Header */}
+        <div className="h-16 shrink-0 flex items-center justify-between px-4 border-b border-theme">
+          {collapsed ? (
+            <button
+              type="button"
+              onClick={() => setCollapsed(false)}
+              title={`Expand sidebar (${roleTitle})`}
+              aria-label="Expand sidebar"
+              className="hidden lg:flex w-8 h-8 mx-auto rounded-lg bg-surface-raised border border-theme items-center justify-center text-secondary hover:text-theme transition-colors duration-150 cursor-pointer"
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <Icon size={18} className="shrink-0" />
-                {!collapsed && <span className="truncate">{label}</span>}
+              <ChevronRight size={16} strokeWidth={1.5} />
+            </button>
+          ) : (
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-primary shrink-0 flex items-center justify-center text-white font-medium text-xs">
+                {roleInitials}
               </div>
-
-              {!collapsed && isLocked && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 shrink-0">
-                  <Lock size={10} />
-                  {tag || "PRO"}
+              <div className="min-w-0">
+                <span className="font-medium text-theme text-sm truncate block leading-tight">
+                  {roleTitle}
                 </span>
-              )}
+                {user?.name && (
+                  <span className="text-[11px] text-muted truncate block leading-tight mt-0.5">
+                    {user.name}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
 
-              {collapsed && isLocked && (
-                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-500" />
-              )}
-            </NavLink>
-          );
-        })}
-      </nav>
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              title="Collapse sidebar"
+              aria-label="Collapse sidebar"
+              className="hidden lg:flex p-1.5 rounded-lg text-secondary hover:text-theme hover:bg-surface-raised transition-colors duration-150 cursor-pointer shrink-0"
+            >
+              <ChevronLeft size={16} strokeWidth={1.5} />
+            </button>
+          )}
 
-      {/* Bottom: Profile, Settings (Admin only), Logout */}
-      <div className={`border-t border-theme p-2 flex ${collapsed ? "flex-col items-center gap-1" : "flex-row items-center justify-around"}`}>
-        <button
-          onClick={() => navigate("/account")}
-          title="Account Profile"
-          className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
-            isProfileActive
-              ? "bg-primary text-white shadow-xs"
-              : "text-theme hover:bg-primary-light"
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close navigation"
+            className="lg:hidden p-1.5 rounded-lg text-secondary hover:text-theme hover:bg-surface-raised transition-colors cursor-pointer"
+          >
+            <X size={16} strokeWidth={1.5} />
+          </button>
+        </div>
+
+        {/* Grouped Navigation (36px row height, aligned 16px icon box) */}
+        <nav className="flex-1 overflow-y-auto px-3 py-4">
+          {NAV_GROUPS.map((group, groupIdx) => {
+            const visibleItems = group.items.filter(isItemVisible);
+            if (visibleItems.length === 0) return null;
+
+            return (
+              <div key={group.label} className={groupIdx > 0 ? "mt-6" : ""}>
+                {!collapsed && (
+                  <p className="px-2.5 mb-2 text-xs font-medium text-muted">
+                    {group.label}
+                  </p>
+                )}
+                <div className="space-y-0.5">
+                  {visibleItems.map(({ label, icon: Icon, path, featureKey, tag }) => {
+                    const isLocked = featureKey && !hasFeature(featureKey);
+
+                    return (
+                      <NavLink
+                        key={path}
+                        to={path}
+                        end={path === "/"}
+                        onClick={() => onClose?.()}
+                        title={collapsed ? label : undefined}
+                        className={({ isActive }) =>
+                          `h-9 flex items-center justify-between gap-2 px-2.5 rounded-lg text-sm transition-colors duration-150 ${
+                            collapsed ? "lg:justify-center lg:px-0" : ""
+                          } ${
+                            isActive
+                              ? "bg-surface-raised text-theme font-medium shadow-[inset_2px_0_0_var(--color-primary)]"
+                              : "text-secondary hover:text-theme hover:bg-surface-raised/60 font-normal"
+                          }`
+                        }
+                      >
+                        {({ isActive }) => (
+                          <>
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span className="w-4 h-4 flex items-center justify-center shrink-0">
+                                <Icon
+                                  size={16}
+                                  strokeWidth={1.5}
+                                  className={isActive ? "text-primary" : "text-muted"}
+                                />
+                              </span>
+                              <span className={`truncate ${collapsed ? "lg:hidden" : ""}`}>
+                                {label}
+                              </span>
+                            </div>
+
+                            {!collapsed && isLocked && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded bg-surface border border-theme text-muted shrink-0">
+                                <Lock size={10} strokeWidth={1.5} />
+                                <span>{tag || "Pro"}</span>
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </NavLink>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </nav>
+
+        {/* Bottom Utility Row */}
+        <div
+          className={`border-t border-theme p-3 flex ${
+            collapsed
+              ? "lg:flex-col lg:items-center gap-1"
+              : "items-center justify-between gap-1"
           }`}
         >
-          <User size={18} />
-        </button>
-
-        {(!user?.isStaff || user?.roleId === "admin") && (
           <button
-            onClick={() => navigate("/settings")}
-            title="Settings"
-            className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
-              isSettingsActive
-                ? "bg-primary text-white shadow-xs"
-                : "text-theme hover:bg-primary-light"
+            type="button"
+            onClick={() => handleNavClick("/account")}
+            title="Account"
+            aria-label="Account"
+            className={`h-9 flex-1 rounded-lg flex items-center justify-center gap-2 px-2.5 text-sm transition-colors duration-150 cursor-pointer ${
+              isProfileActive
+                ? "bg-surface-raised text-theme font-medium shadow-[inset_0_-2px_0_var(--color-primary)]"
+                : "text-secondary hover:text-theme hover:bg-surface-raised/60"
             }`}
           >
-            <Settings size={18} />
+            <User size={16} strokeWidth={1.5} className={isProfileActive ? "text-primary" : ""} />
+            {!collapsed && <span className="text-xs lg:inline hidden">Account</span>}
           </button>
-        )}
 
-        <button
-          onClick={logout}
-          disabled={isLoggingOut}
-          title="Logout"
-          className="w-9 h-9 rounded-lg flex items-center justify-center text-secondary hover:bg-red-100 hover:text-red-500 transition-colors cursor-pointer"
-        >
-          <LogOut size={18} />
-        </button>
-      </div>
-    </aside>
+          {(!user?.isStaff || user?.roleId === "admin") && (
+            <button
+              type="button"
+              onClick={() => handleNavClick("/settings")}
+              title="Settings"
+              aria-label="Settings"
+              className={`h-9 flex-1 rounded-lg flex items-center justify-center gap-2 px-2.5 text-sm transition-colors duration-150 cursor-pointer ${
+                isSettingsActive
+                  ? "bg-surface-raised text-theme font-medium shadow-[inset_0_-2px_0_var(--color-primary)]"
+                  : "text-secondary hover:text-theme hover:bg-surface-raised/60"
+              }`}
+            >
+              <Settings size={16} strokeWidth={1.5} className={isSettingsActive ? "text-primary" : ""} />
+              {!collapsed && <span className="text-xs lg:inline hidden">Settings</span>}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={logout}
+            disabled={isLoggingOut}
+            title="Sign out"
+            aria-label="Sign out"
+            className="h-9 w-9 shrink-0 rounded-lg flex items-center justify-center text-muted hover:text-red-600 hover:bg-red-500/10 transition-colors duration-150 cursor-pointer disabled:opacity-50"
+          >
+            <LogOut size={16} strokeWidth={1.5} />
+          </button>
+        </div>
+      </aside>
+    </>
   );
 }

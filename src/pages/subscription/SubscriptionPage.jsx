@@ -112,40 +112,40 @@ export default function SubscriptionPage() {
         <>
           {/* Top Alerts */}
           {hasPendingPayment && pendingPayment && (
-            <div className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/40 p-4 text-amber-800 dark:text-amber-200 shadow-xs">
-              <Clock size={20} className="text-amber-600 shrink-0 mt-0.5 animate-spin" />
+            <div className="flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-[#c27803]">
+              <Clock size={18} strokeWidth={1.5} className="shrink-0 mt-0.5" />
               <div className="flex-1 min-w-0">
-                <h4 className="text-sm font-bold">Payment Verification Pending</h4>
-                <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">
-                  You submitted payment of <strong>₹{Number(pendingPayment.amount).toLocaleString("en-IN")}</strong> for the <strong>{pendingPayment.planName}</strong> plan (Ref: {pendingPayment.transactionRef || "N/A"}).
+                <h4 className="text-sm font-medium text-theme">Payment verification pending</h4>
+                <p className="text-xs text-secondary mt-0.5">
+                  You submitted payment of <strong className="font-medium font-mono-tabular text-theme">₹{Number(pendingPayment.amount).toLocaleString("en-IN")}</strong> for the <strong className="font-medium text-theme">{pendingPayment.planName}</strong> plan (Ref: <span className="font-mono-tabular">{pendingPayment.transactionRef || "N/A"}</span>).
                   Super admin is reviewing your screenshot. Your plan will be confirmed shortly.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setTicketModalOpen(true)}
-                className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-200/80 hover:bg-amber-200 text-amber-900 shrink-0 transition-colors"
+                className="text-xs font-medium px-3 py-1.5 rounded-lg bg-surface border border-theme hover:bg-surface-raised text-theme shrink-0 transition-colors cursor-pointer"
               >
-                Send Note
+                Send note
               </button>
             </div>
           )}
 
           {!hasPendingPayment && subscription?.isExpired && (
-            <div className="flex items-start gap-3 rounded-xl border border-red-300 bg-red-50 dark:bg-red-950/40 p-4 text-red-800 dark:text-red-200 shadow-xs">
-              <XCircle size={20} className="text-red-600 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-[#dc2626]">
+              <XCircle size={18} strokeWidth={1.5} className="shrink-0 mt-0.5" />
               <div className="flex-1 min-w-0">
-                <h4 className="text-sm font-bold">Subscription Plan Expired</h4>
-                <p className="text-xs text-red-700 dark:text-red-300 mt-0.5">
+                <h4 className="text-sm font-medium text-theme">Subscription plan expired</h4>
+                <p className="text-xs text-secondary mt-0.5">
                   Your subscription period ended. Please renew your plan or select an upgraded package below to maintain full table management and online ordering services.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={handleRenewCurrent}
-                className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white shrink-0 transition-colors"
+                className="text-xs font-medium px-3 py-1.5 rounded-lg bg-[#dc2626] hover:bg-[#b91c1c] text-white shrink-0 transition-colors cursor-pointer"
               >
-                Renew Now
+                Renew now
               </button>
             </div>
           )}

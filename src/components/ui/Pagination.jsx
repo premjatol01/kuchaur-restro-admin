@@ -30,8 +30,8 @@ export default function Pagination({
 
   return (
     <div className="flex-none flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3 border-t border-theme bg-surface">
-      <p className="text-xs sm:text-sm text-secondary">
-        Showing <span className="font-semibold text-theme">{startItem}</span>–<span className="font-semibold text-theme">{endItem}</span> of <span className="font-semibold text-theme">{total}</span> {itemName}
+      <p className="text-xs text-secondary font-mono-tabular">
+        Showing <span className="font-medium text-theme">{startItem}</span>–<span className="font-medium text-theme">{endItem}</span> of <span className="font-medium text-theme">{total}</span> {itemName}
       </p>
       
       <div className="flex items-center gap-3">
@@ -55,13 +55,13 @@ export default function Pagination({
             disabled={disabled || page <= 1}
             onClick={() => onPageChange?.(page - 1)}
             className="px-2"
-            title="Previous Page"
+            title="Previous page"
           >
-            <ChevronLeft size={16} />
+            <ChevronLeft size={16} strokeWidth={1.5} />
           </Button>
           
-          <span className="px-2.5 py-1 text-xs sm:text-sm text-theme font-medium whitespace-nowrap">
-            Page {page} of {totalPages}
+          <span className="px-2.5 py-1 text-xs font-mono-tabular text-secondary whitespace-nowrap">
+            Page <span className="text-theme font-medium">{page}</span> of {totalPages}
           </span>
           
           <Button 
@@ -70,9 +70,9 @@ export default function Pagination({
             disabled={disabled || page >= totalPages}
             onClick={() => onPageChange?.(page + 1)}
             className="px-2"
-            title="Next Page"
+            title="Next page"
           >
-            <ChevronRight size={16} />
+            <ChevronRight size={16} strokeWidth={1.5} />
           </Button>
         </div>
       </div>

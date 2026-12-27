@@ -117,22 +117,22 @@ export default function SubdomainSettings() {
   };
 
   return (
-    <div className="bg-surface border border-theme rounded-xl p-5 space-y-4">
+    <div className="bg-surface border border-theme rounded-2xl p-5 space-y-4">
       <div>
-        <h2 className="font-semibold text-theme">Website Address</h2>
+        <h2 className="text-[15px] font-semibold text-theme">Website address</h2>
         <p className="text-xs text-secondary">Choose the subdomain visitors use to open your restaurant website</p>
       </div>
 
       <div>
         <label htmlFor="subdomain" className={labelClass}>
-          {isPathRoutingMode() ? "Website Slug" : "Subdomain"}
+          {isPathRoutingMode() ? "Website slug" : "Subdomain"}
         </label>
         <div
-          className="flex items-stretch rounded-lg border border-theme bg-surface overflow-hidden focus-ring-primary"
-          style={error ? { borderColor: "#f87171" } : undefined}
+          className="flex items-stretch rounded-xl border border-theme bg-surface overflow-hidden focus-ring-primary"
+          style={error ? { borderColor: "#dc2626" } : undefined}
         >
           {isPathRoutingMode() && (
-            <span className="flex items-center px-3 text-sm text-secondary bg-secondary-soft border-r border-theme whitespace-nowrap">
+            <span className="flex items-center px-3 text-sm text-secondary bg-surface-raised border-r border-theme whitespace-nowrap font-mono-tabular">
               {MAIN_WEBSITE_DOMAIN}/
             </span>
           )}
@@ -145,11 +145,11 @@ export default function SubdomainSettings() {
             placeholder="tasty-bites"
             autoComplete="off"
             spellCheck={false}
-            className="flex-1 min-w-0 px-3 py-2 text-sm bg-transparent text-theme outline-none"
+            className="flex-1 min-w-0 px-3 py-2 text-sm font-mono-tabular bg-transparent text-theme outline-none"
             aria-invalid={Boolean(error)}
           />
           {!isPathRoutingMode() && (
-            <span className="flex items-center px-3 text-sm text-secondary bg-secondary-soft border-l border-theme whitespace-nowrap">
+            <span className="flex items-center px-3 text-sm text-secondary bg-surface-raised border-l border-theme whitespace-nowrap font-mono-tabular">
               .{MAIN_WEBSITE_DOMAIN}
             </span>
           )}
@@ -157,25 +157,25 @@ export default function SubdomainSettings() {
         <FieldError message={error} />
 
         {!error && availability === "checking" && (
-          <p className="mt-1 flex items-center gap-1.5 text-xs text-secondary">
+          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-secondary">
             <LoaderCircle size={14} className="animate-spin" />
             Checking availability...
           </p>
         )}
         {!error && availability === "available" && (
-          <p className="mt-1 flex items-center gap-1.5 text-xs text-green-600">
+          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[#16a34a]">
             <CircleCheck size={14} />
             "{toUrl(slug)}" is available
           </p>
         )}
         {!error && availability === "taken" && (
-          <p className="mt-1 flex items-center gap-1.5 text-xs text-red-500">
+          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[#dc2626]">
             <CircleX size={14} />
             This subdomain is already taken. Try another one
           </p>
         )}
         {!error && availability === "idle" && (
-          <p className="mt-1 text-xs text-secondary">
+          <p className="mt-1.5 text-xs text-secondary">
             3 to 30 characters. Lowercase letters, numbers and hyphens only.
           </p>
         )}
@@ -184,7 +184,7 @@ export default function SubdomainSettings() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="text-xs text-secondary">
           Your website address
-          <code className="block sm:inline sm:ml-2 text-sm text-theme bg-primary-soft px-2 py-1 rounded break-all">
+          <code className="block sm:inline sm:ml-2 text-xs font-mono-tabular text-theme bg-surface-raised border border-theme px-2 py-1 rounded-lg break-all">
             {toUrl(slug)}
           </code>
         </div>

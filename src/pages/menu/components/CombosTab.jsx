@@ -75,27 +75,27 @@ export default function CombosTab() {
           />
         </div>
       ) : (
-        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-xl overflow-hidden shadow-sm">
+        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-2xl overflow-hidden">
           <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
             <table className="w-full text-sm border-collapse text-left">
-              <thead className="bg-primary-light/30 border-b border-theme sticky top-0 z-10 backdrop-blur-sm bg-surface/95">
+              <thead className="bg-surface-raised border-b border-theme sticky top-0 z-10">
                 <tr>
-                  <th className="text-left px-5 py-3.5 font-medium text-theme">Combo</th>
-                  <th className="text-left px-4 py-3.5 font-medium text-theme">Items</th>
-                  <th className="text-left px-4 py-3.5 font-medium text-theme hidden md:table-cell">Original Value</th>
-                  <th className="text-left px-4 py-3.5 font-medium text-theme">Combo Price</th>
-                  <th className="text-left px-4 py-3.5 font-medium text-theme">Status</th>
-                  <th className="text-right px-5 py-3.5 font-medium text-theme">Actions</th>
+                  <th className="text-left px-5 py-3 text-[12px] font-medium text-secondary">Combo</th>
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Items</th>
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary hidden md:table-cell">Original value</th>
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Combo price</th>
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Status</th>
+                  <th className="text-right px-5 py-3 text-[12px] font-medium text-secondary">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {paginatedCombos.map((combo) => {
                   const originalTotal = getOriginalTotal(combo.itemIds);
                   return (
-                    <tr key={combo.id} className="border-b border-theme last:border-0 hover:bg-primary-light/10 transition-colors">
+                    <tr key={combo.id} className="border-b border-theme last:border-0 hover:bg-surface-raised/60 transition-colors">
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-lg bg-primary-light flex items-center justify-center text-primary flex-shrink-0 overflow-hidden shadow-sm">
+                          <div className="w-10 h-10 rounded-lg bg-surface-raised border border-theme flex items-center justify-center text-secondary flex-shrink-0 overflow-hidden">
                             {combo.image || combo.imageUrl ? (
                               <img 
                                 src={getImageUrl(combo.image || combo.imageUrl)} 
@@ -104,20 +104,21 @@ export default function CombosTab() {
                                 onError={(e) => { e.currentTarget.style.display = "none"; }} 
                               />
                             ) : (
-                              <Package size={18} />
+                              <Package size={16} strokeWidth={1.5} />
                             )}
                           </div>
                           <div>
-                            <p className="font-semibold text-theme">{combo.name}</p>
-                            {combo.description && <p className="text-xs text-secondary">{combo.description}</p>}
+                            <p className="font-medium text-theme">{combo.name}</p>
+                            {combo.description && <p className="text-xs text-secondary line-clamp-1">{combo.description}</p>}
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 text-theme">{getItemsCount(combo.itemIds)} items</td>
-                      <td className="px-4 py-3.5 text-secondary hidden md:table-cell">₹{originalTotal}</td>
-                      <td className="px-4 py-3.5 font-semibold text-theme">₹{combo.price}</td>
+                      <td className="px-4 py-3.5 text-theme font-mono-tabular">{getItemsCount(combo.itemIds)} items</td>
+                      <td className="px-4 py-3.5 text-secondary hidden md:table-cell font-mono-tabular">₹{originalTotal}</td>
+                      <td className="px-4 py-3.5 font-medium text-theme font-mono-tabular">₹{combo.price}</td>
                       <td className="px-4 py-3.5">
-                        <span className={`text-xs px-2.5 py-0.5 rounded-full font-semibold ${combo.status === "available" ? "bg-green-500/15 text-green-600 dark:text-green-400" : "bg-gray-100 dark:bg-gray-800 text-gray-500"}`}>
+                        <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${combo.status === "available" ? "text-[#16a34a]" : "text-muted"}`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${combo.status === "available" ? "bg-[#16a34a]" : "bg-theme-strong"}`} />
                           {combo.status === "available" ? "Available" : "Unavailable"}
                         </span>
                       </td>

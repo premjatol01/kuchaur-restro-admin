@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { ChefHat, ClipboardList, IndianRupee, Users } from "lucide-react";
 import { isToday } from "date-fns";
 import { useOrdersStore } from "../../store/ordersStore";
 import { useTablesQRStore } from "../../store/tablesQRStore";
@@ -15,26 +14,10 @@ import { formatCurrency } from "./utils/orderUtils";
 import { formatTableName } from "../../utils/formatTableName";
 
 const TABS = [
-  { id: "pending", label: "Pending Orders" },
-  { id: "sessions", label: "Active Table Sessions" },
-  { id: "completed", label: "Completed Sessions" },
+  { id: "pending", label: "Pending orders" },
+  { id: "sessions", label: "Active sessions" },
+  { id: "completed", label: "Completed sessions" },
 ];
-
-function StatCard({ icon: Icon, iconBg, iconColor, label, children }) {
-  return (
-    <div className="bg-surface rounded-xl border border-theme p-4">
-      <div className="flex items-center gap-3">
-        <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${iconBg}`}>
-          <Icon className={iconColor} size={20} />
-        </div>
-        <div>
-          <p className="text-xs text-secondary">{label}</p>
-          <p className="text-xl font-bold text-theme">{children}</p>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function SummaryCards() {
   const orders = useOrdersStore((state) => state.orders);
@@ -47,19 +30,40 @@ function SummaryCards() {
     .reduce((sum, o) => sum + (o.total || 0), 0);
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      <StatCard icon={ClipboardList} iconBg="bg-yellow-100" iconColor="text-yellow-600" label="Pending Orders">
-        <AnimatedCount value={pendingCount} />
-      </StatCard>
-      <StatCard icon={ChefHat} iconBg="bg-blue-100" iconColor="text-blue-600" label="Under Process">
-        <AnimatedCount value={processingCount} />
-      </StatCard>
-      <StatCard icon={Users} iconBg="bg-purple-100" iconColor="text-purple-600" label="Active Tables">
-        {sessions.length}
-      </StatCard>
-      <StatCard icon={IndianRupee} iconBg="bg-green-100" iconColor="text-green-600" label="Today's Revenue">
-        {formatCurrency(todayRevenue)}
-      </StatCard>
+    <div className="bg-surface rounded-2xl border border-theme grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-theme-faded shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+      <div className="px-5 py-3.5">
+        <div className="flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+          <p className="text-xs text-secondary">Pending orders</p>
+        </div>
+        <p className="text-xl sm:text-2xl font-medium font-mono-tabular text-theme mt-1">
+          <AnimatedCount value={pendingCount} />
+        </p>
+      </div>
+
+      <div className="px-5 py-3.5">
+        <div className="flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+          <p className="text-xs text-secondary">In kitchen</p>
+        </div>
+        <p className="text-xl sm:text-2xl font-medium font-mono-tabular text-theme mt-1">
+          <AnimatedCount value={processingCount} />
+        </p>
+      </div>
+
+      <div className="px-5 py-3.5">
+        <p className="text-xs text-secondary">Active tables</p>
+        <p className="text-xl sm:text-2xl font-medium font-mono-tabular text-theme mt-1">
+          {sessions.length}
+        </p>
+      </div>
+
+      <div className="px-5 py-3.5">
+        <p className="text-xs text-secondary">Today&apos;s revenue</p>
+        <p className="text-xl sm:text-2xl font-medium font-mono-tabular text-theme mt-1">
+          {formatCurrency(todayRevenue)}
+        </p>
+      </div>
     </div>
   );
 }
@@ -110,7 +114,7 @@ export default function OrdersPage() {
           const orderNum = data?.order?.orderNumber || "New";
           const rawNum = data?.table?.tableNo || data?.table?.tableId;
           const tableNum = rawNum ? ` (${formatTableName(rawNum)})` : "";
-          toast.success(`⚡ New QR Order ${orderNum}${tableNum} placed!`, {
+          toast.success(`New QR order ${orderNum}${tableNum} placed`, {
             duration: 6000,
           });
           useOrdersStore.getState().fetchData();
@@ -140,14 +144,14 @@ export default function OrdersPage() {
   }, []);
 
   return (
-    <div className="flex flex-col h-[calc(100vh-7rem)] pb-2">
+    <div className="flex flex-col min-h-[calc(100vh-8rem)] lg:h-[calc(100vh-8rem)] pb-2">
       {ordersError && (
-        <div className="flex-none mb-3 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs flex items-center justify-between gap-3">
+        <div className="flex-none mb-3 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-400 text-xs flex items-center justify-between gap-3">
           <span className="font-medium">{ordersError}</span>
           <button
             type="button"
             onClick={() => fetchData(true)}
-            className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold shrink-0 cursor-pointer"
+            className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-medium shrink-0 cursor-pointer transition-colors duration-150"
           >
             Retry
           </button>
@@ -157,20 +161,20 @@ export default function OrdersPage() {
         <ExportControls />
       </div>
 
-      <div className="flex-none mb-3">
+      <div className="flex-none mb-4">
         <SummaryCards />
       </div>
 
-      <div className="flex-1 min-h-0 flex flex-col bg-surface rounded-xl border border-theme shadow-sm overflow-hidden">
-        <div className="flex-none flex border-b border-theme bg-surface sticky top-0 z-10" role="tablist">
+      <div className="flex-1 min-h-0 flex flex-col bg-surface rounded-2xl border border-theme shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
+        <div className="flex-none flex border-b border-theme bg-surface sticky top-0 z-10 overflow-x-auto" role="tablist">
           {TABS.map((tab) => (
             <button
               key={tab.id}
               role="tab"
               aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium transition-colors cursor-pointer ${
-                activeTab === tab.id ? "border-b-2 border-primary text-primary font-semibold" : "text-secondary hover:text-theme"
+              className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 -mb-px ${
+                activeTab === tab.id ? "border-primary text-theme" : "border-transparent text-secondary hover:text-theme"
               }`}
             >
               {tab.label}

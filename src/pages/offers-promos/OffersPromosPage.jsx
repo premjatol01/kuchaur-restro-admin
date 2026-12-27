@@ -20,41 +20,29 @@ function SummaryCards() {
   const stats = getStats();
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div className="bg-surface rounded-xl border border-theme p-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
-            <Tag className="text-blue-600" size={20} />
-          </div>
-          <div>
-            <p className="text-xs text-secondary">Total Offers</p>
-            <p className="text-xl font-bold text-theme">{stats.total}</p>
-          </div>
+    <div className="grid grid-cols-1 sm:grid-cols-3 bg-surface rounded-2xl border border-theme divide-y sm:divide-y-0 sm:divide-x divide-theme">
+      <div className="p-4 flex items-center justify-between gap-3">
+        <div>
+          <p className="text-xs text-secondary">Total offers</p>
+          <p className="text-xl font-medium font-mono-tabular text-theme mt-1">{stats.total}</p>
         </div>
+        <Tag size={16} strokeWidth={1.5} className="text-muted shrink-0" />
       </div>
 
-      <div className="bg-surface rounded-xl border border-theme p-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
-            <CheckCircle className="text-green-600" size={20} />
-          </div>
-          <div>
-            <p className="text-xs text-secondary">Active Offers</p>
-            <p className="text-xl font-bold text-theme">{stats.active}</p>
-          </div>
+      <div className="p-4 flex items-center justify-between gap-3">
+        <div>
+          <p className="text-xs text-secondary">Active offers</p>
+          <p className="text-xl font-medium font-mono-tabular text-[#16a34a] mt-1">{stats.active}</p>
         </div>
+        <CheckCircle size={16} strokeWidth={1.5} className="text-[#16a34a] shrink-0" />
       </div>
 
-      <div className="bg-surface rounded-xl border border-theme p-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center">
-            <XCircle className="text-gray-600" size={20} />
-          </div>
-          <div>
-            <p className="text-xs text-secondary">Inactive</p>
-            <p className="text-xl font-bold text-theme">{stats.inactive}</p>
-          </div>
+      <div className="p-4 flex items-center justify-between gap-3">
+        <div>
+          <p className="text-xs text-secondary">Inactive</p>
+          <p className="text-xl font-medium font-mono-tabular text-secondary mt-1">{stats.inactive}</p>
         </div>
+        <XCircle size={16} strokeWidth={1.5} className="text-muted shrink-0" />
       </div>
     </div>
   );
@@ -62,28 +50,23 @@ function SummaryCards() {
 
 function OfferTypeBadge({ type }) {
   const labels = {
-    repeat_order: "Repeat Order",
-    order_value: "Order Value",
-    low_traffic: "Low Traffic"
-  };
-  const colors = {
-    repeat_order: "bg-blue-100 text-blue-700",
-    order_value: "bg-green-100 text-green-700",
-    low_traffic: "bg-purple-100 text-purple-700"
+    repeat_order: "Repeat order",
+    order_value: "Order value",
+    low_traffic: "Low traffic"
   };
   return (
-    <span className={`text-xs px-2 py-1 rounded-full font-medium ${colors[type] || "bg-gray-100 text-gray-700"}`}>
+    <span className="text-xs px-2 py-0.5 rounded-md font-medium bg-surface-raised border border-theme text-secondary whitespace-nowrap">
       {labels[type] || type}
     </span>
   );
 }
 
 function StatusBadge({ status }) {
-  const labels = { active: "Active", inactive: "Inactive" };
-  const colors = { active: "bg-green-100 text-green-700", inactive: "bg-gray-100 text-gray-500" };
+  const isActive = status === "active";
   return (
-    <span className={`text-xs px-2 py-1 rounded-full font-medium ${colors[status] || "bg-gray-100 text-gray-500"}`}>
-      {labels[status] || status}
+    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${isActive ? "text-[#16a34a]" : "text-muted"}`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${isActive ? "bg-[#16a34a]" : "bg-theme-strong"}`} />
+      {isActive ? "Active" : "Inactive"}
     </span>
   );
 }
@@ -120,49 +103,49 @@ function OfferTable({ offers, onViewOffer, onRequestDelete }) {
   return (
     <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
       <table className="w-full text-sm border-collapse text-left">
-        <thead className="bg-primary-light/30 border-b border-theme sticky top-0 z-10 backdrop-blur-sm bg-surface/95">
+        <thead className="bg-surface-raised border-b border-theme sticky top-0 z-10">
           <tr>
-            <th className="text-left px-5 py-3.5 font-medium text-theme">Offer Name</th>
-            <th className="text-left px-4 py-3.5 font-medium text-theme">Type</th>
-            <th className="text-left px-4 py-3.5 font-medium text-theme">Benefit</th>
-            <th className="text-left px-4 py-3.5 font-medium text-theme">Condition</th>
-            <th className="text-left px-4 py-3.5 font-medium text-theme">Validity</th>
-            <th className="text-right px-4 py-3.5 font-medium text-theme whitespace-nowrap">Times Availed</th>
-            <th className="text-right px-4 py-3.5 font-medium text-theme whitespace-nowrap">Total Discount (INR)</th>
-            <th className="text-left px-4 py-3.5 font-medium text-theme">Status</th>
-            <th className="text-right px-5 py-3.5 font-medium text-theme">Actions</th>
+            <th className="text-left px-5 py-3 text-[12px] font-medium text-secondary">Offer name</th>
+            <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Type</th>
+            <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Benefit</th>
+            <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Condition</th>
+            <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Validity</th>
+            <th className="text-right px-4 py-3 text-[12px] font-medium text-secondary whitespace-nowrap">Times availed</th>
+            <th className="text-right px-4 py-3 text-[12px] font-medium text-secondary whitespace-nowrap">Total discount</th>
+            <th className="text-left px-4 py-3 text-[12px] font-medium text-secondary">Status</th>
+            <th className="text-right px-5 py-3 text-[12px] font-medium text-secondary">Actions</th>
           </tr>
         </thead>
         <tbody>
           {offers.map((offer) => (
-            <tr key={offer.id} className="border-b border-theme last:border-0 hover:bg-primary-light/10 transition-colors">
-              <td className="px-5 py-3.5 font-semibold text-theme">{offer.name}</td>
+            <tr key={offer.id} className="border-b border-theme last:border-0 hover:bg-surface-raised/60 transition-colors">
+              <td className="px-5 py-3.5 font-medium text-theme">{offer.name}</td>
               <td className="px-4 py-3.5"><OfferTypeBadge type={offer.type} /></td>
-              <td className="px-4 py-3.5 text-theme font-medium">{getBenefitText(offer)}</td>
+              <td className="px-4 py-3.5 text-theme font-medium font-mono-tabular">{getBenefitText(offer)}</td>
               <td className="px-4 py-3.5 text-secondary">{getConditionText(offer)}</td>
-              <td className="px-4 py-3.5 text-secondary text-xs">
+              <td className="px-4 py-3.5 text-secondary text-xs font-mono-tabular whitespace-nowrap">
                 {formatDate(offer.validity?.startDate)} – {formatDate(offer.validity?.endDate)}
               </td>
-              <td className="px-4 py-3.5 text-right text-theme">{formatCount(offer.performance?.timesAvailed)}</td>
-              <td className="px-4 py-3.5 text-right text-theme font-medium">{formatInr(offer.performance?.totalDiscountGiven)}</td>
+              <td className="px-4 py-3.5 text-right text-theme font-mono-tabular">{formatCount(offer.performance?.timesAvailed)}</td>
+              <td className="px-4 py-3.5 text-right text-theme font-medium font-mono-tabular">{formatInr(offer.performance?.totalDiscountGiven)}</td>
               <td className="px-4 py-3.5"><StatusBadge status={offer.status} /></td>
               <td className="px-5 py-3.5 text-right">
-                <div className="flex items-center justify-end gap-2">
+                <div className="flex items-center justify-end gap-1.5">
                   <button
                     type="button"
                     onClick={() => onViewOffer(offer)}
-                    className="p-1.5 text-primary hover:bg-primary-light/30 rounded-lg transition-colors cursor-pointer"
-                    title="View Details"
+                    className="p-1.5 text-secondary hover:text-theme hover:bg-surface-raised rounded-lg transition-colors cursor-pointer"
+                    title="View details"
                   >
-                    <Eye size={16} />
+                    <Eye size={16} strokeWidth={1.5} />
                   </button>
                   <button
                     type="button"
                     onClick={() => onRequestDelete(offer)}
-                    className="p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg transition-colors cursor-pointer"
-                    title="Delete Offer"
+                    className="p-1.5 text-secondary hover:text-[#dc2626] hover:bg-red-500/10 rounded-lg transition-colors cursor-pointer"
+                    title="Delete offer"
                   >
-                    <Trash2 size={16} />
+                    <Trash2 size={16} strokeWidth={1.5} />
                   </button>
                 </div>
               </td>
@@ -447,7 +430,7 @@ export default function OffersPromosPage() {
           </div>
         </div>
       ) : (
-        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-xl overflow-hidden shadow-sm">
+        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-2xl overflow-hidden">
           <div className="hidden md:flex flex-1 min-h-0 flex-col overflow-hidden">
             <OfferTable
               offers={paginatedOffers}
@@ -496,13 +479,13 @@ export default function OffersPromosPage() {
       {/* Delete Confirmation Dialog */}
       {offerToDelete && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => !isDeleting && setOfferToDelete(null)} />
-          <div className="relative bg-surface w-full max-w-sm rounded-xl shadow-2xl overflow-hidden border border-red-100">
+          <div className="modal-backdrop absolute inset-0 bg-black/45" onClick={() => !isDeleting && setOfferToDelete(null)} />
+          <div className="modal-panel relative bg-surface w-full max-w-sm rounded-2xl shadow-lg overflow-hidden border border-theme">
             <div className="p-6 text-center">
-              <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-3">
-                <Trash2 size={22} />
+              <div className="w-11 h-11 rounded-full bg-red-500/10 text-[#dc2626] flex items-center justify-center mx-auto mb-3">
+                <Trash2 size={20} strokeWidth={1.5} />
               </div>
-              <h3 className="font-semibold text-theme mb-2">Delete Offer?</h3>
+              <h3 className="font-semibold text-theme mb-1.5">Delete offer?</h3>
               <p className="text-sm text-secondary">
                 Are you sure you want to delete <span className="font-medium text-theme">"{offerToDelete.name}"</span>? This action cannot be undone.
               </p>
@@ -512,7 +495,7 @@ export default function OffersPromosPage() {
                 type="button"
                 disabled={isDeleting}
                 onClick={() => setOfferToDelete(null)}
-                className="flex-1 py-3 text-secondary hover:bg-primary-light/20 font-medium transition-colors cursor-pointer"
+                className="flex-1 py-3 text-sm text-secondary hover:bg-surface-raised font-medium transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -520,7 +503,7 @@ export default function OffersPromosPage() {
                 type="button"
                 disabled={isDeleting}
                 onClick={handleDeleteConfirmed}
-                className="flex-1 py-3 text-red-600 border-l border-theme font-semibold hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors cursor-pointer"
+                className="flex-1 py-3 text-sm text-[#dc2626] border-l border-theme font-medium hover:bg-red-500/10 transition-colors cursor-pointer"
               >
                 {isDeleting ? "Deleting..." : "Delete"}
               </button>

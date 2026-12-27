@@ -60,30 +60,31 @@ export default function WebNotificationManager() {
   }
 
   return (
-    <div className="bg-primary/10 border-b border-primary/20 px-6 py-2.5 flex items-center justify-between gap-3 text-xs shrink-0 animate-in fade-in duration-200">
-      <div className="flex items-center gap-2.5">
-        <div className="w-6 h-6 rounded-lg bg-primary text-white flex items-center justify-center shrink-0">
-          <BellRing size={13} className="animate-pulse" />
+    <div className="bg-surface-raised border-b border-theme px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 text-xs shrink-0">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <div className="w-6 h-6 rounded-md bg-surface border border-theme text-primary flex items-center justify-center shrink-0">
+          <BellRing size={13} strokeWidth={1.5} />
         </div>
-        <span className="text-theme">
-          <strong>Enable Desktop Popups:</strong> Get instant notification popups on your screen whenever a new order is placed or a customer requests the bill.
+        <span className="text-secondary truncate sm:whitespace-normal">
+          <strong className="font-medium text-theme">Desktop alerts:</strong> Get live popups when diners place orders or request bills
         </span>
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
         <button
           onClick={handleEnableDesktopNotifications}
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary text-white font-semibold text-xs hover:bg-[var(--color-primary-hover,#e03131)] transition-colors cursor-pointer shadow-xs"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-white font-medium text-xs hover:bg-[var(--color-primary-hover)] transition-colors duration-150 cursor-pointer"
         >
-          <Bell size={13} />
-          <span>Enable Notifications</span>
+          <Bell size={13} strokeWidth={1.5} />
+          <span>Enable alerts</span>
         </button>
         <button
           onClick={handleDismissPrompt}
-          className="text-secondary hover:text-theme p-1 rounded-lg hover:bg-primary/15 transition-colors cursor-pointer"
+          className="text-muted hover:text-theme p-1 rounded-lg hover:bg-surface transition-colors duration-150 cursor-pointer"
           title="Dismiss"
+          aria-label="Dismiss alert banner"
         >
-          <X size={15} />
+          <X size={14} strokeWidth={1.5} />
         </button>
       </div>
     </div>
