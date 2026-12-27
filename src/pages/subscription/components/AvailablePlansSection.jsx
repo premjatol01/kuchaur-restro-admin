@@ -168,7 +168,9 @@ export default function AvailablePlansSection({ packages = [], currentSubscripti
                 <div className="space-y-1.5 my-3">
                   <p className="text-[10px] font-semibold text-secondary uppercase tracking-wider">Features Included:</p>
                   <ul className="space-y-1.5">
-                    {(pkg.features || []).map((featKey) => (
+                    {(pkg.features || [])
+                      .filter((featKey) => featKey !== "biz_growth")
+                      .map((featKey) => (
                       <li key={featKey} className="flex items-start gap-1.5 text-xs text-theme">
                         <Check size={13} className="text-green-600 dark:text-green-400 shrink-0 mt-0.5" strokeWidth={2.5} />
                         <span className="leading-snug">{FEATURE_NAMES[featKey] || featKey}</span>

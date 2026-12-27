@@ -22,7 +22,6 @@ const OffersPromosPage = lazy(() => import("./pages/offers-promos/OffersPromosPa
 const WebsitePage = lazy(() => import("./pages/website/WebsitePage"));
 const ReviewsPage = lazy(() => import("./pages/reviews/ReviewsPage"));
 const SubscriptionPage = lazy(() => import("./pages/subscription/SubscriptionPage"));
-const BizGrowthPage = lazy(() => import("./pages/biz-growth/BizGrowthPage"));
 const AccountPage = lazy(() => import("./pages/account/AccountPage"));
 const SettingsPage = lazy(() => import("./pages/settings/SettingsPage"));
 
@@ -197,13 +196,7 @@ export default function App() {
               />
               <Route
                 path="/biz-growth"
-                element={
-                  <PermissionGuard requiredPerm="biz_growth">
-                    <Suspense fallback={<PageLoader />}>
-                      <BizGrowthPage />
-                    </Suspense>
-                  </PermissionGuard>
-                }
+                element={<Navigate to="/" replace />}
               />
               <Route
                 path="/account"

@@ -59,10 +59,14 @@ export default function NotificationDropdown() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isOpen]);
 
+  const visibleNotifications = notifications.filter(
+    (n) => n.category !== "biz_growth" && n.actionUrl !== "/biz-growth"
+  );
+
   const filteredList =
     filter === "unread"
-      ? notifications.filter((n) => !n.isRead)
-      : notifications;
+      ? visibleNotifications.filter((n) => !n.isRead)
+      : visibleNotifications;
 
   const getCategoryConfig = (category) => {
     switch (category) {

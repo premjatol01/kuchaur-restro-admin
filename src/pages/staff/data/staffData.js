@@ -40,7 +40,6 @@ export const PERMISSION_GROUPS = [
     permissions: [
       { id: "offers_manage", label: "Create Offers & Promo Codes", description: "Create table coupon discounts and banner announcements" },
       { id: "reviews_manage", label: "Moderate Customer Reviews", description: "Approve 5-star Google review prompts and manage feedback" },
-      { id: "biz_growth", label: "Access Biz Growth Hub", description: "Access restaurant playbooks, masterclasses, and revenue guides" },
     ],
   },
   {
@@ -75,7 +74,7 @@ export const PRESET_ROLES = [
       "menu_view", "menu_manage", "menu_availability",
       "tables_view", "tables_manage",
       "portal_handler", "table_games", "waiter_handler",
-      "offers_manage", "reviews_manage", "biz_growth",
+      "offers_manage", "reviews_manage",
       "billing_settle"
     ],
   },
