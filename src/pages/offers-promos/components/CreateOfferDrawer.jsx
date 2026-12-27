@@ -6,6 +6,7 @@ import { useMenuStore } from "../../../store/menuStore";
 import Button from "../../../components/ui/Button";
 import Input from "../../../components/ui/Input";
 import Select from "../../../components/ui/Select";
+import ImageUpload from "../../website/components/shared/ImageUpload";
 
 const OFFER_TYPES = [
   { id: "repeat_order", label: "Repeat Order Offer", description: "Reward customers who order again" },
@@ -56,6 +57,7 @@ export default function CreateOfferDrawer({ isOpen, onClose, editOffer }) {
     startDate: toDateInputString(editOffer?.validity?.startDate),
     endDate: toDateInputString(editOffer?.validity?.endDate),
     terms: editOffer?.terms || "",
+    image: editOffer?.image || "",
     status: editOffer?.status === "inactive" ? "inactive" : "active"
   });
 
@@ -85,6 +87,7 @@ export default function CreateOfferDrawer({ isOpen, onClose, editOffer }) {
         startDate: toDateInputString(editOffer.validity?.startDate),
         endDate: toDateInputString(editOffer.validity?.endDate),
         terms: editOffer.terms || "",
+        image: editOffer.image || "",
         status: editOffer.status === "inactive" ? "inactive" : "active"
       });
     }
@@ -135,6 +138,7 @@ export default function CreateOfferDrawer({ isOpen, onClose, editOffer }) {
         endDate: formData.endDate
       },
       terms: formData.terms.trim(),
+      image: formData.image || "",
       status: formData.status
     };
 
@@ -435,6 +439,14 @@ export default function CreateOfferDrawer({ isOpen, onClose, editOffer }) {
           placeholder="Enter offer terms and conditions..."
         />
       </div>
+
+      <ImageUpload
+        label="Offer Dish / Promo Image (Optional)"
+        value={formData.image}
+        onChange={(url) => handleChange("image", url)}
+        hint="Displayed on your website's Special Offers cards (JPG, PNG or WebP, up to 5 MB)"
+        aspectClass="aspect-[4/3]"
+      />
     </div>
   );
 

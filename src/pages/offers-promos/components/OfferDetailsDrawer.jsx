@@ -3,6 +3,7 @@ import { X, Copy, Phone, Mail, Edit2, RefreshCw, Ticket, IndianRupee, Trash2 } f
 import { toast } from "sonner";
 import { useOffersStore } from "../../../store/offersStore";
 import Button from "../../../components/ui/Button";
+import { getImageUrl } from "../../../utils/getImageUrl";
 import CreateOfferDrawer from "./CreateOfferDrawer";
 
 function OfferTypeBadge({ type }) {
@@ -152,6 +153,16 @@ export default function OfferDetailsDrawer({ offer, onClose }) {
           </div>
 
           <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            {offer.image && (
+              <div className="rounded-xl overflow-hidden border border-theme bg-surface-soft aspect-[16/9]">
+                <img
+                  src={getImageUrl(offer.image)}
+                  alt={offer.name}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            )}
+
             {/* Main Benefit */}
             <div className="text-center py-4 bg-primary-light/20 rounded-lg">
               <p className="text-3xl font-bold text-theme">{getBenefitBadgeText(offer)}</p>

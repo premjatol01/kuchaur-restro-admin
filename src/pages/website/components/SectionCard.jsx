@@ -52,7 +52,9 @@ function getSectionMeta(section, popularCount, profileCover) {
     case "gallery":
       return plural(c.images?.length ?? 0, "image", "images");
     case "reviews":
-      return "Guest reviews & ratings";
+      return c.googleReviewLink
+        ? "Guest reviews & Google Review button"
+        : "Guest reviews & ratings";
     case "map": {
       const place = [c.location?.city, c.location?.state].filter(Boolean).join(", ");
       return place || "Location not set";

@@ -1,22 +1,61 @@
 import { useState, useEffect } from "react";
-import { Star, MessageSquareQuote, ShieldCheck, LoaderCircle } from "lucide-react";
+import { Star, MessageSquareQuote, ShieldCheck, LoaderCircle, Copy, ExternalLink } from "lucide-react";
+import { toast } from "sonner";
 import Input from "../../../../components/ui/Input";
 import Textarea from "../../../../components/ui/Textarea";
 import EditorShell from "../shared/EditorShell";
 import FormBlock from "../shared/FormBlock";
+import { checkboxClass } from "../shared/fieldStyles";
 import { reviewsApi } from "../../../../api/reviews.api";
+import { useWebsiteStore } from "../../../../store/websiteStore";
+import { useProfileStore } from "../../../../store/profileStore";
+
+const GOOGLE_HOST = /(^|\.)(google\.(com|co\.[a-z]{2}|com\.[a-z]{2}|[a-z]{2})|g\.page|goo\.gl|g\.co)$/i;
+
+const isGoogleLink = (value) => {
+  if (!value || typeof value !== "string") return false;
+  try {
+    const url = new URL(value.trim());
+    return (url.protocol === "https:" || url.protocol === "http:") && GOOGLE_HOST.test(url.hostname);
+  } catch {
+    return false;
+  }
+};
 
 export default function ReviewsEditor({ section, onSave, onCancel }) {
+  const sections = useWebsiteStore((s) => s.sections);
+  const profileReviewLink = useProfileStore((s) => s.profile?.googleReviewLink || "");
+  const legacyGoogleSection = sections.find((s) => s.id === "googleReview" || s.type === "googleReview");
+
+  const initialGoogleLink =
+    section.content?.googleReviewLink ??
+    legacyGoogleSection?.content?.googleReviewLink ??
+    profileReviewLink ??
+    "";
+
   const [title, setTitle] = useState(
     section.content?.title || section.title || "Customer Reviews"
   );
   const [description, setDescription] = useState(
     section.content?.description || section.description || "What our guests say about their dining experience"
   );
+  const [showGoogleReviewButton, setShowGoogleReviewButton] = useState(
+    section.content?.showGoogleReviewButton !== undefined
+      ? Boolean(section.content.showGoogleReviewButton)
+      : true
+  );
+  const [googleReviewButtonText, setGoogleReviewButtonText] = useState(
+    section.content?.googleReviewButtonText ||
+      legacyGoogleSection?.content?.buttonText ||
+      "Review Us on Google"
+  );
+  const [googleReviewLink, setGoogleReviewLink] = useState(initialGoogleLink);
 
-  // Optional live preview data of actual guest reviews
   const [reviewsData, setReviewsData] = useState({ reviews: [], total: 0, averageRating: 0 });
   const [loading, setLoading] = useState(false);
+
+  const trimmedLink = googleReviewLink.trim();
+  const isValidLink = Boolean(trimmedLink && isGoogleLink(trimmedLink));
 
   useEffect(() => {
     let isMounted = true;
@@ -46,14 +85,24 @@ export default function ReviewsEditor({ section, onSave, onCancel }) {
     };
   }, []);
 
+  const copyLink = () => {
+    if (!trimmedLink) return;
+    navigator.clipboard.writeText(trimmedLink);
+    toast.success("Google review link copied to clipboard.");
+  };
+
   const handleSave = () => {
     const trimmedTitle = title.trim() || "Customer Reviews";
     const trimmedDesc = description.trim();
+    const trimmedBtnText = googleReviewButtonText.trim() || "Review Us on Google";
 
     const updatedContent = {
       ...section.content,
       title: trimmedTitle,
-      description: trimmedDesc
+      description: trimmedDesc,
+      showGoogleReviewButton,
+      googleReviewButtonText: trimmedBtnText,
+      googleReviewLink: trimmedLink,
     };
 
     onSave(updatedContent, {
@@ -65,8 +114,8 @@ export default function ReviewsEditor({ section, onSave, onCancel }) {
 
   return (
     <EditorShell
-      title="Customer Reviews Section"
-      description="Configure customer reviews and ratings to showcase social proof on your website."
+      title="Customer Reviews & Google Review"
+      description="Configure your customer reviews section and 'Review Us on Google' button."
       onBack={onCancel}
       onSave={handleSave}
     >
@@ -93,7 +142,78 @@ export default function ReviewsEditor({ section, onSave, onCancel }) {
         </div>
       </FormBlock>
 
-      {/* ───────────────── 2. LIVE REVIEWS PREVIEW ───────────────── */}
+      {/* ───────────────── 2. GOOGLE REVIEW BUTTON SETTINGS ───────────────── */}
+      <FormBlock
+        title="Review Us on Google Button"
+        description="Add a direct Google Review button inside your Customer Reviews section."
+      >
+        <div className="space-y-4">
+          <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={showGoogleReviewButton}
+              onChange={(e) => setShowGoogleReviewButton(e.target.checked)}
+              className={checkboxClass}
+            />
+            <span className="text-sm font-medium text-theme">
+              Show &quot;Review Us on Google&quot; button
+            </span>
+          </label>
+
+          {showGoogleReviewButton && (
+            <div className="space-y-4 pt-1">
+              <Input
+                label="Button Text"
+                value={googleReviewButtonText}
+                onChange={(e) => setGoogleReviewButtonText(e.target.value)}
+                placeholder="Review Us on Google"
+              />
+
+              <Input
+                label="Google Review Link"
+                value={googleReviewLink}
+                onChange={(e) => setGoogleReviewLink(e.target.value)}
+                placeholder="https://g.page/r/your-business/review or https://maps.app.goo.gl/..."
+                error={
+                  trimmedLink && !isValidLink
+                    ? "Please enter a valid Google link starting with https:// (e.g., https://g.page/r/... or https://maps.app.goo.gl/...)"
+                    : undefined
+                }
+              />
+
+              {trimmedLink && (
+                <div className="flex items-center gap-3 p-3 rounded-lg bg-surface border border-theme">
+                  <Star size={16} className="text-amber-500 fill-amber-400 flex-shrink-0" />
+                  <span className="text-sm text-theme flex-1 truncate font-mono">{trimmedLink}</span>
+                  <button
+                    type="button"
+                    onClick={copyLink}
+                    className="p-1.5 text-secondary hover:text-theme transition-colors rounded hover:bg-primary-soft"
+                    title="Copy link"
+                  >
+                    <Copy size={15} />
+                  </button>
+                  <a
+                    href={trimmedLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-1.5 text-secondary hover:text-theme transition-colors rounded hover:bg-primary-soft"
+                    title="Test review link"
+                  >
+                    <ExternalLink size={15} />
+                  </a>
+                </div>
+              )}
+
+              <p className="text-xs text-secondary">
+                Tip: Open your <strong>Google Business Profile</strong>, click <strong>Ask for reviews</strong>, and paste the short share link here.
+              </p>
+            </div>
+          )}
+        </div>
+      </FormBlock>
+
+      {/* ───────────────── 3. LIVE REVIEWS PREVIEW ───────────────── */}
       <FormBlock
         title="Diner Feedback Overview"
         description="Real-time ratings and recent feedback collected from your diners."

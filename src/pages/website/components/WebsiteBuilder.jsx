@@ -35,7 +35,13 @@ export default function WebsiteBuilder() {
   const [searchParams, setSearchParams] = useSearchParams();
   const editingId = searchParams.get("section") || searchParams.get("edit") || null;
 
-  const sortedSections = useMemo(() => [...sections].sort((a, b) => a.order - b.order), [sections]);
+  const sortedSections = useMemo(
+    () =>
+      [...sections]
+        .filter((s) => s.id !== "googleReview" && s.type !== "googleReview")
+        .sort((a, b) => a.order - b.order),
+    [sections]
+  );
   const editingSection = sections.find((s) => s.id === editingId) ?? null;
 
   const handleStartEdit = (sectionId) => {

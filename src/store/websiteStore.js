@@ -182,8 +182,8 @@ export const useWebsiteStore = create((set, get) => ({
       }));
     }
 
-    // Keep profile googleReviewLink in sync if Google Review section was modified
-    if (sectionId === "googleReview" && content && content.googleReviewLink !== undefined) {
+    // Keep profile googleReviewLink in sync if Google Review or Reviews section was modified
+    if ((sectionId === "googleReview" || sectionId === "reviews") && content && content.googleReviewLink !== undefined) {
       const newLink = content.googleReviewLink || "";
       useProfileStore.setState((state) => ({
         profile: state.profile ? { ...state.profile, googleReviewLink: newLink } : state.profile,
