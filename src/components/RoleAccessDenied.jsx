@@ -1,3 +1,4 @@
+import { getRuntimeHostOrigin } from "../utils/network";
 import React from "react";
 import { ShieldAlert, LogOut, ExternalLink, ArrowLeft, Lock } from "lucide-react";
 import Button from "./ui/Button";
@@ -5,8 +6,8 @@ import { useAuth } from "../hooks/useAuth";
 
 export default function RoleAccessDenied({ requiredRole = "restaurant_admin" }) {
   const { user, logout } = useAuth();
-  const marketingWebUrl = import.meta.env.VITE_MARKETING_WEBSITE_URL || "http://localhost:3000";
-  const superAdminUrl = import.meta.env.VITE_SUPER_ADMIN_URL || "http://localhost:3001";
+  const marketingWebUrl = import.meta.env.VITE_MARKETING_WEBSITE_URL || getRuntimeHostOrigin(3000);
+  const superAdminUrl = import.meta.env.VITE_SUPER_ADMIN_URL || getRuntimeHostOrigin(3001);
 
   const currentRole = user?.role || "unknown";
   const isSuperAdmin = currentRole === "super_admin";

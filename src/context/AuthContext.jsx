@@ -1,3 +1,4 @@
+import { getRuntimeHostOrigin } from "../utils/network";
 import React, { createContext, useState, useEffect, useCallback } from "react";
 import { apiClient, clear404Cache } from "../api/client";
 import { clearCachedSubscription } from "../hooks/useSubscriptionPlan";
@@ -201,7 +202,7 @@ export const AuthProvider = ({ children }) => {
     clear404Cache();
     clearCachedSubscription();
 
-    const marketingWebUrl = import.meta.env.VITE_MARKETING_WEBSITE_URL || "http://localhost:3000";
+    const marketingWebUrl = import.meta.env.VITE_MARKETING_WEBSITE_URL || getRuntimeHostOrigin(3000);
     window.location.replace(`${marketingWebUrl}/login`);
   }, []);
 

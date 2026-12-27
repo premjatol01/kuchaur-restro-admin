@@ -1,3 +1,4 @@
+import { getBackendOrigin } from "../../../utils/network";
 // QR download utilities.
 // Priority: if the QR has a backend-generated imageUrl (with template overlay), fetch & download that directly.
 // Fallback: render a plain canvas QR for QRs without a stored image.
@@ -32,7 +33,7 @@ function fillRoundRect(ctx, x, y, w, h, r) {
 
 /** Fetches the backend-stored QR image and ensures it is returned as a universally supported PNG Blob. */
 async function fetchRemoteImage(imageUrl) {
-  const rawBase = import.meta.env.VITE_API_URL || "http://localhost:5000";
+  const rawBase = getBackendOrigin();
   const baseUrl = rawBase.replace(/\/api\/?$/, "");
   const cleanPath = imageUrl.startsWith("/") ? imageUrl : `/${imageUrl}`;
   const fullUrl = imageUrl.startsWith("http") ? imageUrl : `${baseUrl}${cleanPath}`;

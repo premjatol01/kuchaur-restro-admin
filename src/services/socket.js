@@ -2,13 +2,9 @@ import { io } from "socket.io-client";
 
 let socket = null;
 
-const SOCKET_URL =
-  import.meta.env.VITE_SOCKET_URL ||
-  (import.meta.env.VITE_API_URL
-    ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, "")
-    : import.meta.env.VITE_API_BASE_URL
-    ? import.meta.env.VITE_API_BASE_URL.replace(/\/api\/?$/, "")
-    : "http://localhost:5000");
+import { getBackendOrigin } from "../utils/network";
+
+const SOCKET_URL = getBackendOrigin();
 
 /**
  * Connects to the Socket.io server and joins the restaurant's room.

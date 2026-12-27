@@ -1,3 +1,4 @@
+import { getBackendOrigin } from "../../../utils/network";
 import { useEffect, useState, useMemo } from "react";
 import { QrCode, Plus, Check, AlertCircle, Sparkles, ExternalLink, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -43,7 +44,7 @@ export default function TableConfigSection() {
   const [qrType, setQrType] = useState("normal"); // "normal" or templateId
   const [confirmModal, setConfirmModal] = useState(false);
 
-  const API_BASE = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:5000';
+  const API_BASE = getBackendOrigin();
 
   useEffect(() => { 
     fetchTables(); 

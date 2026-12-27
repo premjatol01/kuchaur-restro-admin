@@ -1,3 +1,4 @@
+import { getRuntimeHostOrigin } from "../utils/network";
 import { useState, useEffect } from "react";
 import { Outlet } from "react-router-dom";
 import { Lock, ArrowRight, AlertTriangle } from "lucide-react";
@@ -17,7 +18,7 @@ export default function AdminLayout() {
   const { isAuthenticated, isLoggingOut, user } = useAuth();
   const { isInitialLoading } = useSubscriptionPlan();
   const [maintenanceInfo, setMaintenanceInfo] = useState(null);
-  const marketingWebUrl = import.meta.env.VITE_MARKETING_WEBSITE_URL || "http://localhost:3000";
+  const marketingWebUrl = import.meta.env.VITE_MARKETING_WEBSITE_URL || getRuntimeHostOrigin(3000);
 
   useEffect(() => {
     if (isAuthenticated && user?.role === "restaurant_admin") {
