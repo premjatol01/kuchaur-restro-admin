@@ -3,7 +3,6 @@ import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useWebsiteStore } from "../../../store/websiteStore";
 import SubdomainSettings from "./SubdomainSettings";
-import WebsiteColorSettings from "./WebsiteColorSettings";
 import SectionCard from "./SectionCard";
 import HeroEditor from "./editors/HeroEditor";
 import AboutEditor from "./editors/AboutEditor";
@@ -83,7 +82,6 @@ export default function WebsiteBuilder() {
   return (
     <div className="space-y-6">
       <SubdomainSettings />
-      <WebsiteColorSettings />
 
       <div className="space-y-4">
         <div>

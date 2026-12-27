@@ -39,10 +39,10 @@ export const MAX_PURPOSE_OPTIONS = 10;
 /* ---------- Website colors ---------- */
 
 export const DEFAULT_WEBSITE_COLORS = {
-  primary: "#d9480f",
-  secondary: "#ffe8cc",
-  background: "#fffaf5",
-  text: "#2b2118"
+  primary: "#8b1d1d",
+  secondary: "#f3e2ce",
+  background: "#fdf5ea",
+  text: "#2b1b17"
 };
 
 export const WEBSITE_COLOR_FIELDS = [
@@ -63,11 +63,11 @@ export const COLOR_PRESETS = [
 /* ---------- Menu colors ---------- */
 
 export const DEFAULT_MENU_COLORS = {
-  sectionBackground: "#fffaf5",
+  sectionBackground: "#fdf5ea",
   cardBackground: "#ffffff",
-  headingText: "#2b2118",
-  priceText: "#d9480f",
-  accent: "#d9480f",
+  headingText: "#2b1b17",
+  priceText: "#8b1d1d",
+  accent: "#8b1d1d",
   accentText: "#ffffff"
 };
 
