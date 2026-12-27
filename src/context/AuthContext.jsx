@@ -1,5 +1,6 @@
-import { getRuntimeHostOrigin } from "../utils/network";
-import React, { createContext, useState, useEffect, useCallback } from "react";
+import { getRuntimeHostOrigin, getApiUrl } from "../utils/network";
+import React, { createContext, useState, useEffect, useCallback, useRef } from "react";
+import axios from "axios";
 import { apiClient, clear404Cache } from "../api/client";
 import { clearCachedSubscription } from "../hooks/useSubscriptionPlan";
 
@@ -110,17 +111,136 @@ export const AuthProvider = ({ children }) => {
   });
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const refreshingRef = useRef(false);
+
+  const forceExpireSession = useCallback((reason = "token_expired") => {
+    localStorage.removeItem("restaurant_admin_token");
+    localStorage.removeItem("restaurant_admin_refresh_token");
+    localStorage.removeItem("restaurant_admin_remember");
+    localStorage.removeItem("restaurant_token");
+    localStorage.removeItem("restaurant_refresh_token");
+    localStorage.removeItem("restaurant_user");
+    clear404Cache();
+    clearCachedSubscription();
+    setToken(null);
+    setUser(null);
+
+    const marketingWebUrl =
+      import.meta.env.VITE_MARKETING_WEBSITE_URL || getRuntimeHostOrigin(3000);
+    window.location.replace(`${marketingWebUrl}/login?error=${encodeURIComponent(reason)}`);
+  }, []);
+
+  const refreshSession = useCallback(async () => {
+    const refreshToken = localStorage.getItem("restaurant_admin_refresh_token");
+    const remember = localStorage.getItem("restaurant_admin_remember") === "true";
+    if (!remember || !refreshToken || refreshingRef.current) return;
+
+    refreshingRef.current = true;
+    try {
+      const res = await axios.post(
+        `${getApiUrl()}/auth/refresh-token`,
+        { refreshToken },
+        { withCredentials: true }
+      );
+      const newAccessToken = res.data?.data?.token;
+      const newRefreshToken = res.data?.data?.refreshToken;
+      const refreshedUser = res.data?.data?.user;
+
+      if (!newAccessToken) {
+        throw new Error("Missing refreshed access token");
+      }
+
+      localStorage.setItem("restaurant_admin_token", newAccessToken);
+      if (newRefreshToken) {
+        localStorage.setItem("restaurant_admin_refresh_token", newRefreshToken);
+      }
+      if (refreshedUser) {
+        const merged = buildUserFromDecoded(decodeToken(newAccessToken), refreshedUser);
+        localStorage.setItem("restaurant_user", JSON.stringify(merged));
+        setUser(merged);
+      }
+      apiClient.defaults.headers.common["Authorization"] = `Bearer ${newAccessToken}`;
+      setToken(newAccessToken);
+    } catch (err) {
+      const status = err?.response?.status;
+      if (status === 401 || status === 403) {
+        forceExpireSession(status === 403 ? "inactive" : "session_expired");
+      }
+    } finally {
+      refreshingRef.current = false;
+    }
+  }, [forceExpireSession]);
 
   useEffect(() => {
-    if (token) {
-      const decoded = decodeToken(token);
-      if (decoded) {
-        setUser((prev) => buildUserFromDecoded(decoded, prev));
-      }
-    } else {
+    if (!token) {
       setUser(null);
+      return;
     }
-  }, [token]);
+
+    const decoded = decodeToken(token);
+    if (decoded) {
+      setUser((prev) => buildUserFromDecoded(decoded, prev));
+    }
+
+    const remember = localStorage.getItem("restaurant_admin_remember") === "true";
+    const expMs = decoded?.exp ? decoded.exp * 1000 : null;
+    if (!expMs) return;
+
+    const msRemaining = expMs - Date.now();
+    let timerId = null;
+
+    if (!remember) {
+      // Unchecked Remember Me: strictly enforce 1-day session expiration
+      if (msRemaining <= 0) {
+        forceExpireSession("token_expired");
+        return;
+      }
+      timerId = setTimeout(() => {
+        forceExpireSession("token_expired");
+      }, msRemaining);
+
+      const handleCheckNonRemember = () => {
+        const currentExp = decodeToken(localStorage.getItem("restaurant_admin_token"))?.exp;
+        if (currentExp && currentExp * 1000 <= Date.now()) {
+          forceExpireSession("token_expired");
+        }
+      };
+      window.addEventListener("focus", handleCheckNonRemember);
+      document.addEventListener("visibilitychange", handleCheckNonRemember);
+      return () => {
+        if (timerId) clearTimeout(timerId);
+        window.removeEventListener("focus", handleCheckNonRemember);
+        document.removeEventListener("visibilitychange", handleCheckNonRemember);
+      };
+    }
+
+    // Remember Me checked: continuously refresh before access token expires
+    const REFRESH_BUFFER_MS = 5 * 60 * 1000;
+    if (msRemaining <= REFRESH_BUFFER_MS) {
+      refreshSession();
+    } else {
+      timerId = setTimeout(() => {
+        refreshSession();
+      }, msRemaining - REFRESH_BUFFER_MS);
+    }
+
+    const handleResumeCheck = () => {
+      if (document.visibilityState === "hidden") return;
+      const latestExp = decodeToken(localStorage.getItem("restaurant_admin_token"))?.exp;
+      if (latestExp && latestExp * 1000 - Date.now() <= REFRESH_BUFFER_MS) {
+        refreshSession();
+      }
+    };
+
+    window.addEventListener("focus", handleResumeCheck);
+    document.addEventListener("visibilitychange", handleResumeCheck);
+
+    return () => {
+      if (timerId) clearTimeout(timerId);
+      window.removeEventListener("focus", handleResumeCheck);
+      document.removeEventListener("visibilitychange", handleResumeCheck);
+    };
+  }, [token, forceExpireSession, refreshSession]);
 
   const login = useCallback((newToken, newUser, newRefreshToken = null, rememberMe = false) => {
     clear404Cache();
@@ -184,9 +304,10 @@ export const AuthProvider = ({ children }) => {
 
   const logout = useCallback(async () => {
     setIsLoggingOut(true);
+    const currentRefreshToken = localStorage.getItem("restaurant_admin_refresh_token");
     try {
       await Promise.race([
-        apiClient.post("/auth/logout"),
+        apiClient.post("/auth/logout", currentRefreshToken ? { refreshToken: currentRefreshToken } : {}),
         new Promise((resolve) => setTimeout(resolve, 800)),
       ]);
     } catch (e) {
@@ -203,7 +324,7 @@ export const AuthProvider = ({ children }) => {
     clearCachedSubscription();
 
     const marketingWebUrl = import.meta.env.VITE_MARKETING_WEBSITE_URL || getRuntimeHostOrigin(3000);
-    window.location.replace(`${marketingWebUrl}/login`);
+    window.location.replace(`${marketingWebUrl}/login?loggedOut=1`);
   }, []);
 
   const hasPermission = useCallback((permId) => {

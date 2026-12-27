@@ -201,7 +201,7 @@ apiClient.interceptors.response.use(
       const refreshToken = localStorage.getItem("restaurant_admin_refresh_token");
 
       // Case A: User did NOT check "Remember Me", or has no refresh token.
-      // 12-hour session has expired -> prompt login immediately.
+      // 1-day session has expired -> prompt login immediately.
       if (!remember || !refreshToken) {
         clearAuthAndRedirect("token_expired");
         return Promise.reject(error);
@@ -236,12 +236,16 @@ apiClient.interceptors.response.use(
         );
 
         const newAccessToken = refreshRes.data?.data?.token;
+        const newRefreshToken = refreshRes.data?.data?.refreshToken;
         if (!newAccessToken) {
           throw new Error("No token returned from refresh endpoint");
         }
 
-        // Store new access token
+        // Store new access token (and rotated refresh token if issued)
         localStorage.setItem("restaurant_admin_token", newAccessToken);
+        if (newRefreshToken) {
+          localStorage.setItem("restaurant_admin_refresh_token", newRefreshToken);
+        }
         apiClient.defaults.headers.common["Authorization"] = `Bearer ${newAccessToken}`;
         originalRequest.headers["Authorization"] = `Bearer ${newAccessToken}`;
 
