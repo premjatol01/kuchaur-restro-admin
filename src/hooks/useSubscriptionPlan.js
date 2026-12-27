@@ -200,7 +200,7 @@ export function useSubscriptionPlan() {
     }
 
     if (isPro) {
-      // Pro Growth has all Starter features + Games, Offers, Social, WiFi, Reviews, Biz Growth, Designer QR
+      // Pro Growth includes all Starter features + Designer QR, Games, Offers, Social, WiFi, and Google Reviews
       return ![
         "multi_staff",
         "gst_reports",

@@ -30,14 +30,15 @@ const FEATURE_NAMES = {
   trial_full_access: "Full Platform Access for 30 Days",
 };
 
-export default function AvailablePlansSection({ packages = [], currentSubscription, onSelectPackage }) {
-  const [selectedDuration, setSelectedDuration] = useState("1_month");
+const DEFAULT_DURATIONS = [
+  { key: "3_months", label: "3 Months (90 Days)", durationDays: 90 },
+  { key: "6_months", label: "6 Months (180 Days)", durationDays: 180 },
+  { key: "12_months", label: "12 Months (1 Year)", durationDays: 365, badge: "Best Value" },
+];
 
-  const durationOptions = [
-    { key: "1_month", label: "1 Month (30 Days)", days: 30 },
-    { key: "6_months", label: "6 Months (180 Days)", days: 180 },
-    { key: "12_months", label: "1 Year (365 Days)", days: 365, badge: "Best Value" },
-  ];
+export default function AvailablePlansSection({ packages = [], durations = [], currentSubscription, onSelectPackage }) {
+  const durationOptions = Array.isArray(durations) && durations.length > 0 ? durations : DEFAULT_DURATIONS;
+  const [selectedDuration, setSelectedDuration] = useState(durationOptions[0]?.key || "3_months");
 
   const currentPlanName = (currentSubscription?.packageName || currentSubscription?.planName || "").toLowerCase();
 
@@ -97,12 +98,15 @@ export default function AvailablePlansSection({ packages = [], currentSubscripti
               price: 0,
             };
           } else {
+            const activeOpt = durationOptions.find((d) => d.key === selectedDuration) || durationOptions[0];
             pricingTier =
-              pkg.pricing?.find((p) => p.duration === selectedDuration) ||
+              pkg.pricing?.find(
+                (p) => p.duration === selectedDuration || Number(p.durationDays) === Number(activeOpt?.durationDays)
+              ) ||
               pkg.pricing?.[0] || {
                 duration: selectedDuration,
-                durationDays: selectedDuration === "12_months" ? 365 : selectedDuration === "6_months" ? 180 : 30,
-                durationDisplay: selectedDuration === "12_months" ? "12 Months / 1 Year" : selectedDuration === "6_months" ? "6 Months (180 Days)" : "1 Month (30 Days)",
+                durationDays: activeOpt?.durationDays || 90,
+                durationDisplay: activeOpt?.label || "3 Months (90 Days)",
                 price: pkg.price || 0,
               };
           }

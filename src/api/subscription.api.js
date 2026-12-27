@@ -6,6 +6,11 @@ export const subscriptionApi = {
     return res.data;
   },
 
+  getPackageCatalog: async () => {
+    const res = await apiClient.get("/packages/catalog", { params: { status: "active" } });
+    return res.data;
+  },
+
   submitPayment: async (formData) => {
     const res = await apiClient.post("/restaurant/subscription/payment", formData, {
       headers: { "Content-Type": "multipart/form-data" },

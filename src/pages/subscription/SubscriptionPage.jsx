@@ -16,6 +16,7 @@ export default function SubscriptionPage() {
   const {
     subscription,
     packages,
+    durations,
     hasPendingPayment,
     pendingPayment,
     history,
@@ -53,13 +54,14 @@ export default function SubscriptionPage() {
       (p) => p.name.toLowerCase() === (subscription?.packageName || subscription?.planName || "").toLowerCase()
     ) || packages[0];
 
+    const defaultTier = currentPkg?.pricing?.[0];
     setSelectedPackageData({
       pkg: currentPkg,
-      pricingTier: {
-        duration: subscription?.duration || "1_month",
-        durationDays: subscription?.duration ? Number(subscription.duration) : 30,
-        durationDisplay: subscription?.durationDisplay || "1 Month (30 Days)",
-        price: subscription?.price || subscription?.amount || currentPkg?.price || 999,
+      pricingTier: defaultTier || {
+        duration: subscription?.duration || "3_months",
+        durationDays: subscription?.duration ? Number(subscription.duration) : 90,
+        durationDisplay: subscription?.durationDisplay || "3 Months (90 Days)",
+        price: subscription?.price || subscription?.amount || currentPkg?.price || 1497,
       },
       requestType: "renew",
     });
@@ -163,6 +165,7 @@ export default function SubscriptionPage() {
           {/* Section 2: Available Packages (Buy according to new package details) */}
           <AvailablePlansSection
             packages={packages}
+            durations={durations}
             currentSubscription={subscription}
             onSelectPackage={handleSelectPackage}
           />
