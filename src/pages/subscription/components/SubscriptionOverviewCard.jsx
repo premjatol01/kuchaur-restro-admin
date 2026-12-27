@@ -1,4 +1,4 @@
-import { Crown, CheckCircle, AlertTriangle, XCircle, RefreshCw, Clock, ArrowRightLeft, MessageSquare, Layers } from "lucide-react";
+import { Crown, RefreshCw, Clock, ArrowRightLeft, MessageSquare, Layers } from "lucide-react";
 import Button from "../../../components/ui/Button";
 
 function formatDate(dateStr) {

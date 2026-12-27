@@ -1,11 +1,8 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { 
-  BellRing, 
-  CheckCircle2, 
   LayoutList, 
   History, 
-  Coins,
-  Sparkles
+  Coins
 } from "lucide-react";
 import { toast } from "sonner";
 import { useOrdersStore } from "../../store/ordersStore";
