@@ -29,8 +29,10 @@ export default function SubscriptionOverviewCard({
   const durationDisplay = subscription.durationDisplay || (subscription.duration ? `${subscription.duration} Days` : "30 Days");
   const maxTables = subscription.maxTables || (planName.toLowerCase().includes("standard") ? 50 : 15);
   const daysRemaining = subscription.daysRemaining ?? 0;
-  const isExpired = subscription.status === "expired" || subscription.isExpired;
-  const isExpiring = subscription.status === "expiring" || subscription.isExpiring;
+  const isInGraceWindow = Boolean(subscription.isInGraceWindow || subscription.status === "grace");
+  const graceHoursRemaining = subscription.graceHoursRemaining || 0;
+  const isExpired = !isInGraceWindow && (subscription.status === "expired" || subscription.isExpired);
+  const isExpiring = !isInGraceWindow && !isExpired && (subscription.status === "expiring" || subscription.isExpiring);
 
   // Progress percentage calculation
   let progressPercent = 0;
@@ -58,7 +60,12 @@ export default function SubscriptionOverviewCard({
             <div className="flex items-center gap-2.5 flex-wrap mt-0.5">
               <h2 className="text-xl font-semibold tracking-tight text-theme truncate">{planName} Plan</h2>
               {/* Status Badge */}
-              {hasPendingPayment ? (
+              {isInGraceWindow ? (
+                <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-0.5 rounded-md font-medium bg-amber-500/15 text-[#c27803]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#c27803]" />
+                  Grace active ({graceHoursRemaining}h left)
+                </span>
+              ) : hasPendingPayment ? (
                 <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-0.5 rounded-md font-medium bg-amber-500/10 text-[#c27803]">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#c27803]" />
                   Verification pending

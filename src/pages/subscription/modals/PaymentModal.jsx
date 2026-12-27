@@ -290,6 +290,11 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
 
                 {fileError && <p className="text-xs text-red-500 mt-1.5 flex items-center gap-1"><AlertCircle size={12} /> {fileError}</p>}
               </div>
+
+              <div className="rounded-lg bg-amber-500/10 border border-amber-500/25 px-3 py-2.5 text-xs text-secondary">
+                Uploading your payment screenshot immediately keeps your outlet active under a{" "}
+                <strong className="text-theme font-medium">72-hour verification grace window</strong> while Super Admin verifies your transaction.
+              </div>
             </div>
           </>
         )}

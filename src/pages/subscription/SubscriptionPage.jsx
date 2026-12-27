@@ -19,6 +19,7 @@ export default function SubscriptionPage() {
     durations,
     hasPendingPayment,
     pendingPayment,
+    latestRejectedRequest,
     history,
     tickets,
     status,
@@ -113,7 +114,39 @@ export default function SubscriptionPage() {
       {status === "ready" && (
         <>
           {/* Top Alerts */}
-          {hasPendingPayment && pendingPayment && (
+          {subscription?.isInGraceWindow && (
+            <div className="flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-amber-800 dark:text-amber-300">
+              <Clock size={18} strokeWidth={1.5} className="shrink-0 mt-0.5 text-amber-600" />
+              <div className="flex-1 min-w-0">
+                <h4 className="text-sm font-medium text-theme">
+                  Grace period active ({subscription.graceHoursRemaining} hours remaining)
+                </h4>
+                <p className="text-xs text-secondary mt-0.5">
+                  Your subscription expired, but all restaurant operations stay active until{" "}
+                  <strong className="font-medium text-theme">
+                    {subscription.graceUntil
+                      ? new Date(subscription.graceUntil).toLocaleString("en-IN", {
+                          day: "2-digit",
+                          month: "short",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                      : "verification completes"}
+                  </strong>{" "}
+                  while Super Admin verifies your submitted payment screenshot.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTicketModalOpen(true)}
+                className="text-xs font-medium px-3 py-1.5 rounded-lg bg-surface border border-theme hover:bg-surface-raised text-theme shrink-0 transition-colors cursor-pointer"
+              >
+                Send note
+              </button>
+            </div>
+          )}
+
+          {hasPendingPayment && pendingPayment && !subscription?.isInGraceWindow && (
             <div className="flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-[#c27803]">
               <Clock size={18} strokeWidth={1.5} className="shrink-0 mt-0.5" />
               <div className="flex-1 min-w-0">
@@ -133,13 +166,33 @@ export default function SubscriptionPage() {
             </div>
           )}
 
-          {!hasPendingPayment && subscription?.isExpired && (
+          {!hasPendingPayment && latestRejectedRequest && (
+            <div className="flex items-start gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-[#dc2626]">
+              <XCircle size={18} strokeWidth={1.5} className="shrink-0 mt-0.5" />
+              <div className="flex-1 min-w-0">
+                <h4 className="text-sm font-medium text-theme">Payment screenshot rejected</h4>
+                <p className="text-xs text-secondary mt-0.5">
+                  Your recent payment proof for <strong className="text-theme">{latestRejectedRequest.planName}</strong> was not approved
+                  {latestRejectedRequest.reviewNote ? `: "${latestRejectedRequest.reviewNote}".` : "."} Please upload a valid payment screenshot.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleRenewCurrent}
+                className="text-xs font-medium px-3 py-1.5 rounded-lg bg-[#dc2626] hover:bg-[#b91c1c] text-white shrink-0 transition-colors cursor-pointer"
+              >
+                Upload again
+              </button>
+            </div>
+          )}
+
+          {!hasPendingPayment && !subscription?.isInGraceWindow && subscription?.isExpired && (
             <div className="flex items-start gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-[#dc2626]">
               <XCircle size={18} strokeWidth={1.5} className="shrink-0 mt-0.5" />
               <div className="flex-1 min-w-0">
                 <h4 className="text-sm font-medium text-theme">Subscription plan expired</h4>
                 <p className="text-xs text-secondary mt-0.5">
-                  Your subscription period ended. Please renew your plan or select an upgraded package below to maintain full table management and online ordering services.
+                  Your subscription period ended. Renew your plan and upload your payment screenshot to immediately start a 72-hour verification grace window.
                 </p>
               </div>
               <button

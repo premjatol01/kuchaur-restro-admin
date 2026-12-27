@@ -128,6 +128,7 @@ export const FEATURE_INFO = {
 
 export function useSubscriptionPlan() {
   const subscription = useSubscriptionStore((s) => s.subscription);
+  const hasPendingPayment = useSubscriptionStore((s) => s.hasPendingPayment);
   const profile = useProfileStore((s) => s.profile);
   const profileLoading = useProfileStore((s) => s.loading);
 
@@ -170,7 +171,23 @@ export function useSubscriptionPlan() {
     sub.maxTables ||
     (isStarter ? 10 : isTrial ? 15 : isPro ? 35 : isEnterprise ? 100 : 15);
 
-  const isExpired = sub.status === "expired" || sub.isExpired;
+  const isExpired = Boolean(
+    sub.status === "expired" ||
+    sub.isExpired ||
+    sub.status === "grace" ||
+    sub.isInGraceWindow
+  );
+  const graceUntil = sub.graceUntil || null;
+  const isInGraceWindow = Boolean(
+    sub.isInGraceWindow && graceUntil && new Date(graceUntil).getTime() > Date.now()
+  );
+  const graceHoursRemaining = isInGraceWindow
+    ? sub.graceHoursRemaining ||
+      Math.max(1, Math.ceil((new Date(graceUntil).getTime() - Date.now()) / (1000 * 60 * 60)))
+    : 0;
+  const isLocked = Boolean(
+    sub.isLocked !== undefined ? sub.isLocked : isExpired && !isInGraceWindow
+  );
   const daysRemaining = sub.daysRemaining ?? 30;
 
   const hasFeature = (featureKey) => {
@@ -178,6 +195,9 @@ export function useSubscriptionPlan() {
 
     // While loading without any cache, don't lock features prematurely
     if (isInitialLoading) return true;
+
+    // Hard-lock paid features if plan is expired and no active 72h verification grace window
+    if (isLocked) return false;
 
     // 1 Month Free Trial and Enterprise Plan get full access to all features
     if (isTrial || isEnterprise) return true;
@@ -223,6 +243,11 @@ export function useSubscriptionPlan() {
     isPro,
     isEnterprise,
     isExpired,
+    isInGraceWindow,
+    graceUntil,
+    graceHoursRemaining,
+    isLocked,
+    hasPendingPayment,
     daysRemaining,
     features: rawFeatures,
     hasFeature,

@@ -1,11 +1,12 @@
 import { getRuntimeHostOrigin } from "../utils/network";
 import { useState, useEffect } from "react";
-import { Outlet } from "react-router-dom";
-import { Lock, ArrowRight, AlertTriangle } from "lucide-react";
+import { Outlet, Link, useLocation } from "react-router-dom";
+import { Lock, ArrowRight, AlertTriangle, Clock } from "lucide-react";
 import Sidebar from "../components/Sidebar";
 import Header from "../components/Header";
 import WebNotificationManager from "../components/WebNotificationManager";
 import RoleAccessDenied from "../components/RoleAccessDenied";
+import FeatureLockedScreen from "../components/FeatureLockedScreen";
 import ErrorBoundary from "../components/ErrorBoundary";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../api/client";
@@ -14,12 +15,24 @@ import { useProfileStore } from "../store/profileStore";
 import { useSubscriptionStore } from "../store/subscriptionStore";
 import { useSubscriptionPlan } from "../hooks/useSubscriptionPlan";
 
+const ALWAYS_ALLOWED_PATHS = ["/", "/subscription", "/account", "/profile", "/settings"];
+
 export default function AdminLayout() {
   const { isAuthenticated, isLoggingOut, user } = useAuth();
-  const { isInitialLoading } = useSubscriptionPlan();
+  const location = useLocation();
+  const {
+    isInitialLoading,
+    isInGraceWindow,
+    graceHoursRemaining,
+    isLocked,
+    planName,
+  } = useSubscriptionPlan();
   const [maintenanceInfo, setMaintenanceInfo] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const marketingWebUrl = import.meta.env.VITE_MARKETING_WEBSITE_URL || getRuntimeHostOrigin(3000);
+  const isRouteAllowedWhenLocked = ALWAYS_ALLOWED_PATHS.some((p) =>
+    p === "/" ? location.pathname === "/" : location.pathname.startsWith(p)
+  );
 
   useEffect(() => {
     if (isAuthenticated && user?.role === "restaurant_admin") {
@@ -103,12 +116,54 @@ export default function AdminLayout() {
             </div>
           </div>
         )}
+        {isInGraceWindow && (
+          <div className="bg-amber-500/10 border-b border-amber-500/25 px-4 sm:px-6 py-2.5 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3 shrink-0">
+            <div className="flex items-center gap-2">
+              <Clock size={15} strokeWidth={1.5} className="text-amber-600 dark:text-amber-400 shrink-0" />
+              <span>
+                <strong className="font-medium">Verification grace window active ({graceHoursRemaining}h left):</strong>{" "}
+                Your subscription expired, and your restaurant services remain uninterrupted while Super Admin verifies your payment screenshot.
+              </span>
+            </div>
+            <Link
+              to="/subscription"
+              className="text-xs font-medium text-primary hover:underline shrink-0"
+            >
+              View status →
+            </Link>
+          </div>
+        )}
+        {isLocked && (
+          <div className="bg-red-500/10 border-b border-red-500/25 px-4 sm:px-6 py-2.5 text-xs text-red-800 dark:text-red-300 flex items-center justify-between gap-3 shrink-0">
+            <div className="flex items-center gap-2">
+              <AlertTriangle size={15} strokeWidth={1.5} className="text-red-600 shrink-0" />
+              <span>
+                <strong className="font-medium">Subscription expired:</strong>{" "}
+                Renew your plan and upload your payment screenshot to immediately unlock a 72-hour verification grace window.
+              </span>
+            </div>
+            <Link
+              to="/subscription"
+              className="px-3 py-1 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-medium shrink-0 transition-colors"
+            >
+              Renew now
+            </Link>
+          </div>
+        )}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           {isInitialLoading ? (
             <div className="flex-1 flex flex-col items-center justify-center min-h-[50vh] p-8 text-center">
               <div className="w-7 h-7 rounded-full border-2 border-primary border-t-transparent animate-spin mb-3" />
               <p className="text-sm font-medium text-theme">Loading restaurant workspace</p>
               <p className="text-xs text-muted mt-1">Confirming accessible modules and plan status</p>
+            </div>
+          ) : isLocked && !isRouteAllowedWhenLocked ? (
+            <div className="max-w-[1480px] mx-auto w-full">
+              <FeatureLockedScreen
+                title="Subscription Expired"
+                description="Your current subscription plan has ended and the verification grace window is not active. Upload your renewal payment screenshot on the Subscription page to resume service immediately under our 72-hour grace window."
+                requiredTier={`${planName || "Active"} Renewal`}
+              />
             </div>
           ) : (
             <div className="max-w-[1480px] mx-auto w-full">
