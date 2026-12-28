@@ -1,11 +1,18 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import Input from "../../../../components/ui/Input";
 import Textarea from "../../../../components/ui/Textarea";
 import EditorShell from "../shared/EditorShell";
 import FormBlock from "../shared/FormBlock";
 import ImageUpload from "../shared/ImageUpload";
-import FieldError from "../shared/FieldError";
 import { checkboxClass } from "../shared/fieldStyles";
+
+const LIMITS = {
+  title: 80,
+  description: 1000,
+  buttonText: 40,
+  buttonUrl: 300,
+};
 
 const isValidButtonUrl = (val) => {
   if (!val || typeof val !== "string") return false;
@@ -23,31 +30,56 @@ const isValidButtonUrl = (val) => {
 export default function AboutEditor({ section, onSave, onCancel }) {
   const [content, setContent] = useState({
     ...section.content,
+    title: section.content?.title || "",
+    description: section.content?.description || "",
     showButton: Boolean(section.content?.showButton),
     buttonText: section.content?.buttonText || "Explore Our Menu",
     buttonUrl: section.content?.buttonUrl || "",
   });
-  const [error, setError] = useState("");
-  const [buttonError, setButtonError] = useState("");
+  const [touched, setTouched] = useState({
+    title: false,
+    description: false,
+    buttonText: false,
+    buttonUrl: false,
+  });
 
-  const handleSave = () => {
-    setError("");
-    setButtonError("");
-
-    if (!content.title?.trim()) {
-      setError("Enter a section title");
-      return;
+  const validateFields = (data = content) => {
+    const errs = {};
+    const trimmedTitle = (data.title || "").trim();
+    if (!trimmedTitle) {
+      errs.title = data.title?.length > 0 ? "Title cannot contain only spaces." : "Enter a section title.";
+    } else if (trimmedTitle.length < 2) {
+      errs.title = "Title must be at least 2 characters.";
     }
 
-    if (content.showButton) {
-      if (!content.buttonText?.trim()) {
-        setButtonError("Enter button text when the button is active");
-        return;
+    if (data.description?.length > 0 && data.description.trim().length === 0) {
+      errs.description = "Description cannot contain only spaces.";
+    }
+
+    if (data.showButton) {
+      if (!(data.buttonText || "").trim()) {
+        errs.buttonText = "Enter button text when the button is active.";
       }
-      if (!isValidButtonUrl(content.buttonUrl)) {
-        setButtonError("Enter a valid URL (https://..., /path, or #section)");
-        return;
+      if (!isValidButtonUrl(data.buttonUrl)) {
+        errs.buttonUrl = "Enter a valid URL (https://..., /path, or #section).";
       }
+    }
+    return errs;
+  };
+
+  const liveErrors = validateFields();
+  const titleError = touched.title || content.title.length > 0 ? liveErrors.title : "";
+  const descriptionError = touched.description ? liveErrors.description : "";
+  const buttonTextError = touched.buttonText ? liveErrors.buttonText : "";
+  const buttonUrlError = touched.buttonUrl || (content.showButton && content.buttonUrl.length > 0) ? liveErrors.buttonUrl : "";
+
+  const handleSave = () => {
+    setTouched({ title: true, description: true, buttonText: true, buttonUrl: true });
+    const errs = validateFields();
+    const firstErr = errs.title || errs.description || errs.buttonText || errs.buttonUrl;
+    if (firstErr) {
+      toast.error(firstErr);
+      return;
     }
 
     onSave({
@@ -67,20 +99,31 @@ export default function AboutEditor({ section, onSave, onCancel }) {
       onBack={onCancel}
       onSave={handleSave}
     >
-      <div>
-        <Input
-          label="Title"
-          value={content.title || ""}
-          onChange={(e) => setContent((c) => ({ ...c, title: e.target.value }))}
-          placeholder="About Our Kitchen"
-        />
-        <FieldError message={error} />
-      </div>
+      <Input
+        label="Title"
+        required
+        maxLength={LIMITS.title}
+        showCount
+        value={content.title}
+        onChange={(e) => {
+          setTouched((prev) => ({ ...prev, title: true }));
+          setContent((c) => ({ ...c, title: e.target.value.slice(0, LIMITS.title) }));
+        }}
+        onBlur={() => setTouched((prev) => ({ ...prev, title: true }))}
+        error={titleError}
+        placeholder="About Our Kitchen"
+      />
 
       <Textarea
         label="Description"
-        value={content.description || ""}
-        onChange={(e) => setContent((c) => ({ ...c, description: e.target.value }))}
+        maxLength={LIMITS.description}
+        value={content.description}
+        onChange={(e) => {
+          setTouched((prev) => ({ ...prev, description: true }));
+          setContent((c) => ({ ...c, description: e.target.value.slice(0, LIMITS.description) }));
+        }}
+        onBlur={() => setTouched((prev) => ({ ...prev, description: true }))}
+        error={descriptionError}
         placeholder="Restaurant description..."
         rows={4}
       />
@@ -104,7 +147,6 @@ export default function AboutEditor({ section, onSave, onCancel }) {
               checked={Boolean(content.showButton)}
               onChange={(e) => {
                 setContent((c) => ({ ...c, showButton: e.target.checked }));
-                if (buttonError) setButtonError("");
               }}
               className={checkboxClass}
             />
@@ -117,28 +159,34 @@ export default function AboutEditor({ section, onSave, onCancel }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
               <Input
                 label="Button Text"
+                maxLength={LIMITS.buttonText}
+                showCount
                 value={content.buttonText || ""}
                 onChange={(e) => {
-                  setContent((c) => ({ ...c, buttonText: e.target.value }));
-                  if (buttonError) setButtonError("");
+                  setTouched((prev) => ({ ...prev, buttonText: true }));
+                  setContent((c) => ({ ...c, buttonText: e.target.value.slice(0, LIMITS.buttonText) }));
                 }}
+                onBlur={() => setTouched((prev) => ({ ...prev, buttonText: true }))}
+                error={buttonTextError}
                 placeholder="e.g. Explore Our Menu"
                 required
               />
               <Input
                 label="Button Link URL"
+                maxLength={LIMITS.buttonUrl}
+                showCount
                 value={content.buttonUrl || ""}
                 onChange={(e) => {
-                  setContent((c) => ({ ...c, buttonUrl: e.target.value }));
-                  if (buttonError) setButtonError("");
+                  setTouched((prev) => ({ ...prev, buttonUrl: true }));
+                  setContent((c) => ({ ...c, buttonUrl: e.target.value.slice(0, LIMITS.buttonUrl) }));
                 }}
+                onBlur={() => setTouched((prev) => ({ ...prev, buttonUrl: true }))}
+                error={buttonUrlError}
                 placeholder="https://... or #menu"
                 required
               />
             </div>
           )}
-
-          <FieldError message={buttonError} />
         </div>
       </FormBlock>
     </EditorShell>

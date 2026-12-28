@@ -239,12 +239,14 @@ export default function StaffPage() {
       {activeTab === "members" && (
         <div className="space-y-4">
           {/* Search & Filters Bar */}
-          <div className="bg-surface rounded-2xl border border-theme p-3.5 flex flex-col sm:flex-row gap-3">
-            <div className="flex-1">
+          <div className="bg-surface rounded-2xl border border-theme p-3.5 flex flex-col sm:flex-row items-start gap-3">
+            <div className="flex-1 w-full">
               <SearchInput
                 value={searchQuery}
                 onChange={setSearchQuery}
                 placeholder="Search staff by name, email, phone, or role..."
+                maxLength={60}
+                showCount
               />
             </div>
             <div className="flex items-center gap-2.5 flex-wrap">

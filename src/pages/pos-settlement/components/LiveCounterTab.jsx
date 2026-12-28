@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from "react";
 import { 
-  Search, 
   Receipt, 
   BellRing, 
   Users, 
@@ -14,6 +13,8 @@ import {
   Ban,
   Sparkles
 } from "lucide-react";
+import SearchInput from "../../../components/ui/SearchInput";
+import { ORDER_FIELD_LIMITS } from "../../orders/utils/orderValidation";
 import { formatCurrency, formatTime, getSessionOrders, getActiveQty } from "../../orders/utils/orderUtils";
 
 export default function LiveCounterTab({
@@ -76,16 +77,16 @@ export default function LiveCounterTab({
   return (
     <div className="space-y-4">
       {/* Search and Filters Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-surface p-3.5 rounded-2xl border border-theme">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-start justify-between gap-3 bg-surface p-3.5 rounded-2xl border border-theme">
         {/* Search */}
-        <div className="relative flex-1 max-w-md">
-          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-secondary" />
-          <input
-            type="text"
-            placeholder="Search by table, session #, or customer phone..."
+        <div className="flex-1 max-w-md">
+          <SearchInput
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-xs rounded-xl bg-theme border border-theme text-theme placeholder:text-secondary/60 focus:outline-none focus:ring-1 focus:ring-primary"
+            onChange={setSearch}
+            delay={150}
+            placeholder="Search by table, session #, or customer phone..."
+            maxLength={ORDER_FIELD_LIMITS.SEARCH_QUERY}
+            showCount
           />
         </div>
 

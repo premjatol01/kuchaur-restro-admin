@@ -3,6 +3,8 @@ import { Bell, Plus, Trash2, Clock, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
 import { usePortalHandlerStore } from "../../../store/portalHandlerStore";
 import Button from "../../../components/ui/Button";
+import FieldCounterLabel from "../../orders/components/FieldCounterLabel";
+import { PORTAL_LIMITS, validatePortalText } from "../utils/portalValidation";
 
 export default function RequestWaiterTab() {
   const {
@@ -16,15 +18,43 @@ export default function RequestWaiterTab() {
 
   const { waiterRequest } = portalData;
   const [newOptionLabel, setNewOptionLabel] = useState("");
+  const [optionTouched, setOptionTouched] = useState(false);
+
+  const getOptionError = () => {
+    const trimmed = newOptionLabel.trim();
+    const baseErr = validatePortalText(newOptionLabel, {
+      label: "Option name",
+      required: true,
+      min: 2,
+      max: PORTAL_LIMITS.WAITER_OPTION,
+    });
+    if (baseErr) return baseErr;
+    const isDuplicate = (waiterRequest.options || []).some(
+      (opt) => opt.label?.trim().toLowerCase() === trimmed.toLowerCase()
+    );
+    if (isDuplicate) return "This option already exists.";
+    return "";
+  };
+
+  const optionError = optionTouched || newOptionLabel.length > 0 ? getOptionError() : "";
+  const instructionsText = waiterRequest.instructionsText || "";
+  const instructionsError = validatePortalText(instructionsText, {
+    label: "Instruction text",
+    min: 3,
+    max: PORTAL_LIMITS.WAITER_INSTRUCTIONS,
+  });
 
   const handleAddOption = (e) => {
     e.preventDefault();
-    if (!newOptionLabel.trim()) {
-      toast.error("Please enter an option name");
+    setOptionTouched(true);
+    const err = getOptionError();
+    if (err) {
+      toast.error(err);
       return;
     }
     addWaiterOption(newOptionLabel.trim());
     setNewOptionLabel("");
+    setOptionTouched(false);
   };
 
   return (
@@ -65,17 +95,37 @@ export default function RequestWaiterTab() {
         </h4>
 
         {/* Add Option Input */}
-        <form onSubmit={handleAddOption} className="flex gap-2 max-w-lg">
-          <input
-            type="text"
-            value={newOptionLabel}
-            onChange={(e) => setNewOptionLabel(e.target.value)}
-            placeholder="Type option name (e.g. Water Refill, Extra Cutlery)..."
-            className="flex-1 px-3 py-2 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
+        <form onSubmit={handleAddOption} className="max-w-lg space-y-1">
+          <FieldCounterLabel
+            htmlFor="new-waiter-option"
+            label="New Option"
+            count={newOptionLabel.length}
+            max={PORTAL_LIMITS.WAITER_OPTION}
+            hasError={Boolean(optionError)}
           />
-          <Button variant="primary" size="sm" icon={Plus} type="submit">
-            Add Option
-          </Button>
+          <div className="flex gap-2">
+            <input
+              id="new-waiter-option"
+              type="text"
+              maxLength={PORTAL_LIMITS.WAITER_OPTION}
+              value={newOptionLabel}
+              onChange={(e) => {
+                setOptionTouched(true);
+                setNewOptionLabel(e.target.value.slice(0, PORTAL_LIMITS.WAITER_OPTION));
+              }}
+              onBlur={() => setOptionTouched(true)}
+              placeholder="Type option name (e.g. Water Refill, Extra Cutlery)..."
+              className={`flex-1 px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none ${
+                optionError
+                  ? "border-red-400 focus:border-red-500"
+                  : "border-theme focus:border-primary"
+              }`}
+            />
+            <Button variant="primary" size="sm" icon={Plus} type="submit">
+              Add Option
+            </Button>
+          </div>
+          {optionError && <p className="text-[11px] text-red-500">{optionError}</p>}
         </form>
 
         {/* Options List */}
@@ -105,20 +155,43 @@ export default function RequestWaiterTab() {
       <div className="pt-4 border-t border-theme grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Customer Text */}
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-theme flex items-center gap-1.5">
-            <MessageSquare size={14} className="text-primary" />
-            <span>Customer Instruction / Reassurance Text</span>
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="waiter-instructions-text" className="text-xs font-semibold text-theme flex items-center gap-1.5">
+              <MessageSquare size={14} className="text-primary" />
+              <span>Customer Instruction / Reassurance Text</span>
+            </label>
+            <span
+              className={`text-[11px] font-mono-tabular ${
+                instructionsError || instructionsText.length >= PORTAL_LIMITS.WAITER_INSTRUCTIONS
+                  ? "text-red-500 font-medium"
+                  : instructionsText.length >= Math.floor(PORTAL_LIMITS.WAITER_INSTRUCTIONS * 0.85)
+                  ? "text-amber-600 font-medium"
+                  : "text-muted"
+              }`}
+            >
+              {instructionsText.length}/{PORTAL_LIMITS.WAITER_INSTRUCTIONS}
+            </span>
+          </div>
           <input
+            id="waiter-instructions-text"
             type="text"
-            value={waiterRequest.instructionsText || ""}
-            onChange={(e) => updateWaiterText(e.target.value)}
+            maxLength={PORTAL_LIMITS.WAITER_INSTRUCTIONS}
+            value={instructionsText}
+            onChange={(e) => updateWaiterText(e.target.value.slice(0, PORTAL_LIMITS.WAITER_INSTRUCTIONS))}
             placeholder="e.g. A service captain has been notified and is heading to your table."
-            className="w-full px-3 py-2 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
+            className={`w-full px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none ${
+              instructionsError
+                ? "border-red-400 focus:border-red-500"
+                : "border-theme focus:border-primary"
+            }`}
           />
-          <p className="text-[11px] text-secondary">
-            Message displayed to customer after they request assistance.
-          </p>
+          {instructionsError ? (
+            <p className="text-[11px] text-red-500">{instructionsError}</p>
+          ) : (
+            <p className="text-[11px] text-secondary">
+              Message displayed to customer after they request assistance.
+            </p>
+          )}
         </div>
 
         {/* Cooldown Time */}

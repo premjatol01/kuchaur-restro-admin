@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useOrdersStore } from "../../../store/ordersStore";
 import Select from "../../../components/ui/Select";
 import ModalShell from "./ModalShell";
-import { CANCEL_REASONS, FIELD, TINT, TINT_SOFT, btn } from "../constants";
+import { CANCEL_REASONS, TINT, TINT_SOFT, btn } from "../constants";
 import {
   canCancelOrder,
   formatCurrency,
@@ -12,6 +12,12 @@ import {
   isItemCancellable,
   isItemCancelled,
 } from "../utils/orderUtils";
+import FieldCounterLabel from "../components/FieldCounterLabel";
+import {
+  ORDER_FIELD_LIMITS,
+  validateCancelComment,
+  validateCancelReason,
+} from "../utils/orderValidation";
 
 // Cancel a whole order, or only some items / quantities, with a reason.
 // Served items can't be cancelled, so a full cancellation is only offered
@@ -37,6 +43,13 @@ function CancelForm({ order, onClose }) {
   const [quantities, setQuantities] = useState({});
   const [reason, setReason] = useState("");
   const [comment, setComment] = useState("");
+  const [commentLimitMsg, setCommentLimitMsg] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [touched, setTouched] = useState({
+    selections: false,
+    reason: false,
+    comment: false,
+  });
 
   const selections =
     mode === "full"
@@ -47,30 +60,78 @@ function CancelForm({ order, onClose }) {
 
   const cancelAmount = selections.reduce((sum, s) => {
     const item = order.items.find((i) => i.id === s.itemId);
-    return sum + item.price * s.quantity;
+    return sum + (item ? item.price * s.quantity : 0);
   }, 0);
   const remainingTotal = Math.max(0, order.total - cancelAmount);
 
   const needsComment = reason === "other";
-  const isValid =
-    selections.length > 0 && reason !== "" && (!needsComment || comment.trim().length > 0);
+
+  // Live validation errors
+  const selectionsError =
+    touched.selections && selections.length === 0
+      ? "Please select at least 1 item quantity to cancel."
+      : "";
+  const reasonError = touched.reason ? validateCancelReason(reason) : "";
+  const commentError =
+    (touched.comment || needsComment || comment.length > 0
+      ? validateCancelComment(comment, reason)
+      : "") || commentLimitMsg;
 
   const changeQuantity = (item, delta) => {
+    setTouched((prev) => ({ ...prev, selections: true }));
     setQuantities((prev) => {
       const next = Math.min(getActiveQty(item), Math.max(0, (prev[item.id] || 0) + delta));
       return { ...prev, [item.id]: next };
     });
   };
 
+  const handleReasonChange = (val) => {
+    setReason(val);
+    setTouched((prev) => ({ ...prev, reason: true }));
+  };
+
+  const handleCommentChange = (e) => {
+    let val = e.target.value;
+    setTouched((prev) => ({ ...prev, comment: true }));
+    if (val.length > ORDER_FIELD_LIMITS.CANCEL_COMMENT) {
+      val = val.slice(0, ORDER_FIELD_LIMITS.CANCEL_COMMENT);
+      setCommentLimitMsg(`Maximum ${ORDER_FIELD_LIMITS.CANCEL_COMMENT} characters reached.`);
+    } else if (val.length === ORDER_FIELD_LIMITS.CANCEL_COMMENT) {
+      setCommentLimitMsg(`Maximum ${ORDER_FIELD_LIMITS.CANCEL_COMMENT} characters reached.`);
+    } else {
+      setCommentLimitMsg("");
+    }
+    setComment(val);
+  };
+
   const handleSubmit = async () => {
-    if (!isValid) return;
-    await cancelOrderItems(order.id, selections, { reason, comment });
-    toast.success(
-      mode === "full"
-        ? `Order ${order.orderNumber} cancelled.`
-        : `Cancelled ${selections.reduce((n, s) => n + s.quantity, 0)} item(s) from ${order.orderNumber}.`
-    );
-    onClose();
+    setTouched({ selections: true, reason: true, comment: true });
+
+    const selErr = selections.length === 0 ? "Please select at least 1 item quantity to cancel." : "";
+    const rsnErr = validateCancelReason(reason);
+    const cmtErr = validateCancelComment(comment, reason);
+    const firstErr = selErr || rsnErr || cmtErr;
+
+    if (firstErr) {
+      toast.error(firstErr);
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await cancelOrderItems(order.id, selections, {
+        reason,
+        comment: comment.trim(),
+      });
+      toast.success(
+        mode === "full"
+          ? `Order ${order.orderNumber} cancelled.`
+          : `Cancelled ${selections.reduce((n, s) => n + s.quantity, 0)} item(s) from ${order.orderNumber}.`
+      );
+      onClose();
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const modes = [
@@ -85,11 +146,15 @@ function CancelForm({ order, onClose }) {
       onClose={onClose}
       footer={
         <>
-          <button onClick={onClose} className={btn("outline", "lg")}>
+          <button type="button" onClick={onClose} disabled={submitting} className={btn("outline", "lg")}>
             Keep Order
           </button>
-          <button onClick={handleSubmit} disabled={!isValid} className={btn("danger", "lg")}>
-            {mode === "full" ? "Cancel Order" : "Cancel Selected Items"}
+          <button type="button" onClick={handleSubmit} disabled={submitting} className={btn("danger", "lg")}>
+            {submitting
+              ? "Cancelling..."
+              : mode === "full"
+              ? "Cancel Order"
+              : "Cancel Selected Items"}
           </button>
         </>
       }
@@ -125,9 +190,14 @@ function CancelForm({ order, onClose }) {
       {/* Items */}
       <div className="space-y-2">
         <h3 className="text-sm font-medium text-theme">
-          {mode === "full" ? "Items that will be cancelled" : "Select what to cancel"}
+          {mode === "full" ? "Items that will be cancelled" : "Select what to cancel"}{" "}
+          {mode === "partial" && <span className="text-red-500">*</span>}
         </h3>
-        <div className="border border-theme rounded-lg divide-y divide-[color:var(--color-border)]">
+        <div
+          className={`border rounded-lg divide-y divide-[color:var(--color-border)] ${
+            selectionsError ? "border-red-400" : "border-theme"
+          }`}
+        >
           {cancellable.map((item) => {
             const max = getActiveQty(item);
             const value = quantities[item.id] || 0;
@@ -149,7 +219,7 @@ function CancelForm({ order, onClose }) {
                       onClick={() => changeQuantity(item, -1)}
                       disabled={value === 0}
                       aria-label={`Decrease ${item.name}`}
-                      className="w-7 h-7 rounded-full bg-gray-200 text-gray-800 hover:bg-gray-300 flex items-center justify-center disabled:opacity-40"
+                      className="w-7 h-7 rounded-full bg-gray-200 text-gray-800 hover:bg-gray-300 flex items-center justify-center disabled:opacity-40 cursor-pointer"
                     >
                       <Minus size={14} />
                     </button>
@@ -161,7 +231,7 @@ function CancelForm({ order, onClose }) {
                       onClick={() => changeQuantity(item, 1)}
                       disabled={value >= max}
                       aria-label={`Increase ${item.name}`}
-                      className="w-7 h-7 rounded-full bg-primary text-white hover:opacity-90 flex items-center justify-center disabled:opacity-40"
+                      className="w-7 h-7 rounded-full bg-primary text-white hover:opacity-90 flex items-center justify-center disabled:opacity-40 cursor-pointer"
                     >
                       <Plus size={14} />
                     </button>
@@ -176,34 +246,52 @@ function CancelForm({ order, onClose }) {
               <p className="text-sm text-theme">
                 {item.name} <span className="text-secondary">× {getActiveQty(item)}</span>
               </p>
-              <span className="text-xs text-secondary">Served – can't be cancelled</span>
+              <span className="text-xs text-secondary">Served – can&apos;t be cancelled</span>
             </div>
           ))}
         </div>
+        {selectionsError && <p className="text-xs text-red-500">{selectionsError}</p>}
       </div>
 
       {/* Reason */}
       <Select
         label="Reason for cancellation"
+        required
         value={reason}
-        onChange={setReason}
+        onChange={handleReasonChange}
         options={[{ value: "", label: "Select a reason" }, ...CANCEL_REASONS]}
+        error={reasonError}
       />
 
+      {/* Comment */}
       <div>
-        <label htmlFor="cancel-comment" className="block text-sm font-medium text-theme mb-1">
-          Comment{" "}
-          <span className="font-normal text-secondary">{needsComment ? "(required)" : "(optional)"}</span>
-        </label>
+        <FieldCounterLabel
+          htmlFor="cancel-comment"
+          label="Comment"
+          required={needsComment}
+          optional={!needsComment}
+          count={comment.length}
+          max={ORDER_FIELD_LIMITS.CANCEL_COMMENT}
+          hasError={Boolean(commentError)}
+        />
         <textarea
           id="cancel-comment"
           rows={3}
-          maxLength={300}
           value={comment}
-          onChange={(e) => setComment(e.target.value)}
-          placeholder="Add a note for your records"
-          className={FIELD}
+          onChange={handleCommentChange}
+          onBlur={() => setTouched((prev) => ({ ...prev, comment: true }))}
+          placeholder={
+            needsComment
+              ? "Please explain why this order is being cancelled (min 3 characters)"
+              : "Add a note for your records"
+          }
+          className={`w-full rounded-lg border bg-surface text-theme px-3 py-2 text-sm focus:outline-none focus:ring-2 transition-colors ${
+            commentError
+              ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+              : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
+          }`}
         />
+        {commentError && <p className="text-xs text-red-500 mt-1">{commentError}</p>}
       </div>
 
       {/* Summary */}

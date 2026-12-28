@@ -10,10 +10,14 @@ import ImageUploader from "../../../components/ui/ImageUploader";
 import Button from "../../../components/ui/Button";
 import FormSection from "../../../components/ui/FormSection";
 
+const CATEGORY_NAME_MAX = 100;
+const CATEGORY_DESC_MAX = 500;
+
 export default function CategoryForm({ isOpen, onClose, editCategory }) {
-  const { addCategory, updateCategory } = useMenuStore();
+  const { categories, addCategory, updateCategory } = useMenuStore();
   const [form, setForm] = useState({ name: "", description: "", image: null, status: "active", isTopCategory: false });
-  const [errors, setErrors] = useState({});
+  const [touched, setTouched] = useState({ name: false, description: false });
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (editCategory) {
@@ -27,26 +31,63 @@ export default function CategoryForm({ isOpen, onClose, editCategory }) {
     } else {
       setForm({ name: "", description: "", image: null, status: "active", isTopCategory: false });
     }
-    setErrors({});
+    setTouched({ name: false, description: false });
   }, [editCategory, isOpen]);
 
-  const validate = () => {
+  const validateFields = (nextForm = form) => {
     const errs = {};
-    if (!form.name.trim()) errs.name = "Category name is required";
-    setErrors(errs);
-    return Object.keys(errs).length === 0;
+    const trimmedName = nextForm.name.trim();
+    if (!trimmedName) {
+      errs.name = nextForm.name.length > 0 ? "Category name cannot contain only spaces" : "Category name is required";
+    } else if (trimmedName.length < 2) {
+      errs.name = "Category name must be at least 2 characters";
+    } else if (nextForm.name.length > CATEGORY_NAME_MAX) {
+      errs.name = `Category name cannot exceed ${CATEGORY_NAME_MAX} characters`;
+    } else if (
+      categories.some(
+        (c) =>
+          c.name?.trim().toLowerCase() === trimmedName.toLowerCase() &&
+          String(c.id || c._id) !== String(editCategory?.id || editCategory?._id)
+      )
+    ) {
+      errs.name = "A category with this name already exists";
+    }
+
+    if (nextForm.description.length > CATEGORY_DESC_MAX) {
+      errs.description = `Description cannot exceed ${CATEGORY_DESC_MAX} characters`;
+    } else if (nextForm.description.length > 0 && nextForm.description.trim().length === 0) {
+      errs.description = "Description cannot contain only spaces";
+    }
+    return errs;
   };
 
+  const liveErrors = validateFields(form);
+  const nameError = touched.name ? liveErrors.name : "";
+  const descriptionError = touched.description ? liveErrors.description : "";
+
   const handleSubmit = async () => {
-    if (!validate()) return;
+    setTouched({ name: true, description: true });
+    const errs = validateFields(form);
+    const firstErr = errs.name || errs.description;
+    if (firstErr) {
+      toast.error(firstErr);
+      return;
+    }
+
+    setSaving(true);
     try {
       let imageUrl = form.image;
       if (form.image instanceof File) {
         const uploadRes = await menuApi.uploadImage(form.image);
         imageUrl = uploadRes.data.data.url;
       }
-      
-      const payload = { ...form, image: imageUrl };
+
+      const payload = {
+        ...form,
+        name: form.name.trim(),
+        description: form.description.trim(),
+        image: imageUrl,
+      };
 
       if (editCategory) {
         await updateCategory(editCategory.id, payload);
@@ -58,6 +99,8 @@ export default function CategoryForm({ isOpen, onClose, editCategory }) {
       onClose();
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to save category");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -69,16 +112,28 @@ export default function CategoryForm({ isOpen, onClose, editCategory }) {
             <Input
               label="Category Name"
               required
+              maxLength={CATEGORY_NAME_MAX}
+              showCount
               placeholder="e.g., Starters"
               value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              error={errors.name}
+              onChange={(e) => {
+                setTouched((prev) => ({ ...prev, name: true }));
+                setForm({ ...form, name: e.target.value.slice(0, CATEGORY_NAME_MAX) });
+              }}
+              onBlur={() => setTouched((prev) => ({ ...prev, name: true }))}
+              error={nameError}
             />
             <Textarea
               label="Description"
+              maxLength={CATEGORY_DESC_MAX}
               placeholder="Brief description of this category..."
               value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              onChange={(e) => {
+                setTouched((prev) => ({ ...prev, description: true }));
+                setForm({ ...form, description: e.target.value.slice(0, CATEGORY_DESC_MAX) });
+              }}
+              onBlur={() => setTouched((prev) => ({ ...prev, description: true }))}
+              error={descriptionError}
               rows={3}
             />
           </div>
@@ -136,8 +191,8 @@ export default function CategoryForm({ isOpen, onClose, editCategory }) {
         </FormSection>
 
         <div className="flex gap-3 pt-4 border-t border-theme">
-          <Button variant="secondary" className="flex-1" onClick={onClose}>Cancel</Button>
-          <Button className="flex-1" onClick={handleSubmit}>{editCategory ? "Save Changes" : "Save Category"}</Button>
+          <Button variant="secondary" className="flex-1" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button className="flex-1" onClick={handleSubmit} loading={saving}>{editCategory ? "Save Changes" : "Save Category"}</Button>
         </div>
       </div>
     </Drawer>

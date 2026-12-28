@@ -9,6 +9,7 @@ import OrderCard from "./OrderCard";
 import ManualOrderDrawer from "./ManualOrderDrawer";
 import { STATUS_COLORS } from "../constants";
 import { isItemCancelled } from "../utils/orderUtils";
+import { ORDER_FIELD_LIMITS } from "../utils/orderValidation";
 
 const byOldestFirst = (a, b) => new Date(a.createdAt) - new Date(b.createdAt);
 
@@ -95,9 +96,15 @@ export default function PendingOrdersTab({ onViewOrder, onCancelOrder }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="flex-1">
-          <SearchInput value={search} onChange={setSearch} placeholder="Search order, table or mobile..." />
+      <div className="flex flex-col sm:flex-row gap-3 items-start">
+        <div className="flex-1 w-full">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Search order, table or mobile..."
+            maxLength={ORDER_FIELD_LIMITS.SEARCH_QUERY}
+            showCount
+          />
         </div>
         <div className="flex items-center gap-2">
           <Select

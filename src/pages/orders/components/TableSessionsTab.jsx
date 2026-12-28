@@ -6,6 +6,7 @@ import Button from "../../../components/ui/Button";
 import EmptyState from "../../../components/ui/EmptyState";
 import SessionDetailsDrawer from "./SessionDetailsDrawer";
 import MarkPaidModal from "../modals/MarkPaidModal";
+import { ORDER_FIELD_LIMITS } from "../utils/orderValidation";
 
 export default function TableSessionsTab() {
   const { sessions, getTableName } = useOrdersStore();
@@ -36,8 +37,16 @@ export default function TableSessionsTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="flex-1"><SearchInput value={search} onChange={setSearch} placeholder="Search table..." /></div>
+      <div className="flex flex-col sm:flex-row gap-3 items-start">
+        <div className="flex-1 w-full">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Search table..."
+            maxLength={ORDER_FIELD_LIMITS.SEARCH_QUERY}
+            showCount
+          />
+        </div>
         <div className="flex items-center gap-2">
           <Select value={draftStatus} onChange={setDraftStatus} options={[{ value: "", label: "All Status" }, { value: "pending", label: "Payment Pending" }, { value: "successful", label: "Payment Successful" }]} className="w-full sm:w-44" />
           <Button variant="secondary" onClick={handleApplyFilter}>

@@ -5,13 +5,20 @@ import { useMenuStore } from "../../../store/menuStore";
 import { useTablesQRStore } from "../../../store/tablesQRStore";
 import { formatTableName } from "../../../utils/formatTableName";
 import Drawer from "../../../components/ui/Drawer";
-import Input from "../../../components/ui/Input";
 import Select from "../../../components/ui/Select";
 import Button from "../../../components/ui/Button";
 import SearchInput from "../../../components/ui/SearchInput";
+import FieldCounterLabel from "./FieldCounterLabel";
+import {
+  ORDER_FIELD_LIMITS,
+  validateCustomerMobile,
+  validateCustomerName,
+  validateItemQuantity,
+  validateTableSelection,
+} from "../utils/orderValidation";
 
 export default function ManualOrderDrawer({ isOpen, onClose, initialTableId = "" }) {
-  const { addOrder, sessions, getTableName } = useOrdersStore();
+  const { addOrder, sessions } = useOrdersStore();
   const { menuItems } = useMenuStore();
   const tablesList = useTablesQRStore((state) => state.tables);
 
@@ -23,17 +30,40 @@ export default function ManualOrderDrawer({ isOpen, onClose, initialTableId = ""
   }, [tablesList]);
 
   const [selectedTable, setSelectedTable] = useState(initialTableId || "");
+  const [customerName, setCustomerName] = useState("");
   const [customerMobile, setCustomerMobile] = useState("");
   const [cart, setCart] = useState({});
   const [menuSearch, setMenuSearch] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  // Live feedback states
+  const [touched, setTouched] = useState({
+    table: false,
+    name: false,
+    mobile: false,
+    items: false,
+  });
+  const [nameLimitMsg, setNameLimitMsg] = useState("");
+  const [mobileInputWarning, setMobileInputWarning] = useState("");
+  const [qtyLimitMsg, setQtyLimitMsg] = useState("");
 
   useEffect(() => {
     if (isOpen) {
       if (initialTableId) setSelectedTable(initialTableId);
+      setTouched({ table: false, name: false, mobile: false, items: false });
+      setNameLimitMsg("");
+      setMobileInputWarning("");
+      setQtyLimitMsg("");
     } else {
-      setCart({});
+      setSelectedTable("");
+      setCustomerName("");
       setCustomerMobile("");
+      setCart({});
       setMenuSearch("");
+      setTouched({ table: false, name: false, mobile: false, items: false });
+      setNameLimitMsg("");
+      setMobileInputWarning("");
+      setQtyLimitMsg("");
     }
   }, [isOpen, initialTableId]);
 
@@ -41,9 +71,8 @@ export default function ManualOrderDrawer({ isOpen, onClose, initialTableId = ""
 
   const filteredMenuItems = useMemo(() => {
     if (!menuSearch) return menuItems;
-    return menuItems.filter((item) =>
-      item.name.toLowerCase().includes(menuSearch.toLowerCase())
-    );
+    const term = menuSearch.toLowerCase();
+    return menuItems.filter((item) => item.name.toLowerCase().includes(term));
   }, [menuItems, menuSearch]);
 
   const cartItems = useMemo(() => {
@@ -58,66 +87,154 @@ export default function ManualOrderDrawer({ isOpen, onClose, initialTableId = ""
 
   const cartTotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
+  // Live errors
+  const tableError = touched.table ? validateTableSelection(selectedTable) : "";
+  const nameError =
+    (touched.name || customerName.length > 0 ? validateCustomerName(customerName) : "") || nameLimitMsg;
+  const mobileError =
+    customerMobile.length > 0 || mobileInputWarning
+      ? validateCustomerMobile(customerMobile, { nonDigitAttempted: Boolean(mobileInputWarning) })
+      : "";
+  const itemsError =
+    qtyLimitMsg ||
+    (touched.items && cartItems.length === 0 ? "Please add at least one menu item to the order." : "");
+
+  const handleTableChange = (val) => {
+    setSelectedTable(val);
+    setTouched((prev) => ({ ...prev, table: true }));
+  };
+
+  const handleNameChange = (e) => {
+    let val = e.target.value;
+    setTouched((prev) => ({ ...prev, name: true }));
+    if (val.length > ORDER_FIELD_LIMITS.CUSTOMER_NAME) {
+      val = val.slice(0, ORDER_FIELD_LIMITS.CUSTOMER_NAME);
+      setNameLimitMsg(`Maximum ${ORDER_FIELD_LIMITS.CUSTOMER_NAME} characters reached.`);
+    } else if (val.length === ORDER_FIELD_LIMITS.CUSTOMER_NAME) {
+      setNameLimitMsg(`Maximum ${ORDER_FIELD_LIMITS.CUSTOMER_NAME} characters reached.`);
+    } else {
+      setNameLimitMsg("");
+    }
+    setCustomerName(val);
+  };
+
+  const handleMobileChange = (e) => {
+    const raw = e.target.value;
+    setTouched((prev) => ({ ...prev, mobile: true }));
+    const hadNonDigits = /[^\d]/.test(raw);
+    const digitsOnly = raw.replace(/\D/g, "");
+    const exceededMax = digitsOnly.length > ORDER_FIELD_LIMITS.CUSTOMER_MOBILE;
+    const clamped = digitsOnly.slice(0, ORDER_FIELD_LIMITS.CUSTOMER_MOBILE);
+
+    if (hadNonDigits) {
+      setMobileInputWarning("Mobile number can contain digits (0-9) only.");
+    } else if (exceededMax) {
+      setMobileInputWarning(`Maximum ${ORDER_FIELD_LIMITS.CUSTOMER_MOBILE} digits allowed.`);
+    } else {
+      setMobileInputWarning("");
+    }
+
+    setCustomerMobile(clamped);
+  };
+
+  const setItemQuantity = (itemId, rawQty) => {
+    setTouched((prev) => ({ ...prev, items: true }));
+    const parsed = Math.max(0, Math.floor(Number(rawQty) || 0));
+    if (parsed > ORDER_FIELD_LIMITS.ITEM_QUANTITY_MAX) {
+      setQtyLimitMsg(`Maximum ${ORDER_FIELD_LIMITS.ITEM_QUANTITY_MAX} quantity allowed per item.`);
+      setCart((prev) => ({ ...prev, [itemId]: ORDER_FIELD_LIMITS.ITEM_QUANTITY_MAX }));
+      return;
+    }
+    setQtyLimitMsg("");
+    setCart((prev) => ({ ...prev, [itemId]: parsed }));
+  };
+
   const updateQuantity = (itemId, delta) => {
-    setCart((prev) => {
-      const current = prev[itemId] || 0;
-      const newQty = Math.max(0, current + delta);
-      return { ...prev, [itemId]: newQty };
-    });
+    setTouched((prev) => ({ ...prev, items: true }));
+    const current = cart[itemId] || 0;
+    const nextQty = current + delta;
+    if (nextQty > ORDER_FIELD_LIMITS.ITEM_QUANTITY_MAX) {
+      setQtyLimitMsg(`Maximum ${ORDER_FIELD_LIMITS.ITEM_QUANTITY_MAX} quantity allowed per item.`);
+      return;
+    }
+    setQtyLimitMsg("");
+    setCart((prev) => ({ ...prev, [itemId]: Math.max(0, nextQty) }));
   };
 
   const handleSubmit = async () => {
-    if (!selectedTable) {
-      toast.error("Please select a table");
-      return;
-    }
-    if (cartItems.length === 0) {
-      toast.error("Please add at least one item");
+    setTouched({ table: true, name: true, mobile: true, items: true });
+
+    const nextTableErr = validateTableSelection(selectedTable);
+    const nextNameErr = validateCustomerName(customerName);
+    const nextMobileErr = customerMobile ? validateCustomerMobile(customerMobile) : "";
+    const nextItemsErr =
+      cartItems.length === 0
+        ? "Please add at least one menu item to the order."
+        : cartItems.map((i) => validateItemQuantity(i.quantity)).find(Boolean) || "";
+
+    const firstError = nextTableErr || nextNameErr || nextMobileErr || nextItemsErr;
+    if (firstError) {
+      toast.error(firstError);
       return;
     }
 
-    const res = await addOrder({
-      tableId: selectedTable,
-      sessionId: activeSession?.id,
-      source: "manual",
-      customer: { mobile: customerMobile || null },
-      items: cartItems.map((item) => ({
-        menuItemId: item.id,
-        name: item.name,
-        quantity: item.quantity,
-        price: item.price,
-      })),
-      subtotal: cartTotal,
-      discount: 0,
-      total: cartTotal,
-    });
+    setSubmitting(true);
+    try {
+      const res = await addOrder({
+        tableId: selectedTable,
+        sessionId: activeSession?.id,
+        source: "manual",
+        customer: {
+          name: customerName.trim() || null,
+          mobile: customerMobile || null,
+        },
+        items: cartItems.map((item) => ({
+          menuItemId: item.id,
+          name: item.name,
+          quantity: item.quantity,
+          price: item.price,
+        })),
+        subtotal: cartTotal,
+        discount: 0,
+        total: cartTotal,
+      });
 
-    if (res?.ok) {
-      toast.success("Manual order added successfully.");
-      handleClose();
-    } else {
-      toast.error(res?.error || "Failed to add manual order");
+      if (res?.ok) {
+        toast.success("Manual order added successfully.");
+        handleClose();
+      } else {
+        toast.error(res?.error || "Failed to add manual order");
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleClose = () => {
     setSelectedTable("");
+    setCustomerName("");
     setCustomerMobile("");
     setCart({});
     setMenuSearch("");
+    setTouched({ table: false, name: false, mobile: false, items: false });
+    setNameLimitMsg("");
+    setMobileInputWarning("");
+    setQtyLimitMsg("");
     onClose();
   };
 
   return (
     <Drawer isOpen={isOpen} onClose={handleClose} title="Add Manual Order" size="lg">
-      <div className="space-y-6">
+      <div className="space-y-5">
         {/* Table Selection */}
         <div>
           <Select
             label="Select Table"
+            required
             value={selectedTable}
-            onChange={setSelectedTable}
+            onChange={handleTableChange}
             options={[{ value: "", label: "Select a table" }, ...tables]}
+            error={tableError}
           />
           {selectedTable && activeSession && (
             <div className="mt-2 p-3 bg-purple-50 border border-purple-200 rounded-lg">
@@ -134,52 +251,142 @@ export default function ManualOrderDrawer({ isOpen, onClose, initialTableId = ""
           )}
         </div>
 
-        {/* Customer Mobile */}
-        <Input
-          label="Customer Mobile"
-          hint="Optional"
-          placeholder="Enter mobile number"
-          value={customerMobile}
-          onChange={(e) => setCustomerMobile(e.target.value)}
-        />
+        {/* Customer Details */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <FieldCounterLabel
+              htmlFor="manual-order-customer-name"
+              label="Customer Name"
+              optional
+              count={customerName.length}
+              max={ORDER_FIELD_LIMITS.CUSTOMER_NAME}
+              hasError={Boolean(nameError)}
+            />
+            <input
+              id="manual-order-customer-name"
+              type="text"
+              value={customerName}
+              onChange={handleNameChange}
+              onBlur={() => setTouched((prev) => ({ ...prev, name: true }))}
+              placeholder="e.g. Rahul Sharma"
+              className={`w-full px-3 py-2 rounded-lg border text-sm text-theme bg-surface transition-colors placeholder:text-secondary focus:outline-none focus:ring-2 ${
+                nameError
+                  ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                  : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
+              }`}
+            />
+            {nameError && <p className="text-xs text-red-500 mt-1">{nameError}</p>}
+          </div>
+
+          <div>
+            <FieldCounterLabel
+              htmlFor="manual-order-customer-mobile"
+              label="Customer Mobile"
+              optional
+              count={customerMobile.length}
+              max={ORDER_FIELD_LIMITS.CUSTOMER_MOBILE}
+              hasError={Boolean(mobileError)}
+            />
+            <div className="flex">
+              <span className="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-theme bg-primary-light/20 text-theme text-sm select-none">
+                +91
+              </span>
+              <input
+                id="manual-order-customer-mobile"
+                type="tel"
+                inputMode="numeric"
+                value={customerMobile}
+                onChange={handleMobileChange}
+                onBlur={() => setTouched((prev) => ({ ...prev, mobile: true }))}
+                placeholder="10-digit mobile number"
+                className={`w-full px-3 py-2 rounded-r-lg border text-sm text-theme bg-surface transition-colors placeholder:text-secondary focus:outline-none focus:ring-2 ${
+                  mobileError
+                    ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                    : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
+                }`}
+              />
+            </div>
+            {mobileError ? (
+              <p className="text-xs text-red-500 mt-1">{mobileError}</p>
+            ) : customerMobile.length === ORDER_FIELD_LIMITS.CUSTOMER_MOBILE ? (
+              <p className="text-xs text-emerald-600 mt-1">Valid 10-digit mobile number</p>
+            ) : (
+              <p className="text-xs text-secondary mt-1">Used to link visit history & loyalty</p>
+            )}
+          </div>
+        </div>
 
         {/* Menu Items */}
         <div className="space-y-3">
-          <h3 className="font-medium text-theme">Add Items</h3>
+          <div className="flex items-center justify-between">
+            <h3 className="font-medium text-theme">
+              Add Items <span className="text-red-500">*</span>
+            </h3>
+            <span className="text-xs text-secondary">
+              {cartItems.length} item{cartItems.length === 1 ? "" : "s"} selected
+            </span>
+          </div>
           <SearchInput
             value={menuSearch}
             onChange={setMenuSearch}
             placeholder="Search menu items..."
+            maxLength={ORDER_FIELD_LIMITS.MENU_SEARCH}
+            showCount
           />
-          <div className="space-y-2 max-h-64 overflow-y-auto border border-theme rounded-lg p-2">
+          <div
+            className={`space-y-2 max-h-64 overflow-y-auto border rounded-lg p-2 ${
+              itemsError ? "border-red-400" : "border-theme"
+            }`}
+          >
             {filteredMenuItems.length === 0 ? (
-              <p className="text-center text-secondary py-4">No menu items found.</p>
+              <p className="text-center text-secondary py-4 text-sm">No menu items found.</p>
             ) : (
-              filteredMenuItems.map((item) => (
-                <div key={item.id} className="flex items-center justify-between p-2 hover:bg-primary-light/20 rounded">
-                  <div>
-                    <p className="text-sm font-medium text-theme">{item.name}</p>
-                    <p className="text-xs text-secondary">₹{item.price}</p>
+              filteredMenuItems.map((item) => {
+                const currentQty = cart[item.id] || 0;
+                return (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between p-2 hover:bg-primary-light/20 rounded"
+                  >
+                    <div>
+                      <p className="text-sm font-medium text-theme">{item.name}</p>
+                      <p className="text-xs text-secondary">₹{item.price}</p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => updateQuantity(item.id, -1)}
+                        disabled={currentQty === 0}
+                        aria-label={`Decrease ${item.name}`}
+                        className="w-7 h-7 rounded-full bg-gray-200 text-theme hover:bg-gray-300 flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                      >
+                        −
+                      </button>
+                      <input
+                        type="number"
+                        min={0}
+                        max={ORDER_FIELD_LIMITS.ITEM_QUANTITY_MAX}
+                        value={currentQty}
+                        onChange={(e) => setItemQuantity(item.id, e.target.value)}
+                        aria-label={`${item.name} quantity`}
+                        className="w-12 h-7 text-center text-sm text-theme bg-surface border border-theme rounded-md focus:outline-none focus:border-[var(--color-primary)]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => updateQuantity(item.id, 1)}
+                        disabled={currentQty >= ORDER_FIELD_LIMITS.ITEM_QUANTITY_MAX}
+                        aria-label={`Increase ${item.name}`}
+                        className="w-7 h-7 rounded-full bg-primary text-white hover:bg-primary-light flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => updateQuantity(item.id, -1)}
-                      className="w-7 h-7 rounded-full bg-gray-200 text-theme hover:bg-gray-300 flex items-center justify-center"
-                    >
-                      −
-                    </button>
-                    <span className="w-6 text-center text-sm text-theme">{cart[item.id] || 0}</span>
-                    <button
-                      onClick={() => updateQuantity(item.id, 1)}
-                      className="w-7 h-7 rounded-full bg-primary text-white hover:bg-primary-light flex items-center justify-center"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
+          {itemsError && <p className="text-xs text-red-500">{itemsError}</p>}
         </div>
 
         {/* Order Summary */}
@@ -204,14 +411,10 @@ export default function ManualOrderDrawer({ isOpen, onClose, initialTableId = ""
         )}
 
         <div className="flex gap-3 pt-4 border-t border-theme">
-          <Button variant="secondary" className="flex-1" onClick={handleClose}>
+          <Button variant="secondary" className="flex-1" onClick={handleClose} disabled={submitting}>
             Cancel
           </Button>
-          <Button
-            className="flex-1"
-            onClick={handleSubmit}
-            disabled={!selectedTable || cartItems.length === 0}
-          >
+          <Button className="flex-1" onClick={handleSubmit} loading={submitting}>
             Add Order
           </Button>
         </div>

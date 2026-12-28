@@ -1,32 +1,35 @@
-import React, { useState, useMemo } from "react";
-import { 
-  X, 
-  CheckCheck, 
-  CheckCircle2, 
-  AlertTriangle, 
-  Banknote, 
-  Smartphone, 
-  CreditCard, 
-  Layers, 
-  Printer, 
-  Percent, 
-  Tag, 
-  User, 
-  Phone, 
-  ChevronRight,
-  Sparkles,
-  Calculator
+import React, { useState, useEffect } from "react";
+import {
+  X,
+  CheckCheck,
+  AlertTriangle,
+  Banknote,
+  Smartphone,
+  CreditCard,
+  Layers,
+  Printer,
+  Tag,
+  Calculator,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useOrdersStore } from "../../../store/ordersStore";
 import { useProfileStore } from "../../../store/profileStore";
-import { 
-  formatCurrency, 
-  getActiveQty, 
-  getSessionOrders, 
+import {
+  formatCurrency,
+  getActiveQty,
+  getSessionOrders,
   getUnresolvedItems,
-  getSessionSubtotal 
 } from "../../orders/utils/orderUtils";
+import FieldCounterLabel from "../../orders/components/FieldCounterLabel";
+import {
+  ORDER_FIELD_LIMITS,
+  validateCashTendered,
+  validateCustomerMobile,
+  validateCustomerName,
+  validateFlatDiscount,
+  validatePaymentNote,
+  validatePaymentRef,
+} from "../../orders/utils/orderValidation";
 
 const DISCOUNT_PRESETS = [
   { label: "0%", value: 0 },
@@ -47,16 +50,59 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
   const [cashTendered, setCashTendered] = useState("");
   const [paymentRef, setPaymentRef] = useState("");
   const [paymentNote, setPaymentNote] = useState("");
-  const [customerMobile, setCustomerMobile] = useState(session?.customerMobile || "");
+  const [customerMobile, setCustomerMobile] = useState(
+    String(session?.customerMobile || "").replace(/\D/g, "").slice(-10)
+  );
   const [customerName, setCustomerName] = useState(session?.customerName || "");
-  
+
   // Discount state
   const [discountType, setDiscountType] = useState("none"); // 'none' | 'percent' | 'flat'
   const [discountVal, setDiscountVal] = useState(0);
-  const [discountReason, setDiscountReason] = useState("");
+  const [discountInput, setDiscountInput] = useState("");
+
+  // Live validation states
+  const [touched, setTouched] = useState({
+    mobile: false,
+    name: false,
+    discount: false,
+    cash: false,
+    ref: false,
+    note: false,
+  });
+  const [mobileWarning, setMobileWarning] = useState("");
+  const [nameLimitMsg, setNameLimitMsg] = useState("");
+  const [refLimitMsg, setRefLimitMsg] = useState("");
+  const [noteLimitMsg, setNoteLimitMsg] = useState("");
 
   const [isServingAll, setIsServingAll] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const sessionKey = session?.id || session?._id;
+  useEffect(() => {
+    if (isOpen && session) {
+      setCustomerMobile(String(session.customerMobile || "").replace(/\D/g, "").slice(-10));
+      setCustomerName(session.customerName || "");
+      setPaymentMethod("cash");
+      setCashTendered("");
+      setPaymentRef("");
+      setPaymentNote("");
+      setDiscountType("none");
+      setDiscountVal(0);
+      setDiscountInput("");
+      setTouched({
+        mobile: false,
+        name: false,
+        discount: false,
+        cash: false,
+        ref: false,
+        note: false,
+      });
+      setMobileWarning("");
+      setNameLimitMsg("");
+      setRefLimitMsg("");
+      setNoteLimitMsg("");
+    }
+  }, [isOpen, sessionKey]);
 
   if (!isOpen || !session) return null;
 
@@ -95,7 +141,7 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
   if (discountType === "percent" && discountVal > 0) {
     calculatedDiscount = Math.round((subtotal * discountVal) / 100);
   } else if (discountType === "flat" && discountVal > 0) {
-    calculatedDiscount = Math.min(subtotal, Math.round(discountVal));
+    calculatedDiscount = Math.min(subtotal, Math.max(0, Math.round(discountVal)));
   } else {
     calculatedDiscount = session.discount || 0;
   }
@@ -126,6 +172,105 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
   const numericTendered = parseFloat(cashTendered) || 0;
   const changeDue = Math.max(0, numericTendered - netTotal);
 
+  // Live errors
+  const mobileError =
+    customerMobile.length > 0 || mobileWarning
+      ? validateCustomerMobile(customerMobile, { nonDigitAttempted: Boolean(mobileWarning) })
+      : "";
+  const nameError =
+    (touched.name || customerName.length > 0 ? validateCustomerName(customerName) : "") ||
+    nameLimitMsg;
+  const discountError =
+    discountType === "flat" && (touched.discount || discountInput !== "")
+      ? validateFlatDiscount(discountInput, subtotal)
+      : "";
+  const cashError =
+    paymentMethod === "cash" && (touched.cash || cashTendered !== "")
+      ? validateCashTendered(cashTendered, netTotal)
+      : "";
+  const refError =
+    (paymentMethod === "upi" || paymentMethod === "card") && (touched.ref || paymentRef.length > 0)
+      ? validatePaymentRef(paymentRef) || refLimitMsg
+      : "";
+  const noteError =
+    (paymentMethod === "card" || paymentMethod === "other") && (touched.note || paymentNote.length > 0)
+      ? validatePaymentNote(paymentNote) || noteLimitMsg
+      : "";
+
+  // Handlers
+  const handleMobileChange = (e) => {
+    const raw = e.target.value;
+    setTouched((prev) => ({ ...prev, mobile: true }));
+    const hadNonDigits = /[^\d]/.test(raw);
+    const digitsOnly = raw.replace(/\D/g, "");
+    const exceeded = digitsOnly.length > ORDER_FIELD_LIMITS.CUSTOMER_MOBILE;
+    const clamped = digitsOnly.slice(0, ORDER_FIELD_LIMITS.CUSTOMER_MOBILE);
+
+    if (hadNonDigits) {
+      setMobileWarning("Mobile number can contain digits (0-9) only.");
+    } else if (exceeded) {
+      setMobileWarning(`Maximum ${ORDER_FIELD_LIMITS.CUSTOMER_MOBILE} digits allowed.`);
+    } else {
+      setMobileWarning("");
+    }
+    setCustomerMobile(clamped);
+  };
+
+  const handleNameChange = (e) => {
+    let val = e.target.value;
+    setTouched((prev) => ({ ...prev, name: true }));
+    if (val.length > ORDER_FIELD_LIMITS.CUSTOMER_NAME) {
+      val = val.slice(0, ORDER_FIELD_LIMITS.CUSTOMER_NAME);
+      setNameLimitMsg(`Maximum ${ORDER_FIELD_LIMITS.CUSTOMER_NAME} characters reached.`);
+    } else if (val.length === ORDER_FIELD_LIMITS.CUSTOMER_NAME) {
+      setNameLimitMsg(`Maximum ${ORDER_FIELD_LIMITS.CUSTOMER_NAME} characters reached.`);
+    } else {
+      setNameLimitMsg("");
+    }
+    setCustomerName(val);
+  };
+
+  const handleFlatDiscountChange = (e) => {
+    const raw = e.target.value;
+    setTouched((prev) => ({ ...prev, discount: true }));
+    setDiscountInput(raw);
+    const parsed = parseFloat(raw);
+    setDiscountVal(Number.isNaN(parsed) ? 0 : parsed);
+  };
+
+  const handleCashTenderedChange = (e) => {
+    setTouched((prev) => ({ ...prev, cash: true }));
+    setCashTendered(e.target.value);
+  };
+
+  const handlePaymentRefChange = (e) => {
+    let val = e.target.value;
+    setTouched((prev) => ({ ...prev, ref: true }));
+    if (val.length > ORDER_FIELD_LIMITS.PAYMENT_REF) {
+      val = val.slice(0, ORDER_FIELD_LIMITS.PAYMENT_REF);
+      setRefLimitMsg(`Maximum ${ORDER_FIELD_LIMITS.PAYMENT_REF} characters reached.`);
+    } else if (val.length === ORDER_FIELD_LIMITS.PAYMENT_REF) {
+      setRefLimitMsg(`Maximum ${ORDER_FIELD_LIMITS.PAYMENT_REF} characters reached.`);
+    } else {
+      setRefLimitMsg("");
+    }
+    setPaymentRef(val);
+  };
+
+  const handlePaymentNoteChange = (e) => {
+    let val = e.target.value;
+    setTouched((prev) => ({ ...prev, note: true }));
+    if (val.length > ORDER_FIELD_LIMITS.PAYMENT_NOTE) {
+      val = val.slice(0, ORDER_FIELD_LIMITS.PAYMENT_NOTE);
+      setNoteLimitMsg(`Maximum ${ORDER_FIELD_LIMITS.PAYMENT_NOTE} characters reached.`);
+    } else if (val.length === ORDER_FIELD_LIMITS.PAYMENT_NOTE) {
+      setNoteLimitMsg(`Maximum ${ORDER_FIELD_LIMITS.PAYMENT_NOTE} characters reached.`);
+    } else {
+      setNoteLimitMsg("");
+    }
+    setPaymentNote(val);
+  };
+
   // Mark all unserved items as delivered
   const handleServeAll = async () => {
     setIsServingAll(true);
@@ -141,30 +286,68 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
 
   // Quick cash denomination handlers
   const handleExactCash = () => {
+    setTouched((prev) => ({ ...prev, cash: true }));
     setCashTendered(String(netTotal));
   };
 
   const handleNextRound = (step) => {
+    setTouched((prev) => ({ ...prev, cash: true }));
     const nextVal = Math.ceil(netTotal / step) * step;
     setCashTendered(String(nextVal === netTotal ? netTotal + step : nextVal));
   };
 
   const handleAddCash = (amount) => {
+    setTouched((prev) => ({ ...prev, cash: true }));
     const curr = parseFloat(cashTendered) || 0;
-    setCashTendered(String(curr + amount));
+    const nextVal = Math.min(ORDER_FIELD_LIMITS.CASH_TENDERED_MAX, curr + amount);
+    setCashTendered(String(nextVal));
   };
 
   // Submit Settlement
   const handleConfirmSettlement = async (shouldPrint = true) => {
+    setTouched({
+      mobile: true,
+      name: true,
+      discount: true,
+      cash: true,
+      ref: true,
+      note: true,
+    });
+
+    const nextMobileErr = customerMobile ? validateCustomerMobile(customerMobile) : "";
+    const nextNameErr = validateCustomerName(customerName);
+    const nextDiscountErr =
+      discountType === "flat" ? validateFlatDiscount(discountInput, subtotal) : "";
+    const nextCashErr =
+      paymentMethod === "cash" && cashTendered !== ""
+        ? validateCashTendered(cashTendered, netTotal)
+        : "";
+    const nextRefErr =
+      paymentMethod === "upi" || paymentMethod === "card"
+        ? validatePaymentRef(paymentRef)
+        : "";
+    const nextNoteErr =
+      paymentMethod === "card" || paymentMethod === "other"
+        ? validatePaymentNote(paymentNote)
+        : "";
+
+    const firstErr =
+      nextMobileErr || nextNameErr || nextDiscountErr || nextCashErr || nextRefErr || nextNoteErr;
+
+    if (firstErr) {
+      toast.error(firstErr);
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const payload = {
         paymentMethod,
         discount: calculatedDiscount,
-        paymentRef: paymentRef || undefined,
-        paymentNote: paymentNote || discountReason || undefined,
+        paymentRef: paymentRef.trim() || undefined,
+        paymentNote: paymentNote.trim() || undefined,
         customerMobile: customerMobile || undefined,
-        customerName: customerName || undefined,
+        customerName: customerName.trim() || undefined,
         force: true,
       };
 
@@ -186,10 +369,10 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
         gst: calculatedGst,
         total: netTotal,
         paymentMethod,
-        paymentRef,
-        paymentNote,
-        customerMobile,
-        customerName,
+        paymentRef: paymentRef.trim() || null,
+        paymentNote: paymentNote.trim() || null,
+        customerMobile: customerMobile || null,
+        customerName: customerName.trim() || null,
         paidAt: new Date().toISOString(),
         closedAt: new Date().toISOString(),
         status: "completed",
@@ -208,8 +391,6 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
 
   // Restaurant UPI ID for QR code preview
   const upiId = profile?.paymentSettings?.upiId || profile?.upiId || "";
-  const restaurantName = profile?.name || "Restaurant";
-  const upiPayString = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(restaurantName)}&am=${netTotal}&cu=INR`;
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex justify-end animate-in fade-in duration-150">
@@ -300,31 +481,69 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
             {/* Right Column: Customer Info & Discounts */}
             <div className="space-y-4">
               {/* Customer Info */}
-              <div className="bg-surface border border-theme rounded-2xl p-3.5 space-y-2.5">
+              <div className="bg-surface border border-theme rounded-2xl p-3.5 space-y-3">
                 <span className="text-xs font-semibold text-secondary uppercase tracking-wider block">
                   Customer Information
                 </span>
-                <div className="space-y-2">
-                  <div className="relative">
-                    <Phone size={14} className="absolute left-3 top-3 text-secondary" />
+
+                <div>
+                  <FieldCounterLabel
+                    htmlFor="pos-customer-mobile"
+                    label="Customer Mobile"
+                    optional
+                    count={customerMobile.length}
+                    max={ORDER_FIELD_LIMITS.CUSTOMER_MOBILE}
+                    hasError={Boolean(mobileError)}
+                  />
+                  <div className="flex">
+                    <span className="inline-flex items-center px-2.5 rounded-l-xl border border-r-0 border-theme bg-primary-light/20 text-theme text-xs select-none">
+                      +91
+                    </span>
                     <input
+                      id="pos-customer-mobile"
                       type="tel"
-                      placeholder="Customer Phone (e.g. 9876543210)"
+                      inputMode="numeric"
+                      placeholder="10-digit mobile"
                       value={customerMobile}
-                      onChange={(e) => setCustomerMobile(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-theme border border-theme text-theme focus:outline-none focus:ring-1 focus:ring-primary"
+                      onChange={handleMobileChange}
+                      onBlur={() => setTouched((prev) => ({ ...prev, mobile: true }))}
+                      className={`w-full px-3 py-2 text-xs rounded-r-xl bg-theme border text-theme focus:outline-none focus:ring-2 transition-colors ${
+                        mobileError
+                          ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                          : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
+                      }`}
                     />
                   </div>
-                  <div className="relative">
-                    <User size={14} className="absolute left-3 top-3 text-secondary" />
-                    <input
-                      type="text"
-                      placeholder="Customer Name (optional)"
-                      value={customerName}
-                      onChange={(e) => setCustomerName(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-theme border border-theme text-theme focus:outline-none focus:ring-1 focus:ring-primary"
-                    />
-                  </div>
+                  {mobileError ? (
+                    <p className="text-[11px] text-red-500 mt-1">{mobileError}</p>
+                  ) : customerMobile.length === ORDER_FIELD_LIMITS.CUSTOMER_MOBILE ? (
+                    <p className="text-[11px] text-emerald-600 mt-1">Valid 10-digit mobile number</p>
+                  ) : null}
+                </div>
+
+                <div>
+                  <FieldCounterLabel
+                    htmlFor="pos-customer-name"
+                    label="Customer Name"
+                    optional
+                    count={customerName.length}
+                    max={ORDER_FIELD_LIMITS.CUSTOMER_NAME}
+                    hasError={Boolean(nameError)}
+                  />
+                  <input
+                    id="pos-customer-name"
+                    type="text"
+                    placeholder="e.g. Aarav Sharma"
+                    value={customerName}
+                    onChange={handleNameChange}
+                    onBlur={() => setTouched((prev) => ({ ...prev, name: true }))}
+                    className={`w-full px-3 py-2 text-xs rounded-xl bg-theme border text-theme focus:outline-none focus:ring-2 transition-colors ${
+                      nameError
+                        ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                        : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
+                    }`}
+                  />
+                  {nameError && <p className="text-[11px] text-red-500 mt-1">{nameError}</p>}
                 </div>
               </div>
 
@@ -348,9 +567,12 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
                       onClick={() => {
                         setDiscountType(p.value > 0 ? "percent" : "none");
                         setDiscountVal(p.value);
+                        setDiscountInput("");
                       }}
                       className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                         discountType === "percent" && discountVal === p.value
+                          ? "bg-primary text-white shadow-xs"
+                          : discountType === "none" && p.value === 0
                           ? "bg-primary text-white shadow-xs"
                           : "bg-theme border border-theme text-secondary hover:text-theme"
                       }`}
@@ -361,8 +583,11 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
                   <button
                     type="button"
                     onClick={() => {
+                      const initialFlat = Math.min(50, subtotal);
                       setDiscountType("flat");
-                      setDiscountVal(50);
+                      setDiscountVal(initialFlat);
+                      setDiscountInput(String(initialFlat));
+                      setTouched((prev) => ({ ...prev, discount: true }));
                     }}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                       discountType === "flat"
@@ -375,16 +600,26 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
                 </div>
 
                 {discountType === "flat" && (
-                  <div className="flex items-center gap-2 pt-1">
-                    <span className="text-xs text-secondary">₹ Amount:</span>
-                    <input
-                      type="number"
-                      min="0"
-                      max={subtotal}
-                      value={discountVal || ""}
-                      onChange={(e) => setDiscountVal(parseFloat(e.target.value) || 0)}
-                      className="w-24 px-2.5 py-1 text-xs rounded-lg bg-theme border border-theme text-theme focus:outline-none focus:ring-1 focus:ring-primary"
-                    />
+                  <div className="pt-1 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-secondary">₹ Amount:</span>
+                      <input
+                        type="number"
+                        min="0"
+                        max={subtotal}
+                        value={discountInput}
+                        onChange={handleFlatDiscountChange}
+                        onBlur={() => setTouched((prev) => ({ ...prev, discount: true }))}
+                        placeholder={`0 – ${subtotal}`}
+                        className={`w-28 px-2.5 py-1 text-xs rounded-lg bg-theme border text-theme focus:outline-none focus:ring-2 ${
+                          discountError
+                            ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                            : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
+                        }`}
+                      />
+                      <span className="text-[11px] text-secondary">Max {formatCurrency(subtotal)}</span>
+                    </div>
+                    {discountError && <p className="text-[11px] text-red-500">{discountError}</p>}
                   </div>
                 )}
               </div>
@@ -435,16 +670,25 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[11px] font-medium text-secondary block mb-1">
+                    <label htmlFor="pos-cash-tendered" className="text-[11px] font-medium text-secondary block mb-1">
                       Cash Received from Customer (₹)
                     </label>
                     <input
+                      id="pos-cash-tendered"
                       type="number"
+                      min="0"
+                      max={ORDER_FIELD_LIMITS.CASH_TENDERED_MAX}
                       placeholder={`e.g. ${netTotal}`}
                       value={cashTendered}
-                      onChange={(e) => setCashTendered(e.target.value)}
-                      className="w-full px-3 py-2 text-sm font-bold text-theme rounded-xl bg-surface border border-theme focus:outline-none focus:ring-2 focus:ring-primary"
+                      onChange={handleCashTenderedChange}
+                      onBlur={() => setTouched((prev) => ({ ...prev, cash: true }))}
+                      className={`w-full px-3 py-2 text-sm font-bold text-theme rounded-xl bg-surface border focus:outline-none focus:ring-2 ${
+                        cashError
+                          ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                          : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
+                      }`}
                     />
+                    {cashError && <p className="text-[11px] text-red-500 mt-1">{cashError}</p>}
                   </div>
 
                   <div className="flex flex-col justify-center bg-surface border border-theme rounded-xl p-3 text-center">
@@ -460,7 +704,7 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
                     >
                       {numericTendered >= netTotal
                         ? formatCurrency(changeDue)
-                        : `Pending: ${formatCurrency(netTotal - numericTendered)}`}
+                        : `Pending: ${formatCurrency(Math.max(0, netTotal - numericTendered))}`}
                     </span>
                   </div>
                 </div>
@@ -543,16 +787,28 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-medium text-secondary block mb-1">
-                    UTR / Transaction Reference (Optional)
-                  </label>
+                  <FieldCounterLabel
+                    htmlFor="pos-upi-ref"
+                    label="UTR / Transaction Reference"
+                    optional
+                    count={paymentRef.length}
+                    max={ORDER_FIELD_LIMITS.PAYMENT_REF}
+                    hasError={Boolean(refError)}
+                  />
                   <input
+                    id="pos-upi-ref"
                     type="text"
                     placeholder="e.g. 329182910245"
                     value={paymentRef}
-                    onChange={(e) => setPaymentRef(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-surface border border-theme text-theme focus:outline-none focus:ring-1 focus:ring-primary"
+                    onChange={handlePaymentRefChange}
+                    onBlur={() => setTouched((prev) => ({ ...prev, ref: true }))}
+                    className={`w-full px-3 py-2 text-xs rounded-xl bg-surface border text-theme focus:outline-none focus:ring-2 ${
+                      refError
+                        ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                        : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
+                    }`}
                   />
+                  {refError && <p className="text-[11px] text-red-500 mt-1">{refError}</p>}
                 </div>
               </div>
             )}
@@ -568,28 +824,52 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[11px] font-medium text-secondary block mb-1">
-                      POS Machine Approval Code / Slip No
-                    </label>
+                    <FieldCounterLabel
+                      htmlFor="pos-card-ref"
+                      label="POS Approval / Slip No"
+                      optional
+                      count={paymentRef.length}
+                      max={ORDER_FIELD_LIMITS.PAYMENT_REF}
+                      hasError={Boolean(refError)}
+                    />
                     <input
+                      id="pos-card-ref"
                       type="text"
                       placeholder="e.g. TXN-84920"
                       value={paymentRef}
-                      onChange={(e) => setPaymentRef(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl bg-surface border border-theme text-theme focus:outline-none focus:ring-1 focus:ring-primary"
+                      onChange={handlePaymentRefChange}
+                      onBlur={() => setTouched((prev) => ({ ...prev, ref: true }))}
+                      className={`w-full px-3 py-2 text-xs rounded-xl bg-surface border text-theme focus:outline-none focus:ring-2 ${
+                        refError
+                          ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                          : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
+                      }`}
                     />
+                    {refError && <p className="text-[11px] text-red-500 mt-1">{refError}</p>}
                   </div>
                   <div>
-                    <label className="text-[11px] font-medium text-secondary block mb-1">
-                      Card Type / Notes
-                    </label>
+                    <FieldCounterLabel
+                      htmlFor="pos-card-note"
+                      label="Card Type / Notes"
+                      optional
+                      count={paymentNote.length}
+                      max={ORDER_FIELD_LIMITS.PAYMENT_NOTE}
+                      hasError={Boolean(noteError)}
+                    />
                     <input
+                      id="pos-card-note"
                       type="text"
                       placeholder="e.g. Visa Platinum (last 4: 4821)"
                       value={paymentNote}
-                      onChange={(e) => setPaymentNote(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl bg-surface border border-theme text-theme focus:outline-none focus:ring-1 focus:ring-primary"
+                      onChange={handlePaymentNoteChange}
+                      onBlur={() => setTouched((prev) => ({ ...prev, note: true }))}
+                      className={`w-full px-3 py-2 text-xs rounded-xl bg-surface border text-theme focus:outline-none focus:ring-2 ${
+                        noteError
+                          ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                          : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
+                      }`}
                     />
+                    {noteError && <p className="text-[11px] text-red-500 mt-1">{noteError}</p>}
                   </div>
                 </div>
               </div>
@@ -597,17 +877,29 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
 
             {/* Dynamic Tab Body: SPLIT / OTHER */}
             {paymentMethod === "other" && (
-              <div className="pt-2 space-y-3 bg-zinc-500/5 border border-zinc-500/20 rounded-xl p-4">
-                <label className="text-[11px] font-medium text-secondary block mb-1">
-                  Settlement Details / Split Note
-                </label>
+              <div className="pt-2 space-y-1 bg-zinc-500/5 border border-zinc-500/20 rounded-xl p-4">
+                <FieldCounterLabel
+                  htmlFor="pos-split-note"
+                  label="Settlement Details / Split Note"
+                  optional
+                  count={paymentNote.length}
+                  max={ORDER_FIELD_LIMITS.PAYMENT_NOTE}
+                  hasError={Boolean(noteError)}
+                />
                 <textarea
+                  id="pos-split-note"
                   rows={2}
                   placeholder="e.g. ₹500 Cash + ₹450 GPay paid by guest"
                   value={paymentNote}
-                  onChange={(e) => setPaymentNote(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-surface border border-theme text-theme focus:outline-none focus:ring-1 focus:ring-primary resize-none"
+                  onChange={handlePaymentNoteChange}
+                  onBlur={() => setTouched((prev) => ({ ...prev, note: true }))}
+                  className={`w-full px-3 py-2 text-xs rounded-xl bg-surface border text-theme focus:outline-none focus:ring-2 resize-none ${
+                    noteError
+                      ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                      : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
+                  }`}
                 />
+                {noteError && <p className="text-[11px] text-red-500 mt-1">{noteError}</p>}
               </div>
             )}
           </div>

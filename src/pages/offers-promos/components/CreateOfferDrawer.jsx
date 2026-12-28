@@ -5,13 +5,21 @@ import { useOffersStore } from "../../../store/offersStore";
 import { useMenuStore } from "../../../store/menuStore";
 import Button from "../../../components/ui/Button";
 import Input from "../../../components/ui/Input";
+import Textarea from "../../../components/ui/Textarea";
 import Select from "../../../components/ui/Select";
 import ImageUpload from "../../website/components/shared/ImageUpload";
+
+const OFFER_LIMITS = {
+  NAME: 120,
+  AMOUNT_MAX: 1000000,
+  REPEAT_DAYS_MAX: 365,
+  TERMS: 2000,
+};
 
 const OFFER_TYPES = [
   { id: "repeat_order", label: "Repeat Order Offer", description: "Reward customers who order again" },
   { id: "order_value", label: "Order Value-Based Offer", description: "Encourage higher order values" },
-  { id: "low_traffic", label: "Low-Traffic / Promotional Offer", description: "Promote specific days/items" }
+  { id: "low_traffic", label: "Low-Traffic / Promotional Offer", description: "Promote specific days/items" },
 ];
 
 const DAYS_OF_WEEK = [
@@ -21,7 +29,7 @@ const DAYS_OF_WEEK = [
   { value: "Thursday", label: "Thursday" },
   { value: "Friday", label: "Friday" },
   { value: "Saturday", label: "Saturday" },
-  { value: "Sunday", label: "Sunday" }
+  { value: "Sunday", label: "Sunday" },
 ];
 
 const toDateInputString = (dateVal) => {
@@ -38,10 +46,12 @@ const toDateInputString = (dateVal) => {
 export default function CreateOfferDrawer({ isOpen, onClose, editOffer }) {
   const { addOffer, updateOffer } = useOffersStore();
   const { menuItems, fetchMenuData } = useMenuStore();
-  
+
   const [step, setStep] = useState(editOffer ? 2 : 1);
   const [offerType, setOfferType] = useState(editOffer?.type || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [touched, setTouched] = useState({});
+
   const [formData, setFormData] = useState({
     name: editOffer?.name || "",
     benefitType: editOffer?.benefit?.type || "percentage",
@@ -58,7 +68,7 @@ export default function CreateOfferDrawer({ isOpen, onClose, editOffer }) {
     endDate: toDateInputString(editOffer?.validity?.endDate),
     terms: editOffer?.terms || "",
     image: editOffer?.image || "",
-    status: editOffer?.status === "inactive" ? "inactive" : "active"
+    status: editOffer?.status === "inactive" ? "inactive" : "active",
   });
 
   useEffect(() => {
@@ -67,8 +77,10 @@ export default function CreateOfferDrawer({ isOpen, onClose, editOffer }) {
     }
   }, [menuItems.length, fetchMenuData]);
 
-  // Sync state if editOffer changes
+  // Sync state if editOffer or drawer open changes
   useEffect(() => {
+    if (!isOpen) return;
+    setTouched({});
     if (editOffer) {
       setOfferType(editOffer.type || "order_value");
       setStep(2);
@@ -88,105 +100,176 @@ export default function CreateOfferDrawer({ isOpen, onClose, editOffer }) {
         endDate: toDateInputString(editOffer.validity?.endDate),
         terms: editOffer.terms || "",
         image: editOffer.image || "",
-        status: editOffer.status === "inactive" ? "inactive" : "active"
+        status: editOffer.status === "inactive" ? "inactive" : "active",
+      });
+    } else {
+      setOfferType("");
+      setStep(1);
+      setFormData({
+        name: "",
+        benefitType: "percentage",
+        benefitValue: "",
+        previousOrderAmount: "",
+        repeatWithinDays: "",
+        minimumOrderAmount: "",
+        promotionMode: "order_value",
+        dayType: "day_of_week",
+        dayOfWeek: "Tuesday",
+        specificDate: "",
+        menuItemId: "",
+        startDate: "",
+        endDate: "",
+        terms: "",
+        image: "",
+        status: "active",
       });
     }
-  }, [editOffer]);
+  }, [editOffer, isOpen]);
 
   const menuItemOptions = menuItems.map((item) => ({ value: item.id, label: item.name }));
 
   const handleChange = (field, value) => {
+    setTouched((prev) => ({ ...prev, [field]: true }));
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
+  const handleBlur = (field) => {
+    setTouched((prev) => ({ ...prev, [field]: true }));
+  };
+
+  const validateFields = (data = formData) => {
+    const errs = {};
+
+    const trimmedName = data.name.trim();
+    if (!trimmedName) {
+      errs.name = data.name.length > 0 ? "Offer name cannot contain only spaces." : "Offer name is required.";
+    } else if (trimmedName.length < 2) {
+      errs.name = "Offer name must be at least 2 characters.";
+    } else if (data.name.length > OFFER_LIMITS.NAME) {
+      errs.name = `Offer name cannot exceed ${OFFER_LIMITS.NAME} characters.`;
+    }
+
+    const discountVal = parseFloat(data.benefitValue);
+    if (String(data.benefitValue).trim() === "" || isNaN(discountVal) || discountVal <= 0) {
+      errs.benefitValue = "Discount value must be greater than 0.";
+    } else if (data.benefitType === "percentage" && (discountVal < 1 || discountVal > 100)) {
+      errs.benefitValue = "Percentage discount must be between 1% and 100%.";
+    } else if (data.benefitType === "flat" && discountVal > OFFER_LIMITS.AMOUNT_MAX) {
+      errs.benefitValue = `Flat discount cannot exceed ₹${OFFER_LIMITS.AMOUNT_MAX.toLocaleString("en-IN")}.`;
+    }
+
+    if (offerType === "repeat_order") {
+      const prevOrder = parseFloat(data.previousOrderAmount);
+      if (String(data.previousOrderAmount).trim() === "" || isNaN(prevOrder) || prevOrder <= 0) {
+        errs.previousOrderAmount = "Previous order amount must be greater than ₹0.";
+      } else if (prevOrder > OFFER_LIMITS.AMOUNT_MAX) {
+        errs.previousOrderAmount = `Amount cannot exceed ₹${OFFER_LIMITS.AMOUNT_MAX.toLocaleString("en-IN")}.`;
+      }
+
+      const repeatDays = Number(data.repeatWithinDays);
+      if (String(data.repeatWithinDays).trim() === "" || isNaN(repeatDays) || !Number.isInteger(repeatDays) || repeatDays < 1) {
+        errs.repeatWithinDays = "Enter a whole number of at least 1 day.";
+      } else if (repeatDays > OFFER_LIMITS.REPEAT_DAYS_MAX) {
+        errs.repeatWithinDays = `Repeat window cannot exceed ${OFFER_LIMITS.REPEAT_DAYS_MAX} days.`;
+      }
+    }
+
+    if (offerType === "order_value" || (offerType === "low_traffic" && data.promotionMode === "order_value")) {
+      const minAmount = parseFloat(data.minimumOrderAmount);
+      if (String(data.minimumOrderAmount).trim() === "" || isNaN(minAmount) || minAmount <= 0) {
+        errs.minimumOrderAmount = "Minimum order amount must be greater than ₹0.";
+      } else if (minAmount > OFFER_LIMITS.AMOUNT_MAX) {
+        errs.minimumOrderAmount = `Amount cannot exceed ₹${OFFER_LIMITS.AMOUNT_MAX.toLocaleString("en-IN")}.`;
+      }
+    }
+
+    if (offerType === "low_traffic") {
+      if (data.dayType === "specific_date" && !data.specificDate) {
+        errs.specificDate = "Please choose a specific date.";
+      }
+      if (data.promotionMode === "menu_item" && !data.menuItemId) {
+        errs.menuItemId = "Please select a target menu item.";
+      }
+    }
+
+    if (!data.startDate) {
+      errs.startDate = "Start date is required.";
+    }
+    if (!data.endDate) {
+      errs.endDate = "End date is required.";
+    } else if (data.startDate && new Date(data.endDate) < new Date(data.startDate)) {
+      errs.endDate = "End date cannot be earlier than start date.";
+    }
+
+    if (data.terms.length > OFFER_LIMITS.TERMS) {
+      errs.terms = `Terms & conditions cannot exceed ${OFFER_LIMITS.TERMS} characters.`;
+    } else if (data.terms.length > 0 && data.terms.trim().length === 0) {
+      errs.terms = "Terms & conditions cannot contain only spaces.";
+    }
+
+    return errs;
+  };
+
+  const liveErrors = step === 2 ? validateFields(formData) : {};
+  const errFor = (field) => (touched[field] ? liveErrors[field] : "");
+
   const handleSave = async () => {
-    if (!formData.name.trim()) {
-      toast.error("Please enter an offer name.");
+    setTouched({
+      name: true,
+      benefitValue: true,
+      previousOrderAmount: true,
+      repeatWithinDays: true,
+      minimumOrderAmount: true,
+      specificDate: true,
+      menuItemId: true,
+      startDate: true,
+      endDate: true,
+      terms: true,
+    });
+
+    const errs = validateFields(formData);
+    const firstErr = Object.values(errs)[0];
+    if (firstErr) {
+      toast.error(firstErr);
       return;
     }
 
     const discountVal = parseFloat(formData.benefitValue);
-    if (isNaN(discountVal) || discountVal <= 0) {
-      toast.error("Please enter a valid discount value greater than 0.");
-      return;
-    }
-
-    if (formData.benefitType === "percentage" && (discountVal < 1 || discountVal > 100)) {
-      toast.error("Percentage discount must be between 1% and 100%.");
-      return;
-    }
-
-    if (!formData.startDate || !formData.endDate) {
-      toast.error("Please select both start and end validity dates.");
-      return;
-    }
-
-    if (new Date(formData.endDate) < new Date(formData.startDate)) {
-      toast.error("End date cannot be earlier than start date.");
-      return;
-    }
-
     const offerData = {
       name: formData.name.trim(),
       type: offerType,
       benefit: {
         type: formData.benefitType,
-        value: discountVal
+        value: discountVal,
       },
       validity: {
         startDate: formData.startDate,
-        endDate: formData.endDate
+        endDate: formData.endDate,
       },
       terms: formData.terms.trim(),
       image: formData.image || "",
-      status: formData.status
+      status: formData.status,
     };
 
     if (offerType === "repeat_order") {
-      const prevOrder = parseFloat(formData.previousOrderAmount);
-      const repeatDays = parseInt(formData.repeatWithinDays, 10);
-
-      if (isNaN(prevOrder) || prevOrder <= 0) {
-        toast.error("Previous order amount must be a positive number.");
-        return;
-      }
-      if (isNaN(repeatDays) || repeatDays <= 0) {
-        toast.error("Repeat within days must be at least 1 day.");
-        return;
-      }
-
       Object.assign(offerData, {
-        previousOrderAmount: prevOrder,
-        repeatWithinDays: repeatDays
+        previousOrderAmount: parseFloat(formData.previousOrderAmount),
+        repeatWithinDays: parseInt(formData.repeatWithinDays, 10),
       });
     } else if (offerType === "order_value") {
-      const minAmount = parseFloat(formData.minimumOrderAmount);
-      if (isNaN(minAmount) || minAmount <= 0) {
-        toast.error("Minimum order amount must be a positive number.");
-        return;
-      }
       Object.assign(offerData, {
-        minimumOrderAmount: minAmount
+        minimumOrderAmount: parseFloat(formData.minimumOrderAmount),
       });
     } else if (offerType === "low_traffic") {
       if (formData.promotionMode === "order_value") {
-        const minAmount = parseFloat(formData.minimumOrderAmount);
-        if (isNaN(minAmount) || minAmount <= 0) {
-          toast.error("Minimum order amount must be a positive number.");
-          return;
-        }
         Object.assign(offerData, {
           promotionMode: "order_value",
           dayType: formData.dayType,
           dayOfWeek: formData.dayType === "day_of_week" ? formData.dayOfWeek : undefined,
           specificDate: formData.dayType === "specific_date" ? formData.specificDate : undefined,
-          minimumOrderAmount: minAmount
+          minimumOrderAmount: parseFloat(formData.minimumOrderAmount),
         });
       } else {
-        if (!formData.menuItemId) {
-          toast.error("Please select a target menu item.");
-          return;
-        }
         const selectedMenuItem = menuItems.find((m) => m.id === formData.menuItemId);
         Object.assign(offerData, {
           promotionMode: "menu_item",
@@ -194,7 +277,7 @@ export default function CreateOfferDrawer({ isOpen, onClose, editOffer }) {
           dayOfWeek: formData.dayType === "day_of_week" ? formData.dayOfWeek : undefined,
           specificDate: formData.dayType === "specific_date" ? formData.specificDate : undefined,
           menuItemId: formData.menuItemId,
-          menuItemName: selectedMenuItem?.name || ""
+          menuItemName: selectedMenuItem?.name || "",
         });
       }
     }
@@ -255,9 +338,14 @@ export default function CreateOfferDrawer({ isOpen, onClose, editOffer }) {
 
       <Input
         label="Offer Name"
+        required
+        maxLength={OFFER_LIMITS.NAME}
+        showCount
         value={formData.name}
-        onChange={(e) => handleChange("name", e.target.value)}
+        onChange={(e) => handleChange("name", e.target.value.slice(0, OFFER_LIMITS.NAME))}
+        onBlur={() => handleBlur("name")}
         placeholder="e.g., Tuesday Special, Big Order Bonus"
+        error={errFor("name")}
       />
 
       {/* Discount Type and Value */}
@@ -268,17 +356,20 @@ export default function CreateOfferDrawer({ isOpen, onClose, editOffer }) {
           onChange={(v) => handleChange("benefitType", v)}
           options={[
             { value: "percentage", label: "Percentage (%)" },
-            { value: "flat", label: "Flat Amount (₹)" }
+            { value: "flat", label: "Flat Amount (₹)" },
           ]}
         />
         <Input
           label={formData.benefitType === "percentage" ? "Discount (%)" : "Flat Discount (₹)"}
+          required
           type="number"
           min="1"
-          max={formData.benefitType === "percentage" ? "100" : undefined}
+          max={formData.benefitType === "percentage" ? 100 : OFFER_LIMITS.AMOUNT_MAX}
           value={formData.benefitValue}
           onChange={(e) => handleChange("benefitValue", e.target.value)}
+          onBlur={() => handleBlur("benefitValue")}
           placeholder={formData.benefitType === "percentage" ? "e.g., 15" : "e.g., 150"}
+          error={errFor("benefitValue")}
         />
       </div>
 
@@ -288,7 +379,7 @@ export default function CreateOfferDrawer({ isOpen, onClose, editOffer }) {
         onChange={(v) => handleChange("status", v)}
         options={[
           { value: "active", label: "Active" },
-          { value: "inactive", label: "Inactive" }
+          { value: "inactive", label: "Inactive" },
         ]}
       />
 
@@ -297,19 +388,27 @@ export default function CreateOfferDrawer({ isOpen, onClose, editOffer }) {
         <div className="grid grid-cols-2 gap-4">
           <Input
             label="Previous Order Min Amount (₹)"
+            required
             type="number"
             min="1"
+            max={OFFER_LIMITS.AMOUNT_MAX}
             value={formData.previousOrderAmount}
             onChange={(e) => handleChange("previousOrderAmount", e.target.value)}
+            onBlur={() => handleBlur("previousOrderAmount")}
             placeholder="1000"
+            error={errFor("previousOrderAmount")}
           />
           <Input
             label="Repeat Within (Days)"
+            required
             type="number"
             min="1"
+            max={OFFER_LIMITS.REPEAT_DAYS_MAX}
             value={formData.repeatWithinDays}
             onChange={(e) => handleChange("repeatWithinDays", e.target.value)}
+            onBlur={() => handleBlur("repeatWithinDays")}
             placeholder="7"
+            error={errFor("repeatWithinDays")}
           />
         </div>
       )}
@@ -318,11 +417,15 @@ export default function CreateOfferDrawer({ isOpen, onClose, editOffer }) {
       {offerType === "order_value" && (
         <Input
           label="Minimum Order Amount (₹)"
+          required
           type="number"
           min="1"
+          max={OFFER_LIMITS.AMOUNT_MAX}
           value={formData.minimumOrderAmount}
           onChange={(e) => handleChange("minimumOrderAmount", e.target.value)}
+          onBlur={() => handleBlur("minimumOrderAmount")}
           placeholder="1500"
+          error={errFor("minimumOrderAmount")}
         />
       )}
 
@@ -385,8 +488,11 @@ export default function CreateOfferDrawer({ isOpen, onClose, editOffer }) {
             ) : (
               <Input
                 type="date"
+                required
                 value={formData.specificDate}
                 onChange={(e) => handleChange("specificDate", e.target.value)}
+                onBlur={() => handleBlur("specificDate")}
+                error={errFor("specificDate")}
               />
             )}
           </div>
@@ -394,19 +500,25 @@ export default function CreateOfferDrawer({ isOpen, onClose, editOffer }) {
           {formData.promotionMode === "order_value" ? (
             <Input
               label="Minimum Order Amount (₹)"
+              required
               type="number"
               min="1"
+              max={OFFER_LIMITS.AMOUNT_MAX}
               value={formData.minimumOrderAmount}
               onChange={(e) => handleChange("minimumOrderAmount", e.target.value)}
+              onBlur={() => handleBlur("minimumOrderAmount")}
               placeholder="1000"
+              error={errFor("minimumOrderAmount")}
             />
           ) : (
             <Select
               label="Menu Item"
+              required
               value={formData.menuItemId}
               onChange={(v) => handleChange("menuItemId", v)}
               options={menuItemOptions}
               placeholder="Select menu item"
+              error={errFor("menuItemId")}
             />
           )}
         </>
@@ -416,29 +528,35 @@ export default function CreateOfferDrawer({ isOpen, onClose, editOffer }) {
       <div className="grid grid-cols-2 gap-4">
         <Input
           label="Start Date"
+          required
           type="date"
           value={formData.startDate}
           onChange={(e) => handleChange("startDate", e.target.value)}
+          onBlur={() => handleBlur("startDate")}
+          error={errFor("startDate")}
         />
         <Input
           label="End Date"
+          required
           type="date"
           min={formData.startDate || undefined}
           value={formData.endDate}
           onChange={(e) => handleChange("endDate", e.target.value)}
+          onBlur={() => handleBlur("endDate")}
+          error={errFor("endDate")}
         />
       </div>
 
-      <div>
-        <label className="text-sm font-medium text-theme block mb-1">Terms & Conditions</label>
-        <textarea
-          className="w-full px-3 py-2 rounded-lg border border-theme bg-surface text-theme text-sm focus:outline-none focus:border-primary"
-          rows={3}
-          value={formData.terms}
-          onChange={(e) => handleChange("terms", e.target.value)}
-          placeholder="Enter offer terms and conditions..."
-        />
-      </div>
+      <Textarea
+        label="Terms & Conditions"
+        rows={3}
+        maxLength={OFFER_LIMITS.TERMS}
+        value={formData.terms}
+        onChange={(e) => handleChange("terms", e.target.value.slice(0, OFFER_LIMITS.TERMS))}
+        onBlur={() => handleBlur("terms")}
+        placeholder="Enter offer terms and conditions..."
+        error={errFor("terms")}
+      />
 
       <ImageUpload
         label="Offer Dish / Promo Image (Optional)"

@@ -8,6 +8,7 @@ import EmptyState from "../../../components/ui/EmptyState";
 import Pagination from "../../../components/ui/Pagination";
 import CompletedSessionDetails from "./CompletedSessionDetails";
 import PaymentSlipModal from "../modals/PaymentSlipModal";
+import { ORDER_FIELD_LIMITS } from "../utils/orderValidation";
 
 export default function CompletedTab() {
   const { completedSessions, getTableName, orders } = useOrdersStore();
@@ -76,9 +77,15 @@ export default function CompletedTab() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col h-full">
-      <div className="flex-none mb-3 flex flex-col sm:flex-row gap-3">
-        <div className="flex-1">
-          <SearchInput value={search} onChange={setSearch} placeholder="Search sessions..." />
+      <div className="flex-none mb-3 flex flex-col sm:flex-row gap-3 items-start">
+        <div className="flex-1 w-full">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Search sessions..."
+            maxLength={ORDER_FIELD_LIMITS.SEARCH_QUERY}
+            showCount
+          />
         </div>
         <Select
           value={draftDate}

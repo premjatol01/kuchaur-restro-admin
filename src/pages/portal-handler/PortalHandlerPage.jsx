@@ -28,6 +28,7 @@ import RequestWaiterTab from "./components/RequestWaiterTab";
 import TableGamesTab from "./components/TableGamesTab";
 import OrderingOperationsTab from "./components/OrderingOperationsTab";
 import Button from "../../components/ui/Button";
+import { validatePortalBeforePublish } from "./utils/portalValidation";
 
 const TABS = [
   { id: "categories", label: "Top 5 Categories", icon: Layers, badge: "5 Slots" },
@@ -96,6 +97,11 @@ export default function PortalHandlerPage() {
   };
 
   const handlePublish = async () => {
+    const err = validatePortalBeforePublish(portalData);
+    if (err) {
+      toast.error(err);
+      return;
+    }
     await publishChanges();
   };
 

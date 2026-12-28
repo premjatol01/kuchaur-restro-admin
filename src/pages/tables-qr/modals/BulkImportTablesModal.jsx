@@ -16,6 +16,7 @@ export default function BulkImportTablesModal({ isOpen, onClose }) {
   const canUseDesignerQR = hasFeature("designer_qr");
 
   const [count, setCount] = useState("");
+  const [countTouched, setCountTouched] = useState(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState("plain");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -23,6 +24,8 @@ export default function BulkImportTablesModal({ isOpen, onClose }) {
     if (isOpen) {
       fetchQRTemplates();
       if (!profile) fetchProfile();
+      setCount("");
+      setCountTouched(false);
     }
   }, [isOpen, fetchQRTemplates, profile, fetchProfile]);
 
@@ -40,8 +43,24 @@ export default function BulkImportTablesModal({ isOpen, onClose }) {
     return maxNum + 1;
   }, [tables]);
 
-  const parsedCount = parseInt(count, 10);
-  const isValidCount = !isNaN(parsedCount) && parsedCount >= 1 && parsedCount <= remainingAllowed;
+  const trimmedCount = String(count).trim();
+  const parsedCount = Number(trimmedCount);
+  const isWholePositive =
+    trimmedCount !== "" && !Number.isNaN(parsedCount) && Number.isInteger(parsedCount) && parsedCount >= 1;
+  const isValidCount = isWholePositive && parsedCount <= remainingAllowed;
+
+  let countError = "";
+  if (countTouched || trimmedCount !== "") {
+    if (trimmedCount === "") {
+      countError = "Please enter how many tables to add.";
+    } else if (!Number.isInteger(parsedCount) || parsedCount < 1) {
+      countError = "Enter a valid whole number (at least 1).";
+    } else if (remainingAllowed === 0) {
+      countError = `Your ${planName} plan limit (${maxTables}) is already reached.`;
+    } else if (parsedCount > remainingAllowed) {
+      countError = `Maximum ${remainingAllowed} remaining tables allowed on your ${planName} plan.`;
+    }
+  }
 
   const activeTemplates = useMemo(() => {
     return qrTemplates.filter((t) => t.status === "active");
@@ -115,11 +134,21 @@ export default function BulkImportTablesModal({ isOpen, onClose }) {
               min="1"
               max={remainingAllowed}
               value={count}
-              onChange={(e) => setCount(e.target.value)}
+              onChange={(e) => {
+                setCountTouched(true);
+                setCount(e.target.value);
+              }}
+              onBlur={() => setCountTouched(true)}
               placeholder={`Enter count (1 to ${remainingAllowed || 1})`}
-              className="w-full px-4 py-2.5 rounded-xl border border-theme bg-surface text-theme text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+              className={`w-full px-4 py-2.5 rounded-xl border bg-surface text-theme text-sm focus:outline-none focus:ring-2 transition-all ${
+                countError
+                  ? "border-red-400 focus:ring-red-200"
+                  : "border-theme focus:ring-primary focus:border-transparent"
+              }`}
             />
           </div>
+
+          {countError && <p className="text-xs text-red-500 mt-1">{countError}</p>}
 
           {isValidCount && (
             <p className="text-xs text-secondary mt-1 flex items-center gap-1.5">

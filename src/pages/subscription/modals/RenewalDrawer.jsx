@@ -17,6 +17,7 @@ export default function RenewalDrawer({ isOpen, onClose }) {
   const { subscription, paymentConfig, requests, submitting, submitRenewal } = useSubscriptionStore();
   const [screenshot, setScreenshot] = useState(null); // { name, size, type, dataUrl }
   const [transactionRef, setTransactionRef] = useState("");
+  const [refTouched, setRefTouched] = useState(false);
   const [fileError, setFileError] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [reading, setReading] = useState(false);
@@ -27,12 +28,31 @@ export default function RenewalDrawer({ isOpen, onClose }) {
     if (isOpen) {
       setScreenshot(null);
       setTransactionRef("");
+      setRefTouched(false);
       setFileError("");
       setSubmitError("");
       setReading(false);
       setDragging(false);
     }
   }, [isOpen]);
+
+  const validateRef = () => {
+    const trimmed = transactionRef.trim();
+    if (transactionRef.length > 0 && trimmed.length === 0) {
+      return "Reference cannot contain only spaces.";
+    }
+    if (trimmed && trimmed.length < 3) {
+      return "Reference must be at least 3 characters.";
+    }
+    if (trimmed && !/^[A-Za-z0-9\-_/.@#:\s]+$/.test(trimmed)) {
+      return "Use only letters, numbers, spaces, and - _ / . @ # :";
+    }
+    if (transactionRef.length > 100) {
+      return "Reference cannot exceed 100 characters.";
+    }
+    return "";
+  };
+  const refError = refTouched || transactionRef.length > 0 ? validateRef() : "";
 
   if (!subscription || !paymentConfig) return null;
 
@@ -73,6 +93,12 @@ export default function RenewalDrawer({ isOpen, onClose }) {
   };
 
   const handleSubmit = async () => {
+    setRefTouched(true);
+    const rErr = validateRef();
+    if (rErr) {
+      toast.error(rErr);
+      return;
+    }
     if (!canSubmit) return;
     setSubmitError("");
     try {
@@ -212,9 +238,16 @@ export default function RenewalDrawer({ isOpen, onClose }) {
 
             <Input
               label="Transaction / UTR reference (optional)"
+              maxLength={100}
+              showCount
               placeholder="e.g., 402938451726"
               value={transactionRef}
-              onChange={(e) => setTransactionRef(e.target.value)}
+              onChange={(e) => {
+                setRefTouched(true);
+                setTransactionRef(e.target.value.slice(0, 100));
+              }}
+              onBlur={() => setRefTouched(true)}
+              error={refError}
             />
           </div>
         </FormSection>

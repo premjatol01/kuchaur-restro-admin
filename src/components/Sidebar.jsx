@@ -63,7 +63,7 @@ export default function Sidebar({ mobileOpen = false, onClose }) {
   const { user, logout, isLoggingOut } = useAuth();
   const { hasFeature } = useSubscriptionPlan();
 
-  const isProfileActive = location.pathname.startsWith("/account") || location.pathname.startsWith("/profile");
+  const isAccountActive = location.pathname.startsWith("/account");
   const isSettingsActive = location.pathname.startsWith("/settings");
 
   const roleInitials = user?.roleId === "manager"
@@ -188,7 +188,7 @@ export default function Sidebar({ mobileOpen = false, onClose }) {
                             collapsed ? "lg:justify-center lg:px-0" : ""
                           } ${
                             isActive
-                              ? "bg-surface-raised text-theme font-medium shadow-[inset_2px_0_0_var(--color-primary)]"
+                              ? "bg-surface-raised text-theme font-medium"
                               : "text-secondary hover:text-theme hover:bg-surface-raised/60 font-normal"
                           }`
                         }
@@ -229,8 +229,8 @@ export default function Sidebar({ mobileOpen = false, onClose }) {
         <div
           className={`border-t border-theme p-3 flex ${
             collapsed
-              ? "lg:flex-col lg:items-center gap-1"
-              : "items-center justify-between gap-1"
+              ? "lg:flex-col lg:items-center gap-2"
+              : "items-center gap-2"
           }`}
         >
           <button
@@ -238,14 +238,16 @@ export default function Sidebar({ mobileOpen = false, onClose }) {
             onClick={() => handleNavClick("/account")}
             title="Account"
             aria-label="Account"
-            className={`h-9 flex-1 rounded-lg flex items-center justify-center gap-2 px-2.5 text-sm transition-colors duration-150 cursor-pointer ${
-              isProfileActive
-                ? "bg-surface-raised text-theme font-medium shadow-[inset_0_-2px_0_var(--color-primary)]"
+            className={`h-9 rounded-lg flex items-center justify-center gap-2 text-sm transition-colors duration-150 cursor-pointer ${
+              collapsed ? "flex-1 px-2.5 lg:flex-none lg:w-9 lg:px-0" : "flex-1 px-2.5"
+            } ${
+              isAccountActive
+                ? "bg-surface-raised text-theme font-medium"
                 : "text-secondary hover:text-theme hover:bg-surface-raised/60"
             }`}
           >
-            <User size={16} strokeWidth={1.5} className={isProfileActive ? "text-primary" : ""} />
-            {!collapsed && <span className="text-xs lg:inline hidden">Account</span>}
+            <User size={16} strokeWidth={1.5} className={isAccountActive ? "text-primary" : ""} />
+            <span className={`text-xs ${collapsed ? "lg:hidden" : ""}`}>Account</span>
           </button>
 
           {(!user?.isStaff || user?.roleId === "admin") && (
@@ -254,14 +256,16 @@ export default function Sidebar({ mobileOpen = false, onClose }) {
               onClick={() => handleNavClick("/settings")}
               title="Settings"
               aria-label="Settings"
-              className={`h-9 flex-1 rounded-lg flex items-center justify-center gap-2 px-2.5 text-sm transition-colors duration-150 cursor-pointer ${
+              className={`h-9 rounded-lg flex items-center justify-center gap-2 text-sm transition-colors duration-150 cursor-pointer ${
+                collapsed ? "flex-1 px-2.5 lg:flex-none lg:w-9 lg:px-0" : "flex-1 px-2.5"
+              } ${
                 isSettingsActive
-                  ? "bg-surface-raised text-theme font-medium shadow-[inset_0_-2px_0_var(--color-primary)]"
+                  ? "bg-surface-raised text-theme font-medium"
                   : "text-secondary hover:text-theme hover:bg-surface-raised/60"
               }`}
             >
               <Settings size={16} strokeWidth={1.5} className={isSettingsActive ? "text-primary" : ""} />
-              {!collapsed && <span className="text-xs lg:inline hidden">Settings</span>}
+              <span className={`text-xs ${collapsed ? "lg:hidden" : ""}`}>Settings</span>
             </button>
           )}
 

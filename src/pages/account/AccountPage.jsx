@@ -117,9 +117,26 @@ export default function AccountPage() {
 
   const handleFieldChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
-    if (formErrors[field]) {
-      setFormErrors((prev) => ({ ...prev, [field]: "" }));
+
+    // Live per-field validation feedback while filling
+    let liveErr = "";
+    if (field === "name") {
+      if (!value.trim()) liveErr = "Full name is required";
+      else if (value.trim().length < 2) liveErr = "Name must be at least 2 characters";
+    } else if (field === "mobile") {
+      const clean = value.replace(/\D/g, "");
+      if (clean.length > 0 && clean.length < 10) liveErr = `Enter 10 digits (${clean.length}/10)`;
+      else if (clean.length === 10 && !/^[6-9]\d{9}$/.test(clean)) liveErr = "Mobile number must start with 6, 7, 8, or 9";
+    } else if (field === "city") {
+      if (!value.trim()) liveErr = "City is required";
+    } else if (field === "pincode") {
+      const pin = value.trim();
+      if (pin.length > 0 && formData.country === "India" && !/^\d{6}$/.test(pin)) {
+        liveErr = `Enter a valid 6-digit PIN code (${pin.length}/6)`;
+      }
     }
+
+    setFormErrors((prev) => ({ ...prev, [field]: liveErr }));
   };
 
   // Validation
@@ -414,9 +431,11 @@ export default function AccountPage() {
                 <Input
                   label="Administrator Name"
                   required
+                  maxLength={100}
+                  showCount
                   placeholder="e.g. John Doe"
                   value={formData.name}
-                  onChange={(e) => handleFieldChange("name", e.target.value)}
+                  onChange={(e) => handleFieldChange("name", e.target.value.slice(0, 100))}
                   error={formErrors.name}
                 />
               </div>
@@ -473,36 +492,44 @@ export default function AccountPage() {
               <div>
                 <Input
                   label="House / Building / Flat No."
+                  maxLength={150}
+                  showCount
                   placeholder="e.g. Shop 4 / Flat 12 / Plot 45"
                   value={formData.line1}
-                  onChange={(e) => handleFieldChange("line1", e.target.value)}
+                  onChange={(e) => handleFieldChange("line1", e.target.value.slice(0, 150))}
                 />
               </div>
 
               <div>
                 <Input
                   label="Street Address / Road"
+                  maxLength={150}
+                  showCount
                   placeholder="e.g. 123 Food Street, MG Road"
                   value={formData.line2}
-                  onChange={(e) => handleFieldChange("line2", e.target.value)}
+                  onChange={(e) => handleFieldChange("line2", e.target.value.slice(0, 150))}
                 />
               </div>
 
               <div>
                 <Input
                   label="Area / Locality"
+                  maxLength={100}
+                  showCount
                   placeholder="e.g. Shastri Nagar, Tilak Nagar"
                   value={formData.area}
-                  onChange={(e) => handleFieldChange("area", e.target.value)}
+                  onChange={(e) => handleFieldChange("area", e.target.value.slice(0, 100))}
                 />
               </div>
 
               <div>
                 <Input
                   label="Landmark"
+                  maxLength={100}
+                  showCount
                   placeholder="e.g. Opposite City Hospital"
                   value={formData.landmark}
-                  onChange={(e) => handleFieldChange("landmark", e.target.value)}
+                  onChange={(e) => handleFieldChange("landmark", e.target.value.slice(0, 100))}
                 />
               </div>
 
@@ -510,9 +537,11 @@ export default function AccountPage() {
                 <Input
                   label="City"
                   required
+                  maxLength={80}
+                  showCount
                   placeholder="e.g. Barmer, Mumbai, Jaipur"
                   value={formData.city}
-                  onChange={(e) => handleFieldChange("city", e.target.value)}
+                  onChange={(e) => handleFieldChange("city", e.target.value.slice(0, 80))}
                   error={formErrors.city}
                 />
               </div>
@@ -640,12 +669,19 @@ export default function AccountPage() {
                 <div className="relative">
                   <input
                     type={showNewPassword ? "text" : "password"}
+                    maxLength={100}
                     value={passwordData.newPassword}
                     onChange={(e) => {
-                      setPasswordData((prev) => ({ ...prev, newPassword: e.target.value }));
-                      if (passwordErrors.newPassword) {
-                        setPasswordErrors((prev) => ({ ...prev, newPassword: "" }));
-                      }
+                      const val = e.target.value;
+                      setPasswordData((prev) => ({ ...prev, newPassword: val }));
+                      setPasswordErrors((prev) => ({
+                        ...prev,
+                        newPassword: val && val.length < 6 ? `Minimum 6 characters required (${val.length}/6)` : "",
+                        confirmPassword:
+                          passwordData.confirmPassword && val !== passwordData.confirmPassword
+                            ? "Passwords do not match"
+                            : "",
+                      }));
                     }}
                     placeholder="Enter new password (min. 6 characters)"
                     className={`w-full px-3 py-2 pr-10 rounded-lg border text-sm text-theme bg-surface focus:outline-none transition-colors ${
@@ -674,12 +710,16 @@ export default function AccountPage() {
                 <div className="relative">
                   <input
                     type={showConfirmPassword ? "text" : "password"}
+                    maxLength={100}
                     value={passwordData.confirmPassword}
                     onChange={(e) => {
-                      setPasswordData((prev) => ({ ...prev, confirmPassword: e.target.value }));
-                      if (passwordErrors.confirmPassword) {
-                        setPasswordErrors((prev) => ({ ...prev, confirmPassword: "" }));
-                      }
+                      const val = e.target.value;
+                      setPasswordData((prev) => ({ ...prev, confirmPassword: val }));
+                      setPasswordErrors((prev) => ({
+                        ...prev,
+                        confirmPassword:
+                          val && val !== passwordData.newPassword ? "Passwords do not match" : "",
+                      }));
                     }}
                     placeholder="Re-enter new password"
                     className={`w-full px-3 py-2 pr-10 rounded-lg border text-sm text-theme bg-surface focus:outline-none transition-colors ${

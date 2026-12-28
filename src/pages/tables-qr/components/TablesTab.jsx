@@ -147,9 +147,9 @@ import { downloadQRCode, downloadAllQRCodes } from "../utils/qrDownload";
     return (
       <div className="flex-1 min-h-0 flex flex-col h-full">
         {/* Top Filter Bar - Row 1: Search & Filter */}
-        <div className="flex-none mb-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="flex-none mb-3 flex flex-col sm:flex-row items-stretch sm:items-start gap-3">
           <div className="flex-1">
-            <SearchInput value={search} onChange={setSearch} placeholder="Search tables..." />
+            <SearchInput value={search} onChange={setSearch} placeholder="Search tables..." maxLength={60} showCount />
           </div>
           <div className="flex items-center gap-2">
             <Select

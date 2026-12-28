@@ -4,6 +4,8 @@ import { Tag, ExternalLink, ArrowRight, CheckCircle2, XCircle, Info } from "luci
 import { usePortalHandlerStore } from "../../../store/portalHandlerStore";
 import { useOffersStore } from "../../../store/offersStore";
 import Button from "../../../components/ui/Button";
+import FieldCounterLabel from "../../orders/components/FieldCounterLabel";
+import { PORTAL_LIMITS, validatePortalText } from "../utils/portalValidation";
 
 export default function PortalOffersTab() {
   const navigate = useNavigate();
@@ -92,45 +94,90 @@ export default function PortalOffersTab() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-theme mb-1">
-              Section Title
-            </label>
-            <input
-              type="text"
-              value={portalOffers.title || ""}
-              onChange={(e) => updateOffersContent({ title: e.target.value })}
-              placeholder="e.g. Special Table Offers & Promos"
-              className="w-full px-3 py-2 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
+            <FieldCounterLabel
+              htmlFor="portal-offers-title"
+              label="Section Title"
+              count={(portalOffers.title || "").length}
+              max={PORTAL_LIMITS.OFFER_TITLE}
+              hasError={Boolean(validatePortalText(portalOffers.title, { label: "Section Title", min: 3, max: PORTAL_LIMITS.OFFER_TITLE }))}
             />
+            <input
+              id="portal-offers-title"
+              type="text"
+              maxLength={PORTAL_LIMITS.OFFER_TITLE}
+              value={portalOffers.title || ""}
+              onChange={(e) => updateOffersContent({ title: e.target.value.slice(0, PORTAL_LIMITS.OFFER_TITLE) })}
+              placeholder="e.g. Special Table Offers & Promos"
+              className={`w-full px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none ${
+                validatePortalText(portalOffers.title, { label: "Section Title", min: 3, max: PORTAL_LIMITS.OFFER_TITLE })
+                  ? "border-red-400 focus:border-red-500"
+                  : "border-theme focus:border-primary"
+              }`}
+            />
+            {validatePortalText(portalOffers.title, { label: "Section Title", min: 3, max: PORTAL_LIMITS.OFFER_TITLE }) && (
+              <p className="text-[11px] text-red-500 mt-1">
+                {validatePortalText(portalOffers.title, { label: "Section Title", min: 3, max: PORTAL_LIMITS.OFFER_TITLE })}
+              </p>
+            )}
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-theme mb-1">
-              Section Subtitle
-            </label>
-            <input
-              type="text"
-              value={portalOffers.subtitle || ""}
-              onChange={(e) => updateOffersContent({ subtitle: e.target.value })}
-              placeholder="e.g. Applicable directly to your dine-in table order at checkout"
-              className="w-full px-3 py-2 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
+            <FieldCounterLabel
+              htmlFor="portal-offers-subtitle"
+              label="Section Subtitle"
+              count={(portalOffers.subtitle || "").length}
+              max={PORTAL_LIMITS.OFFER_SUBTITLE}
+              hasError={Boolean(validatePortalText(portalOffers.subtitle, { label: "Section Subtitle", min: 3, max: PORTAL_LIMITS.OFFER_SUBTITLE }))}
             />
+            <input
+              id="portal-offers-subtitle"
+              type="text"
+              maxLength={PORTAL_LIMITS.OFFER_SUBTITLE}
+              value={portalOffers.subtitle || ""}
+              onChange={(e) => updateOffersContent({ subtitle: e.target.value.slice(0, PORTAL_LIMITS.OFFER_SUBTITLE) })}
+              placeholder="e.g. Applicable directly to your dine-in table order at checkout"
+              className={`w-full px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none ${
+                validatePortalText(portalOffers.subtitle, { label: "Section Subtitle", min: 3, max: PORTAL_LIMITS.OFFER_SUBTITLE })
+                  ? "border-red-400 focus:border-red-500"
+                  : "border-theme focus:border-primary"
+              }`}
+            />
+            {validatePortalText(portalOffers.subtitle, { label: "Section Subtitle", min: 3, max: PORTAL_LIMITS.OFFER_SUBTITLE }) && (
+              <p className="text-[11px] text-red-500 mt-1">
+                {validatePortalText(portalOffers.subtitle, { label: "Section Subtitle", min: 3, max: PORTAL_LIMITS.OFFER_SUBTITLE })}
+              </p>
+            )}
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-theme mb-1">
-            Announcement Note / Instructions for Diners
-          </label>
+          <FieldCounterLabel
+            htmlFor="portal-offers-announcement"
+            label="Announcement Note / Instructions for Diners"
+            count={(portalOffers.bannerAnnouncement || "").length}
+            max={PORTAL_LIMITS.OFFER_ANNOUNCEMENT}
+            hasError={Boolean(validatePortalText(portalOffers.bannerAnnouncement, { label: "Announcement Note", min: 3, max: PORTAL_LIMITS.OFFER_ANNOUNCEMENT }))}
+          />
           <input
+            id="portal-offers-announcement"
             type="text"
+            maxLength={PORTAL_LIMITS.OFFER_ANNOUNCEMENT}
             value={portalOffers.bannerAnnouncement || ""}
             onChange={(e) =>
-              updateOffersContent({ bannerAnnouncement: e.target.value })
+              updateOffersContent({ bannerAnnouncement: e.target.value.slice(0, PORTAL_LIMITS.OFFER_ANNOUNCEMENT) })
             }
             placeholder="e.g. Show active coupon code to your server or apply directly in table session"
-            className="w-full px-3 py-2 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
+            className={`w-full px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none ${
+              validatePortalText(portalOffers.bannerAnnouncement, { label: "Announcement Note", min: 3, max: PORTAL_LIMITS.OFFER_ANNOUNCEMENT })
+                ? "border-red-400 focus:border-red-500"
+                : "border-theme focus:border-primary"
+            }`}
           />
+          {validatePortalText(portalOffers.bannerAnnouncement, { label: "Announcement Note", min: 3, max: PORTAL_LIMITS.OFFER_ANNOUNCEMENT }) && (
+            <p className="text-[11px] text-red-500 mt-1">
+              {validatePortalText(portalOffers.bannerAnnouncement, { label: "Announcement Note", min: 3, max: PORTAL_LIMITS.OFFER_ANNOUNCEMENT })}
+            </p>
+          )}
         </div>
       </div>
 

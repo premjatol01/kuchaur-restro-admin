@@ -15,6 +15,7 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
   const [previewUrl, setPreviewUrl] = useState(null);
   const [transactionRef, setTransactionRef] = useState("");
   const [userNote, setUserNote] = useState("");
+  const [touched, setTouched] = useState({ ref: false, note: false });
   const [copied, setCopied] = useState(false);
   const [fileError, setFileError] = useState("");
 
@@ -24,10 +25,36 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
       setPreviewUrl(null);
       setTransactionRef("");
       setUserNote("");
+      setTouched({ ref: false, note: false });
       setFileError("");
       setCopied(false);
     }
   }, [isOpen]);
+
+  const validateFields = () => {
+    const errs = {};
+    const trimmedRef = transactionRef.trim();
+    if (transactionRef.length > 0 && trimmedRef.length === 0) {
+      errs.ref = "Transaction reference cannot contain only spaces.";
+    } else if (trimmedRef && trimmedRef.length < 3) {
+      errs.ref = "Transaction reference must be at least 3 characters.";
+    } else if (trimmedRef && !/^[A-Za-z0-9\-_/.@#:\s]+$/.test(trimmedRef)) {
+      errs.ref = "Use only letters, numbers, spaces, and - _ / . @ # :";
+    } else if (transactionRef.length > 100) {
+      errs.ref = "Cannot exceed 100 characters.";
+    }
+
+    if (userNote.length > 0 && userNote.trim().length === 0) {
+      errs.note = "Note cannot contain only spaces.";
+    } else if (userNote.length > 500) {
+      errs.note = "Note cannot exceed 500 characters.";
+    }
+    return errs;
+  };
+
+  const liveErrors = validateFields();
+  const refError = touched.ref || transactionRef.length > 0 ? liveErrors.ref : "";
+  const noteError = touched.note || userNote.length > 0 ? liveErrors.note : "";
 
   if (!targetPackage) return null;
 
@@ -87,8 +114,15 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setTouched({ ref: true, note: true });
     if (!isTrial && !screenshotFile) {
       setFileError("Please upload your payment screenshot.");
+      return;
+    }
+    const errs = validateFields();
+    const firstErr = errs.ref || errs.note;
+    if (firstErr) {
+      toast.error(firstErr);
       return;
     }
 
@@ -162,9 +196,16 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
             <div className="pt-2 border-t border-emerald-500/20">
               <Input
                 label="Optional Note / Remarks"
+                maxLength={500}
+                showCount
                 placeholder="e.g., Excited to try KuchAur for our cafe!"
                 value={userNote}
-                onChange={(e) => setUserNote(e.target.value)}
+                onChange={(e) => {
+                  setTouched((prev) => ({ ...prev, note: true }));
+                  setUserNote(e.target.value.slice(0, 500));
+                }}
+                onBlur={() => setTouched((prev) => ({ ...prev, note: true }))}
+                error={noteError}
               />
             </div>
           </div>
@@ -224,16 +265,30 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input
                   label="Transaction ID / UTR Number"
+                  maxLength={100}
+                  showCount
                   placeholder="e.g., 402198765432"
                   value={transactionRef}
-                  onChange={(e) => setTransactionRef(e.target.value)}
-                  helper="12-digit UTR from your UPI payment app"
+                  onChange={(e) => {
+                    setTouched((prev) => ({ ...prev, ref: true }));
+                    setTransactionRef(e.target.value.slice(0, 100));
+                  }}
+                  onBlur={() => setTouched((prev) => ({ ...prev, ref: true }))}
+                  hint="12-digit UTR from your UPI payment app"
+                  error={refError}
                 />
                 <Input
                   label="Optional Note"
+                  maxLength={500}
+                  showCount
                   placeholder="e.g., Paid via HDFC account"
                   value={userNote}
-                  onChange={(e) => setUserNote(e.target.value)}
+                  onChange={(e) => {
+                    setTouched((prev) => ({ ...prev, note: true }));
+                    setUserNote(e.target.value.slice(0, 500));
+                  }}
+                  onBlur={() => setTouched((prev) => ({ ...prev, note: true }))}
+                  error={noteError}
                 />
               </div>
 

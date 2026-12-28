@@ -16,6 +16,8 @@ export default function InviteMemberModal({ isOpen, onClose, editingMember = nul
   const [phone, setPhone] = useState("");
   const [roleId, setRoleId] = useState("manager");
   const [selectedPermissions, setSelectedPermissions] = useState([]);
+  const [touched, setTouched] = useState({ name: false, email: false, phone: false });
+  const [phoneWarning, setPhoneWarning] = useState("");
   const [error, setError] = useState("");
 
   const isEditing = Boolean(editingMember);
@@ -24,10 +26,12 @@ export default function InviteMemberModal({ isOpen, onClose, editingMember = nul
   useEffect(() => {
     if (isOpen) {
       setError("");
+      setPhoneWarning("");
+      setTouched({ name: false, email: false, phone: false });
       if (editingMember) {
         setName(editingMember.name || "");
         setEmail(editingMember.email || "");
-        setPhone(editingMember.phone || "");
+        setPhone(String(editingMember.phone || "").replace(/\D/g, "").slice(-10));
         setRoleId(editingMember.roleId || "manager");
         setSelectedPermissions(editingMember.permissions || []);
       } else {
@@ -40,6 +44,44 @@ export default function InviteMemberModal({ isOpen, onClose, editingMember = nul
       }
     }
   }, [isOpen, editingMember, roles]);
+
+  const validateFields = () => {
+    const errs = {};
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      errs.name = name.length > 0 ? "Name cannot contain only spaces." : "Full name is required.";
+    } else if (trimmedName.length < 2) {
+      errs.name = "Full name must be at least 2 characters.";
+    } else if (name.length > 100) {
+      errs.name = "Full name cannot exceed 100 characters.";
+    }
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      errs.email = "Email address is required.";
+    } else if (trimmedEmail.length > 120) {
+      errs.email = "Email address cannot exceed 120 characters.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      errs.email = "Enter a valid email address (e.g. name@restaurant.com).";
+    }
+
+    if (phone) {
+      if (phone.length < 10) {
+        errs.phone = `Enter a 10-digit mobile number (${phone.length}/10 digits).`;
+      } else if (!/^[6-9]\d{9}$/.test(phone)) {
+        errs.phone = "Mobile number must start with 6, 7, 8, or 9.";
+      }
+    } else if (phoneWarning) {
+      errs.phone = phoneWarning;
+    }
+
+    return errs;
+  };
+
+  const liveErrors = validateFields();
+  const nameError = touched.name ? liveErrors.name : "";
+  const emailError = touched.email ? liveErrors.email : "";
+  const phoneError = phone.length > 0 || phoneWarning ? liveErrors.phone : "";
 
   // When role changes and not editing, update permissions to role default
   const handleRoleChange = (newRoleId) => {
@@ -68,14 +110,14 @@ export default function InviteMemberModal({ isOpen, onClose, editingMember = nul
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!name.trim()) {
-      setError("Please provide the staff member's full name.");
+    setTouched({ name: true, email: true, phone: true });
+    const errs = validateFields();
+    const firstErr = errs.name || errs.email || errs.phone;
+    if (firstErr) {
+      setError(firstErr);
       return;
     }
-    if (!email.trim() || !email.includes("@")) {
-      setError("Please provide a valid staff email address for account activation.");
-      return;
-    }
+    setError("");
 
     try {
       if (isEditing) {
@@ -131,8 +173,15 @@ export default function InviteMemberModal({ isOpen, onClose, editingMember = nul
           <Input
             label="Full Name"
             placeholder="e.g. Ramesh Chandra"
+            maxLength={100}
+            showCount
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setTouched((prev) => ({ ...prev, name: true }));
+              setName(e.target.value.slice(0, 100));
+            }}
+            onBlur={() => setTouched((prev) => ({ ...prev, name: true }))}
+            error={nameError}
             required
           />
 
@@ -140,18 +189,37 @@ export default function InviteMemberModal({ isOpen, onClose, editingMember = nul
             label="Staff Email Address"
             type="email"
             placeholder="e.g. ramesh@restaurant.com"
+            maxLength={120}
+            showCount
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            helper="Activation invite link will be sent to this email"
+            onChange={(e) => {
+              setTouched((prev) => ({ ...prev, email: true }));
+              setEmail(e.target.value.slice(0, 120));
+            }}
+            onBlur={() => setTouched((prev) => ({ ...prev, email: true }))}
+            hint="Activation invite link will be sent to this email"
+            error={emailError}
             required
             disabled={isEditing && editingMember?.isOwner}
           />
 
           <Input
             label="Mobile Phone (Optional)"
+            type="tel"
+            inputMode="numeric"
             placeholder="10-digit mobile number"
+            maxLength={10}
+            showCount
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => {
+              const raw = e.target.value;
+              setTouched((prev) => ({ ...prev, phone: true }));
+              const hasNonDigits = /[^\d]/.test(raw);
+              setPhoneWarning(hasNonDigits ? "Mobile number can contain digits (0-9) only." : "");
+              setPhone(raw.replace(/\D/g, "").slice(0, 10));
+            }}
+            onBlur={() => setTouched((prev) => ({ ...prev, phone: true }))}
+            error={phoneError}
           />
 
           <div>

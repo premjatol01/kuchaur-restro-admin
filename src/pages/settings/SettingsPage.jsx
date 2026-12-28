@@ -74,6 +74,38 @@ export default function SettingsPage() {
   const DEFAULT_SECTIONS = ["Main Hall", "AC Dining", "Balcony", "Outdoor", "Rooftop", "Lounge"];
   const [floorSections, setFloorSections] = useState(DEFAULT_SECTIONS);
   const [newSectionInput, setNewSectionInput] = useState("");
+  const [sectionTouched, setSectionTouched] = useState(false);
+
+  const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+  const trimmedGstNumber = gstNumber.trim().toUpperCase();
+  const gstNumberError =
+    gstEnabled && trimmedGstNumber.length > 0 && !GSTIN_REGEX.test(trimmedGstNumber)
+      ? `Enter a valid 15-character GSTIN (${trimmedGstNumber.length}/15, e.g. 27AAAAA0000A1Z5).`
+      : "";
+
+  const rawGstPct = String(gstPercentage ?? "").trim();
+  const numGstPct = Number(rawGstPct);
+  const gstPercentageError =
+    gstEnabled && (rawGstPct === "" || Number.isNaN(numGstPct) || numGstPct < 0 || numGstPct > 100)
+      ? "GST rate must be between 0% and 100%."
+      : "";
+
+  const trimmedSection = newSectionInput.trim();
+  let newSectionError = "";
+  if (sectionTouched || newSectionInput.length > 0) {
+    if (!trimmedSection && newSectionInput.length > 0) {
+      newSectionError = "Category name cannot contain only spaces.";
+    } else if (trimmedSection && trimmedSection.length < 2) {
+      newSectionError = "Category name must be at least 2 characters.";
+    } else if (
+      trimmedSection &&
+      floorSections.some((s) => s.toLowerCase() === trimmedSection.toLowerCase())
+    ) {
+      newSectionError = `"${trimmedSection}" category already exists.`;
+    } else if (newSectionInput.length >= 60) {
+      newSectionError = "Maximum 60 characters reached.";
+    }
+  }
 
   const [socialLinks, setSocialLinks] = useState({
     instagram: "",
@@ -115,8 +147,16 @@ export default function SettingsPage() {
   }, [profile]);
 
   const handleAddSection = () => {
+    setSectionTouched(true);
     const trimmed = newSectionInput.trim();
-    if (!trimmed) return;
+    if (!trimmed) {
+      toast.error("Please enter a category name.");
+      return;
+    }
+    if (trimmed.length < 2) {
+      toast.error("Category name must be at least 2 characters.");
+      return;
+    }
 
     const exists = floorSections.some(
       (s) => s.toLowerCase() === trimmed.toLowerCase()
@@ -128,6 +168,7 @@ export default function SettingsPage() {
 
     setFloorSections([...floorSections, trimmed]);
     setNewSectionInput("");
+    setSectionTouched(false);
     toast.success(`Added "${trimmed}". Click "Save Settings" to persist.`);
   };
 
@@ -147,6 +188,15 @@ export default function SettingsPage() {
 
   const handleSave = async (e) => {
     e?.preventDefault();
+    if (gstNumberError) {
+      toast.error(gstNumberError);
+      return;
+    }
+    if (gstPercentageError) {
+      toast.error(gstPercentageError);
+      return;
+    }
+
     setSaving(true);
     try {
       const payload = {
@@ -237,9 +287,22 @@ export default function SettingsPage() {
             <div className="space-y-6">
               {/* GSTIN / Number */}
               <div>
-                <label className="block text-sm font-medium text-theme mb-1">
-                  GSTIN (Goods and Services Tax Identification Number)
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="block text-sm font-medium text-theme">
+                    GSTIN (Goods and Services Tax Identification Number)
+                  </label>
+                  <span
+                    className={`text-[11px] font-mono-tabular ${
+                      gstNumberError
+                        ? "text-red-500 font-medium"
+                        : trimmedGstNumber.length === 15
+                        ? "text-emerald-600 font-medium"
+                        : "text-muted"
+                    }`}
+                  >
+                    {gstNumber.length}/15
+                  </span>
+                </div>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-secondary">
                     <Building2 size={16} />
@@ -247,15 +310,23 @@ export default function SettingsPage() {
                   <input
                     type="text"
                     value={gstNumber}
-                    onChange={(e) => setGstNumber(e.target.value.toUpperCase())}
+                    onChange={(e) => setGstNumber(e.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 15))}
                     placeholder="e.g. 27AAAAA0000A1Z5"
                     maxLength={15}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-theme bg-surface text-theme font-mono uppercase text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                    className={`w-full pl-10 pr-4 py-2.5 rounded-xl border bg-surface text-theme font-mono uppercase text-sm focus:outline-none focus:ring-2 ${
+                      gstNumberError
+                        ? "border-red-400 focus:ring-red-200 focus:border-red-500"
+                        : "border-theme focus:ring-primary/20 focus:border-primary"
+                    }`}
                   />
                 </div>
-                <p className="text-[11px] text-secondary mt-1">
-                  Printed on digital receipts and shown on final customer invoices.
-                </p>
+                {gstNumberError ? (
+                  <p className="text-xs text-red-500 mt-1">{gstNumberError}</p>
+                ) : (
+                  <p className="text-[11px] text-secondary mt-1">
+                    Printed on digital receipts and shown on final customer invoices.
+                  </p>
+                )}
               </div>
 
               {/* Tax Percentage */}
@@ -292,13 +363,18 @@ export default function SettingsPage() {
                       step={0.1}
                       value={gstPercentage}
                       onChange={(e) => setGstPercentage(e.target.value)}
-                      className="w-full pr-8 pl-3.5 py-2 rounded-xl border border-theme bg-surface text-theme text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                      className={`w-full pr-8 pl-3.5 py-2 rounded-xl border bg-surface text-theme text-sm font-semibold focus:outline-none focus:ring-2 ${
+                        gstPercentageError
+                          ? "border-red-400 focus:ring-red-200 focus:border-red-500"
+                          : "border-theme focus:ring-primary/20 focus:border-primary"
+                      }`}
                     />
                     <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-secondary text-sm font-bold">
                       %
                     </div>
                   </div>
                 </div>
+                {gstPercentageError && <p className="text-xs text-red-500 mt-1">{gstPercentageError}</p>}
               </div>
 
               {/* Charge Type */}
@@ -451,32 +527,47 @@ export default function SettingsPage() {
 
         <div className="space-y-4">
           {/* Add New Section Input */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <div className="relative flex-1">
-              <input
-                type="text"
-                value={newSectionInput}
-                onChange={(e) => setNewSectionInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleAddSection();
-                  }
-                }}
-                placeholder="e.g. Garden Patio, VIP Lounge, Terrace, Bar Counter..."
-                className="w-full h-9 px-3.5 rounded-xl border border-theme bg-surface text-sm text-theme outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary placeholder:text-muted"
-              />
+          <div className="space-y-1">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <div className="relative flex-1">
+                <input
+                  type="text"
+                  maxLength={60}
+                  value={newSectionInput}
+                  onChange={(e) => {
+                    setSectionTouched(true);
+                    setNewSectionInput(e.target.value.slice(0, 60));
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddSection();
+                    }
+                  }}
+                  placeholder="e.g. Garden Patio, VIP Lounge, Terrace, Bar Counter..."
+                  className={`w-full h-9 pl-3.5 pr-14 rounded-xl border bg-surface text-sm text-theme outline-none focus:ring-2 placeholder:text-muted ${
+                    newSectionError
+                      ? "border-red-400 focus:ring-red-200 focus:border-red-500"
+                      : "border-theme focus:ring-primary/20 focus:border-primary"
+                  }`}
+                />
+                {newSectionInput.length > 0 && (
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-mono-tabular text-muted pointer-events-none">
+                    {newSectionInput.length}/60
+                  </span>
+                )}
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleAddSection}
+                className="shrink-0"
+              >
+                <Plus size={15} />
+                <span>Add category</span>
+              </Button>
             </div>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={handleAddSection}
-              disabled={!newSectionInput.trim()}
-              className="shrink-0"
-            >
-              <Plus size={15} />
-              <span>Add category</span>
-            </Button>
+            {newSectionError && <p className="text-xs text-red-500">{newSectionError}</p>}
           </div>
 
           {/* Active Section Tags */}

@@ -127,9 +127,9 @@ export default function MenuItemsTab() {
   return (
     <div className="flex-1 min-h-0 flex flex-col h-full">
       {/* Top Controls Bar */}
-      <div className="flex-none mb-4 flex flex-col sm:flex-row gap-3">
-        <div className="flex-1">
-          <SearchInput value={search} onChange={setSearch} placeholder="Search items..." />
+      <div className="flex-none mb-4 flex flex-col sm:flex-row items-start gap-3">
+        <div className="flex-1 w-full">
+          <SearchInput value={search} onChange={setSearch} placeholder="Search items..." maxLength={60} showCount />
         </div>
         
         <Button variant="secondary" onClick={handleOpenFilters}>

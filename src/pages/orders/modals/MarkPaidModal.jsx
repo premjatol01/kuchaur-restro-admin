@@ -7,7 +7,7 @@ import ModalShell from "./ModalShell";
 import RemoveItemModal from "./RemoveItemModal";
 import PaymentSlipModal from "./PaymentSlipModal";
 import Select from "../../../components/ui/Select";
-import { ICON_BTN, ITEM_STATUS_OPTIONS, TINT_SOFT, btn } from "../constants";
+import { ITEM_STATUS_OPTIONS, btn } from "../constants";
 import {
   formatCurrency,
   getActiveQty,
@@ -19,6 +19,12 @@ import {
   getSessionTotal,
   getUnresolvedItems,
 } from "../utils/orderUtils";
+import FieldCounterLabel from "../components/FieldCounterLabel";
+import {
+  ORDER_FIELD_LIMITS,
+  validatePaymentNote,
+  validatePaymentRef,
+} from "../utils/orderValidation";
 
 // Confirmation step before a bill is marked as paid.
 // If any item is still Pending / Under Process, an alert lists them and the
@@ -53,6 +59,11 @@ export default function MarkPaidModal({ sessionId, onClose }) {
   const chargeType = profile?.gstSettings?.chargeType || "exclusive";
 
   const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [paymentRef, setPaymentRef] = useState("");
+  const [paymentNote, setPaymentNote] = useState("");
+  const [refLimitMsg, setRefLimitMsg] = useState("");
+  const [noteLimitMsg, setNoteLimitMsg] = useState("");
+  const [touched, setTouched] = useState({ ref: false, note: false });
   const [removeTarget, setRemoveTarget] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isServingAll, setIsServingAll] = useState(false);
@@ -79,6 +90,39 @@ export default function MarkPaidModal({ sessionId, onClose }) {
   const cancelledTotal = sessionOrders.reduce((sum, o) => sum + getCancelledAmount(o), 0);
   const tableName = getTableName(session.tableId);
 
+  const refError =
+    (touched.ref || paymentRef.length > 0 ? validatePaymentRef(paymentRef) : "") || refLimitMsg;
+  const noteError =
+    (touched.note || paymentNote.length > 0 ? validatePaymentNote(paymentNote) : "") || noteLimitMsg;
+
+  const handlePaymentRefChange = (e) => {
+    let val = e.target.value;
+    setTouched((prev) => ({ ...prev, ref: true }));
+    if (val.length > ORDER_FIELD_LIMITS.PAYMENT_REF) {
+      val = val.slice(0, ORDER_FIELD_LIMITS.PAYMENT_REF);
+      setRefLimitMsg(`Maximum ${ORDER_FIELD_LIMITS.PAYMENT_REF} characters reached.`);
+    } else if (val.length === ORDER_FIELD_LIMITS.PAYMENT_REF) {
+      setRefLimitMsg(`Maximum ${ORDER_FIELD_LIMITS.PAYMENT_REF} characters reached.`);
+    } else {
+      setRefLimitMsg("");
+    }
+    setPaymentRef(val);
+  };
+
+  const handlePaymentNoteChange = (e) => {
+    let val = e.target.value;
+    setTouched((prev) => ({ ...prev, note: true }));
+    if (val.length > ORDER_FIELD_LIMITS.PAYMENT_NOTE) {
+      val = val.slice(0, ORDER_FIELD_LIMITS.PAYMENT_NOTE);
+      setNoteLimitMsg(`Maximum ${ORDER_FIELD_LIMITS.PAYMENT_NOTE} characters reached.`);
+    } else if (val.length === ORDER_FIELD_LIMITS.PAYMENT_NOTE) {
+      setNoteLimitMsg(`Maximum ${ORDER_FIELD_LIMITS.PAYMENT_NOTE} characters reached.`);
+    } else {
+      setNoteLimitMsg("");
+    }
+    setPaymentNote(val);
+  };
+
   const handleServeAll = async () => {
     setIsServingAll(true);
     try {
@@ -92,9 +136,23 @@ export default function MarkPaidModal({ sessionId, onClose }) {
   };
 
   const handleConfirm = async () => {
+    setTouched({ ref: true, note: true });
+    const nextRefErr = validatePaymentRef(paymentRef);
+    const nextNoteErr = validatePaymentNote(paymentNote);
+    const firstErr = nextRefErr || nextNoteErr;
+    if (firstErr) {
+      toast.error(firstErr);
+      return;
+    }
+
     setIsSubmitting(true);
     try {
-      const res = await markSessionPaid(session.id, paymentMethod, true);
+      const payload = {
+        paymentMethod,
+        ...(paymentRef.trim() ? { paymentRef: paymentRef.trim() } : {}),
+        ...(paymentNote.trim() ? { paymentNote: paymentNote.trim() } : {}),
+      };
+      const res = await markSessionPaid(session.id, payload, true);
       if (res && !res.ok) {
         toast.error(res.message || "Failed to mark session as paid.");
         return;
@@ -104,6 +162,8 @@ export default function MarkPaidModal({ sessionId, onClose }) {
         ...session,
         ...(res?.data || {}),
         paymentMethod,
+        paymentRef: paymentRef.trim() || null,
+        paymentNote: paymentNote.trim() || null,
         paymentStatus: "paid",
         paidAt: new Date().toISOString(),
         closedAt: new Date().toISOString(),
@@ -121,7 +181,7 @@ export default function MarkPaidModal({ sessionId, onClose }) {
         title={`Collect Payment — ${tableName}`}
         subtitle={`Session #${session.sessionNumber}`}
         onClose={onClose}
-        maxWidth="max-w-2xl"
+        size="lg"
       >
         <div className="space-y-5">
           {/* Unresolved items banner */}
@@ -281,6 +341,65 @@ export default function MarkPaidModal({ sessionId, onClose }) {
               ))}
             </div>
           </fieldset>
+
+          {/* Optional payment reference & note */}
+          <div className="space-y-3">
+            <div>
+              <FieldCounterLabel
+                htmlFor="payment-ref"
+                label={paymentMethod === "cash" ? "Receipt / Reference No." : "Transaction / UTR Reference"}
+                optional
+                count={paymentRef.length}
+                max={ORDER_FIELD_LIMITS.PAYMENT_REF}
+                hasError={Boolean(refError)}
+              />
+              <input
+                id="payment-ref"
+                type="text"
+                value={paymentRef}
+                onChange={handlePaymentRefChange}
+                onBlur={() => setTouched((prev) => ({ ...prev, ref: true }))}
+                placeholder={
+                  paymentMethod === "upi"
+                    ? "e.g. UPI Ref / UTR number"
+                    : paymentMethod === "card"
+                    ? "e.g. Card approval code / last 4 digits"
+                    : "e.g. Cash voucher or bill reference"
+                }
+                className={`w-full px-3 py-2 rounded-lg border text-sm text-theme bg-surface transition-colors placeholder:text-secondary focus:outline-none focus:ring-2 ${
+                  refError
+                    ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                    : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
+                }`}
+              />
+              {refError && <p className="text-xs text-red-500 mt-1">{refError}</p>}
+            </div>
+
+            <div>
+              <FieldCounterLabel
+                htmlFor="payment-note"
+                label="Payment Note"
+                optional
+                count={paymentNote.length}
+                max={ORDER_FIELD_LIMITS.PAYMENT_NOTE}
+                hasError={Boolean(noteError)}
+              />
+              <textarea
+                id="payment-note"
+                rows={2}
+                value={paymentNote}
+                onChange={handlePaymentNoteChange}
+                onBlur={() => setTouched((prev) => ({ ...prev, note: true }))}
+                placeholder="Any remarks about split payment or settlement..."
+                className={`w-full px-3 py-2 rounded-lg border text-sm text-theme bg-surface transition-colors placeholder:text-secondary focus:outline-none focus:ring-2 ${
+                  noteError
+                    ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                    : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
+                }`}
+              />
+              {noteError && <p className="text-xs text-red-500 mt-1">{noteError}</p>}
+            </div>
+          </div>
 
           {/* Actions */}
           <div className="flex justify-end gap-2 pt-2 border-t border-theme">

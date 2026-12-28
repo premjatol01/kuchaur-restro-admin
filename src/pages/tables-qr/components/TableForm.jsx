@@ -31,12 +31,14 @@ export default function TableForm({ isOpen, onClose, editTable }) {
 
   const [form, setForm] = useState({
     tableId: "",
-    capacity: 4,
+    capacity: "4",
     section: "Main Hall",
     status: "active",
     selectedTemplateId: null,
   });
   const [errors, setErrors] = useState({});
+  const [touched, setTouched] = useState({ tableId: false, capacity: false });
+  const [tableLimitMsg, setTableLimitMsg] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -99,7 +101,7 @@ export default function TableForm({ isOpen, onClose, editTable }) {
       const cleanNum = String(rawNum).replace(/^table\s*/i, "").trim();
       setForm({
         tableId: cleanNum,
-        capacity: liveEditTable?.capacity || editTable?.capacity || 4,
+        capacity: String(liveEditTable?.capacity || editTable?.capacity || 4),
         section: liveEditTable?.section || editTable?.section || "Main Hall",
         status: liveEditTable?.status || editTable.status || "active",
         selectedTemplateId: initialTemplateId,
@@ -107,20 +109,27 @@ export default function TableForm({ isOpen, onClose, editTable }) {
     } else {
       setForm({
         tableId: "",
-        capacity: 4,
+        capacity: "4",
         section: "Main Hall",
         status: "active",
         selectedTemplateId: null,
       });
     }
     setErrors({});
+    setTouched({ tableId: false, capacity: false });
+    setTableLimitMsg("");
   }, [isOpen, editTable?.id, initialTemplateId]);
 
-  const validate = () => {
+  const validateFields = (nextForm = form) => {
     const errs = {};
-    const tableNo = form.tableId.replace(/^table\s*/i, "").trim();
-    if (!tableNo) errs.tableId = "Table Number is required";
-    else if (
+    const tableNo = nextForm.tableId.replace(/^table\s*/i, "").trim();
+    if (!tableNo) {
+      errs.tableId = "Table number is required";
+    } else if (tableNo.length > 40) {
+      errs.tableId = "Table number cannot exceed 40 characters";
+    } else if (!/^[A-Za-z0-9\s\-_/]+$/.test(tableNo)) {
+      errs.tableId = "Use only letters, numbers, spaces, -, _, or /";
+    } else if (
       tables.some(
         (t) =>
           (t.tableNo || t.tableId || "").replace(/^table\s*/i, "").trim().toLowerCase() === tableNo.toLowerCase() &&
@@ -131,6 +140,22 @@ export default function TableForm({ isOpen, onClose, editTable }) {
     } else if (!editTable && tables.length >= (maxTables || 50)) {
       errs.tableId = `Table limit reached (${maxTables || 50} max for ${planName || "Standard"} plan)`;
     }
+
+    const rawCap = String(nextForm.capacity ?? "").trim();
+    const numCap = Number(rawCap);
+    if (!rawCap || Number.isNaN(numCap) || !Number.isInteger(numCap) || numCap < 1 || numCap > 200) {
+      errs.capacity = "Seats must be between 1 and 200";
+    }
+    return errs;
+  };
+
+  const liveErrors = validateFields(form);
+  const tableIdError = (touched.tableId ? liveErrors.tableId : errors.tableId) || tableLimitMsg;
+  const capacityError = touched.capacity ? liveErrors.capacity : errors.capacity;
+
+  const validate = () => {
+    setTouched({ tableId: true, capacity: true });
+    const errs = validateFields(form);
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -210,8 +235,29 @@ export default function TableForm({ isOpen, onClose, editTable }) {
         <FormSection title="Table Details">
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-theme block">Table Number <span className="text-red-500">*</span></label>
-              <div className="relative flex rounded-xl border border-theme bg-surface overflow-hidden focus-within:ring-2 focus-within:ring-primary focus-within:border-transparent transition-all">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-sm font-medium text-theme block">
+                  Table Number <span className="text-red-500">*</span>
+                </label>
+                <span
+                  className={`text-[11px] font-mono-tabular ${
+                    tableIdError || form.tableId.length >= 40
+                      ? "text-red-500 font-medium"
+                      : form.tableId.length >= 34
+                      ? "text-amber-600 font-medium"
+                      : "text-muted"
+                  }`}
+                >
+                  {form.tableId.length}/40
+                </span>
+              </div>
+              <div
+                className={`relative flex rounded-xl border bg-surface overflow-hidden focus-within:ring-2 transition-all ${
+                  tableIdError
+                    ? "border-red-400 focus-within:ring-red-200"
+                    : "border-theme focus-within:ring-primary focus-within:border-transparent"
+                }`}
+              >
                 <span className="inline-flex items-center px-3.5 bg-primary-light/30 border-r border-theme text-sm font-bold text-primary select-none">
                   Table
                 </span>
@@ -219,11 +265,24 @@ export default function TableForm({ isOpen, onClose, editTable }) {
                   type="text"
                   placeholder="e.g. 1, 2, 12..."
                   value={form.tableId}
-                  onChange={(e) => setForm({ ...form, tableId: e.target.value.replace(/^table\s*/i, "") })}
+                  onChange={(e) => {
+                    let cleaned = e.target.value.replace(/^table\s*/i, "");
+                    setTouched((prev) => ({ ...prev, tableId: true }));
+                    if (cleaned.length > 40) {
+                      cleaned = cleaned.slice(0, 40);
+                      setTableLimitMsg("Maximum 40 characters reached.");
+                    } else if (cleaned.length === 40) {
+                      setTableLimitMsg("Maximum 40 characters reached.");
+                    } else {
+                      setTableLimitMsg("");
+                    }
+                    setForm({ ...form, tableId: cleaned });
+                  }}
+                  onBlur={() => setTouched((prev) => ({ ...prev, tableId: true }))}
                   className="flex-1 px-3.5 py-2.5 bg-transparent text-sm text-theme outline-none font-medium placeholder:text-secondary/50"
                 />
               </div>
-              {errors.tableId && <p className="text-xs text-red-500 mt-1">{errors.tableId}</p>}
+              {tableIdError && <p className="text-xs text-red-500 mt-1">{tableIdError}</p>}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -232,11 +291,20 @@ export default function TableForm({ isOpen, onClose, editTable }) {
                 <input
                   type="number"
                   min="1"
-                  max="50"
+                  max="200"
                   value={form.capacity}
-                  onChange={(e) => setForm({ ...form, capacity: Math.max(1, parseInt(e.target.value) || 1) })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-theme bg-surface text-sm text-theme outline-none focus:ring-2 focus:ring-primary"
+                  onChange={(e) => {
+                    setTouched((prev) => ({ ...prev, capacity: true }));
+                    setForm({ ...form, capacity: e.target.value });
+                  }}
+                  onBlur={() => setTouched((prev) => ({ ...prev, capacity: true }))}
+                  className={`w-full px-3.5 py-2.5 rounded-xl border bg-surface text-sm text-theme outline-none focus:ring-2 ${
+                    capacityError
+                      ? "border-red-400 focus:ring-red-200"
+                      : "border-theme focus:ring-primary"
+                  }`}
                 />
+                {capacityError && <p className="text-xs text-red-500 mt-1">{capacityError}</p>}
               </div>
 
               <div className="space-y-1.5">

@@ -333,9 +333,9 @@ export default function OffersPromosPage() {
     <div className="flex flex-col h-[calc(100vh-7rem)]">
       {/* Top Filter Bar */}
       <div className="flex-none mb-3">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="flex-1">
-            <SearchInput value={search} onChange={setSearch} placeholder="Search offers by name..." />
+        <div className="flex flex-col sm:flex-row items-start gap-3">
+          <div className="flex-1 w-full">
+            <SearchInput value={search} onChange={setSearch} placeholder="Search offers by name..." maxLength={60} showCount />
           </div>
           <Select
             value={draftType}

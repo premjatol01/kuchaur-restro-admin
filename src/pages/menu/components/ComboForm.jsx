@@ -10,6 +10,10 @@ import SearchInput from "../../../components/ui/SearchInput";
 import Button from "../../../components/ui/Button";
 import FormSection from "../../../components/ui/FormSection";
 
+const COMBO_NAME_MAX = 120;
+const COMBO_DESC_MAX = 1000;
+const COMBO_PRICE_MAX = 1000000;
+
 export default function ComboForm({ isOpen, onClose, editCombo }) {
   const { menuItems, categories, addCombo, updateCombo } = useMenuStore();
   const [form, setForm] = useState({
@@ -20,7 +24,13 @@ export default function ComboForm({ isOpen, onClose, editCombo }) {
     price: "",
     status: "available",
   });
-  const [errors, setErrors] = useState({});
+  const [touched, setTouched] = useState({
+    name: false,
+    description: false,
+    itemIds: false,
+    price: false,
+  });
+  const [saving, setSaving] = useState(false);
   const [itemSearch, setItemSearch] = useState("");
 
   useEffect(() => {
@@ -36,7 +46,7 @@ export default function ComboForm({ isOpen, onClose, editCombo }) {
     } else {
       setForm({ name: "", description: "", image: null, itemIds: [], price: "", status: "available" });
     }
-    setErrors({});
+    setTouched({ name: false, description: false, itemIds: false, price: false });
     setItemSearch("");
   }, [editCombo, isOpen]);
 
@@ -67,6 +77,7 @@ export default function ComboForm({ isOpen, onClose, editCombo }) {
   }, [menuItems, categories, itemSearch]);
 
   const toggleItem = (itemId) => {
+    setTouched((prev) => ({ ...prev, itemIds: true }));
     setForm((prev) => ({
       ...prev,
       itemIds: prev.itemIds.includes(itemId)
@@ -75,25 +86,68 @@ export default function ComboForm({ isOpen, onClose, editCombo }) {
     }));
   };
 
-  const validate = () => {
+  const validateFields = (nextForm = form) => {
     const errs = {};
-    if (!form.name.trim()) errs.name = "Combo name is required";
-    if (form.itemIds.length === 0) errs.itemIds = "Select at least one menu item";
-    if (!form.price || isNaN(form.price) || Number(form.price) <= 0) errs.price = "Valid price is required";
-    setErrors(errs);
-    return Object.keys(errs).length === 0;
+    const trimmedName = nextForm.name.trim();
+    if (!trimmedName) {
+      errs.name = nextForm.name.length > 0 ? "Combo name cannot contain only spaces" : "Combo name is required";
+    } else if (trimmedName.length < 2) {
+      errs.name = "Combo name must be at least 2 characters";
+    } else if (nextForm.name.length > COMBO_NAME_MAX) {
+      errs.name = `Combo name cannot exceed ${COMBO_NAME_MAX} characters`;
+    }
+
+    if (nextForm.description.length > COMBO_DESC_MAX) {
+      errs.description = `Description cannot exceed ${COMBO_DESC_MAX} characters`;
+    } else if (nextForm.description.length > 0 && nextForm.description.trim().length === 0) {
+      errs.description = "Description cannot contain only spaces";
+    }
+
+    if (nextForm.itemIds.length === 0) {
+      errs.itemIds = "Select at least one menu item";
+    }
+
+    const rawPrice = String(nextForm.price ?? "").trim();
+    const numPrice = Number(rawPrice);
+    if (!rawPrice || Number.isNaN(numPrice) || numPrice <= 0) {
+      errs.price = "Combo price must be greater than ₹0";
+    } else if (numPrice > COMBO_PRICE_MAX) {
+      errs.price = `Combo price cannot exceed ₹${COMBO_PRICE_MAX.toLocaleString("en-IN")}`;
+    }
+
+    return errs;
   };
 
+  const liveErrors = validateFields(form);
+  const nameError = touched.name ? liveErrors.name : "";
+  const descriptionError = touched.description ? liveErrors.description : "";
+  const itemIdsError = touched.itemIds ? liveErrors.itemIds : "";
+  const priceError = touched.price ? liveErrors.price : "";
+
   const handleSubmit = async () => {
-    if (!validate()) return;
+    setTouched({ name: true, description: true, itemIds: true, price: true });
+    const errs = validateFields(form);
+    const firstErr = errs.name || errs.description || errs.itemIds || errs.price;
+    if (firstErr) {
+      toast.error(firstErr);
+      return;
+    }
+
+    setSaving(true);
     try {
       let imageUrl = form.image;
       if (form.image instanceof File) {
         const uploadRes = await menuApi.uploadImage(form.image);
         imageUrl = uploadRes.data?.data?.url || uploadRes.data?.url || imageUrl;
       }
-      
-      const payload = { ...form, price: Number(form.price), image: imageUrl };
+
+      const payload = {
+        ...form,
+        name: form.name.trim(),
+        description: form.description.trim(),
+        price: Number(form.price),
+        image: imageUrl,
+      };
 
       if (editCombo) {
         await updateCombo(editCombo.id, payload);
@@ -105,6 +159,8 @@ export default function ComboForm({ isOpen, onClose, editCombo }) {
       onClose();
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to save combo");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -116,16 +172,28 @@ export default function ComboForm({ isOpen, onClose, editCombo }) {
             <Input
               label="Combo Name"
               required
+              maxLength={COMBO_NAME_MAX}
+              showCount
               placeholder="e.g., Burger Combo"
               value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              error={errors.name}
+              onChange={(e) => {
+                setTouched((prev) => ({ ...prev, name: true }));
+                setForm({ ...form, name: e.target.value.slice(0, COMBO_NAME_MAX) });
+              }}
+              onBlur={() => setTouched((prev) => ({ ...prev, name: true }))}
+              error={nameError}
             />
             <Textarea
               label="Description"
+              maxLength={COMBO_DESC_MAX}
               placeholder="Describe this combo..."
               value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              onChange={(e) => {
+                setTouched((prev) => ({ ...prev, description: true }));
+                setForm({ ...form, description: e.target.value.slice(0, COMBO_DESC_MAX) });
+              }}
+              onBlur={() => setTouched((prev) => ({ ...prev, description: true }))}
+              error={descriptionError}
               rows={3}
             />
           </div>
@@ -140,14 +208,24 @@ export default function ComboForm({ isOpen, onClose, editCombo }) {
 
         <FormSection title="Select Menu Items">
           {menuItems.length > 0 && (
-            <div className="flex items-center gap-3 mb-3">
+            <div className="flex items-start gap-3 mb-3">
               <div className="flex-1">
-                <SearchInput value={itemSearch} onChange={setItemSearch} placeholder="Search items by name or category..." />
+                <SearchInput
+                  value={itemSearch}
+                  onChange={setItemSearch}
+                  placeholder="Search items by name or category..."
+                  maxLength={60}
+                  showCount
+                />
               </div>
-              <span className="text-xs text-secondary whitespace-nowrap">{form.itemIds.length} selected</span>
+              <span className="text-xs text-secondary whitespace-nowrap pt-2.5">{form.itemIds.length} selected</span>
             </div>
           )}
-          <div className="space-y-2 max-h-60 overflow-y-auto border border-theme rounded-lg p-2">
+          <div
+            className={`space-y-2 max-h-60 overflow-y-auto border rounded-lg p-2 ${
+              itemIdsError ? "border-red-400" : "border-theme"
+            }`}
+          >
             {menuItems.length === 0 ? (
               <p className="text-sm text-secondary p-2">No menu items available. Create menu items first.</p>
             ) : visibleItems.length === 0 ? (
@@ -177,7 +255,7 @@ export default function ComboForm({ isOpen, onClose, editCombo }) {
               ))
             )}
           </div>
-          {errors.itemIds && <p className="text-xs text-red-500 mt-1">{errors.itemIds}</p>}
+          {itemIdsError && <p className="text-xs text-red-500 mt-1">{itemIdsError}</p>}
         </FormSection>
 
         {form.itemIds.length > 0 && (
@@ -207,12 +285,18 @@ export default function ComboForm({ isOpen, onClose, editCombo }) {
               label="Combo Price"
               required
               type="number"
+              min="1"
+              max={COMBO_PRICE_MAX}
               placeholder="399"
               value={form.price}
-              onChange={(e) => setForm({ ...form, price: e.target.value })}
-              error={errors.price}
+              onChange={(e) => {
+                setTouched((prev) => ({ ...prev, price: true }));
+                setForm({ ...form, price: e.target.value });
+              }}
+              onBlur={() => setTouched((prev) => ({ ...prev, price: true }))}
+              error={priceError}
             />
-            {form.price && originalTotal > 0 && (
+            {form.price && originalTotal > 0 && !priceError && (
               <div className={`text-sm ${savings > 0 ? "text-green-600" : "text-secondary"}`}>
                 {savings > 0 ? `You save ₹${savings}` : originalTotal - Number(form.price) < 0 ? "Price is higher than original total" : "No savings"}
               </div>
@@ -246,8 +330,8 @@ export default function ComboForm({ isOpen, onClose, editCombo }) {
         </FormSection>
 
         <div className="flex gap-3 pt-4 border-t border-theme">
-          <Button variant="secondary" className="flex-1" onClick={onClose}>Cancel</Button>
-          <Button className="flex-1" onClick={handleSubmit}>{editCombo ? "Save Changes" : "Create Combo"}</Button>
+          <Button variant="secondary" className="flex-1" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button className="flex-1" onClick={handleSubmit} loading={saving}>{editCombo ? "Save Changes" : "Create Combo"}</Button>
         </div>
       </div>
     </Drawer>

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import {
   SlidersHorizontal,
   CheckCircle2,
@@ -13,6 +13,12 @@ import {
   ExternalLink
 } from "lucide-react";
 import { usePortalHandlerStore } from "../../../store/portalHandlerStore";
+import FieldCounterLabel from "../../orders/components/FieldCounterLabel";
+import {
+  PORTAL_LIMITS,
+  validateGeofenceRadius,
+  validatePortalUrl,
+} from "../utils/portalValidation";
 
 export default function OrderingOperationsTab() {
   const { portalData, updateOperations } = usePortalHandlerStore();
@@ -42,6 +48,20 @@ export default function OrderingOperationsTab() {
     googleReviewUrl: portalData?.socialMedia?.googleReview?.reviewUrl || "",
   };
 
+  const [radiusInput, setRadiusInput] = useState(String(geofencing.radiusMeters ?? 100));
+  useEffect(() => {
+    setRadiusInput(String(geofencing.radiusMeters ?? 100));
+  }, [geofencing.radiusMeters]);
+
+  const radiusError = geofencing.enabled ? validateGeofenceRadius(radiusInput) : "";
+  const googleReviewUrlError =
+    sessionEndRedirect.target === "google_review"
+      ? validatePortalUrl(sessionEndRedirect.googleReviewUrl, {
+          label: "Google Maps Review Link",
+          required: true,
+        })
+      : "";
+
   const handleToggle = (key) => {
     updateOperations({ [key]: !operations[key] });
   };
@@ -55,11 +75,14 @@ export default function OrderingOperationsTab() {
     });
   };
 
-  const handleGeofenceRadius = (radius) => {
+  const handleGeofenceRadius = (rawVal) => {
+    const str = String(rawVal);
+    setRadiusInput(str);
+    const num = Number(str);
     updateOperations({
       geofencing: {
         ...geofencing,
-        radiusMeters: radius,
+        radiusMeters: str === "" || Number.isNaN(num) ? "" : num,
       },
     });
   };
@@ -313,17 +336,22 @@ export default function OrderingOperationsTab() {
                 ))}
               </div>
 
-              <div className="flex items-center gap-2 pt-1">
-                <span className="text-xs text-secondary shrink-0">Custom radius:</span>
-                <input
-                  type="number"
-                  min="10"
-                  max="5000"
-                  value={geofencing.radiusMeters || 100}
-                  onChange={(e) => handleGeofenceRadius(Math.max(10, Number(e.target.value) || 10))}
-                  className="w-28 h-8 px-2.5 text-xs bg-surface border border-theme rounded-lg text-theme focus:outline-none focus:border-primary"
-                />
-                <span className="text-xs text-secondary">meters</span>
+              <div className="space-y-1 pt-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-secondary shrink-0">Custom radius:</span>
+                  <input
+                    type="number"
+                    min={PORTAL_LIMITS.GEOFENCE_MIN}
+                    max={PORTAL_LIMITS.GEOFENCE_MAX}
+                    value={radiusInput}
+                    onChange={(e) => handleGeofenceRadius(e.target.value)}
+                    className={`w-28 h-8 px-2.5 text-xs bg-surface border rounded-lg text-theme focus:outline-none ${
+                      radiusError ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
+                    }`}
+                  />
+                  <span className="text-xs text-secondary">meters (10 – 5,000)</span>
+                </div>
+                {radiusError && <p className="text-[11px] text-red-500">{radiusError}</p>}
               </div>
 
               <p className="text-[11px] text-secondary bg-primary-light/20 p-2.5 rounded-lg border border-primary/20 leading-relaxed">
@@ -404,16 +432,30 @@ export default function OrderingOperationsTab() {
 
         {sessionEndRedirect.target === "google_review" && (
           <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-50/50 dark:bg-amber-950/20 space-y-2">
-            <label className="block text-xs font-semibold text-theme">
-              Google Maps Review Link:
-            </label>
-            <input
-              type="text"
-              value={sessionEndRedirect.googleReviewUrl || ""}
-              onChange={(e) => handleGoogleReviewUrl(e.target.value)}
-              placeholder="e.g. https://g.page/r/your-restaurant/review or https://maps.app.goo.gl/..."
-              className="w-full h-9 px-3 text-xs bg-surface border border-theme rounded-lg text-theme placeholder:text-secondary/60 focus:outline-none focus:border-amber-500"
+            <FieldCounterLabel
+              htmlFor="ops-google-review-url"
+              label="Google Maps Review Link"
+              required
+              count={(sessionEndRedirect.googleReviewUrl || "").length}
+              max={PORTAL_LIMITS.SOCIAL_URL}
+              hasError={Boolean(googleReviewUrlError)}
             />
+            <input
+              id="ops-google-review-url"
+              type="text"
+              maxLength={PORTAL_LIMITS.SOCIAL_URL}
+              value={sessionEndRedirect.googleReviewUrl || ""}
+              onChange={(e) => handleGoogleReviewUrl(e.target.value.slice(0, PORTAL_LIMITS.SOCIAL_URL))}
+              placeholder="e.g. https://g.page/r/your-restaurant/review or https://maps.app.goo.gl/..."
+              className={`w-full h-9 px-3 text-xs bg-surface border rounded-lg text-theme placeholder:text-secondary/60 focus:outline-none ${
+                googleReviewUrlError
+                  ? "border-red-400 focus:border-red-500"
+                  : "border-theme focus:border-amber-500"
+              }`}
+            />
+            {googleReviewUrlError && (
+              <p className="text-[11px] text-red-500">{googleReviewUrlError}</p>
+            )}
             <p className="text-[11px] text-secondary">
               💡 <strong>Tip:</strong> You can copy your review link from your Google Business Profile (Click "Ask for reviews" → Copy link).
             </p>

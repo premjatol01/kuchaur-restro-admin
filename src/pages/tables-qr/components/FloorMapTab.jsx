@@ -39,6 +39,7 @@ import ManualOrderDrawer from "../../orders/components/ManualOrderDrawer";
 import Button from "../../../components/ui/Button";
 import SearchInput from "../../../components/ui/SearchInput";
 import { useProfileStore } from "../../../store/profileStore";
+import { ORDER_FIELD_LIMITS } from "../../orders/utils/orderValidation";
 
   export default function FloorMapTab({ onSwitchToList }) {
     const navigate = useNavigate();
@@ -331,13 +332,16 @@ import { useProfileStore } from "../../../store/profileStore";
           </div>
 
           {/* ─── 3. SEARCH & TAKE ORDER ROW ─────────────────────────────── */}
-          <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div className="flex flex-wrap items-start justify-between gap-3 shrink-0">
             {/* Left: Search */}
             <div className="w-full sm:w-72">
               <SearchInput
                 value={search}
                 onChange={setSearch}
+                delay={150}
                 placeholder="Filter table or section..."
+                maxLength={ORDER_FIELD_LIMITS.SEARCH_QUERY}
+                showCount
               />
             </div>
 

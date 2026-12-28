@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { Flame, Plus, Trash2, Search, CheckCircle2 } from "lucide-react";
+import { Flame, Plus, Trash2, CheckCircle2 } from "lucide-react";
 import { usePortalHandlerStore } from "../../../store/portalHandlerStore";
 import { useMenuStore } from "../../../store/menuStore";
 import Button from "../../../components/ui/Button";
+import SearchInput from "../../../components/ui/SearchInput";
+import { PORTAL_LIMITS } from "../utils/portalValidation";
 
 export default function BestSellingTab() {
   const {
@@ -126,17 +128,14 @@ export default function BestSellingTab() {
           </h4>
 
           {/* Search Box */}
-          <div className="relative w-full sm:w-64">
-            <Search
-              size={14}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary"
-            />
-            <input
-              type="text"
-              placeholder="Search dish name..."
+          <div className="w-full sm:w-64">
+            <SearchInput
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
+              onChange={setSearchTerm}
+              delay={150}
+              placeholder="Search dish name..."
+              maxLength={PORTAL_LIMITS.SEARCH_QUERY}
+              showCount
             />
           </div>
         </div>

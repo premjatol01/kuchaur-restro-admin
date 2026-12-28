@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from "react";
 import { 
-  Search, 
   Download, 
   Printer, 
   Calendar, 
@@ -13,6 +12,8 @@ import {
   ExternalLink
 } from "lucide-react";
 import { toast } from "sonner";
+import SearchInput from "../../../components/ui/SearchInput";
+import { ORDER_FIELD_LIMITS } from "../../orders/utils/orderValidation";
 import { formatCurrency } from "../../orders/utils/orderUtils";
 
 export default function SettlementRegisterTab({
@@ -122,16 +123,16 @@ export default function SettlementRegisterTab({
   return (
     <div className="space-y-4">
       {/* Top Controls Bar */}
-      <div className="bg-surface p-4 rounded-2xl border border-theme flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 shadow-xs">
+      <div className="bg-surface p-4 rounded-2xl border border-theme flex flex-col lg:flex-row items-stretch lg:items-start justify-between gap-3 shadow-xs">
         {/* Search */}
-        <div className="relative flex-1 max-w-sm">
-          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-secondary" />
-          <input
-            type="text"
-            placeholder="Search receipt, table, phone, or UTR..."
+        <div className="flex-1 max-w-sm">
+          <SearchInput
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-xs rounded-xl bg-theme border border-theme text-theme placeholder:text-secondary/60 focus:outline-none focus:ring-1 focus:ring-primary"
+            onChange={setSearch}
+            delay={150}
+            placeholder="Search receipt, table, phone, or UTR..."
+            maxLength={ORDER_FIELD_LIMITS.SEARCH_QUERY}
+            showCount
           />
         </div>
 

@@ -4,8 +4,14 @@ import { toast } from "sonner";
 import { useOrdersStore } from "../../../store/ordersStore";
 import Select from "../../../components/ui/Select";
 import ModalShell from "./ModalShell";
-import { CANCEL_REASONS, FIELD, TINT_SOFT, btn } from "../constants";
+import { CANCEL_REASONS, TINT_SOFT, btn } from "../constants";
 import { formatCurrency, getActiveQty, isItemCancellable } from "../utils/orderUtils";
+import FieldCounterLabel from "../components/FieldCounterLabel";
+import {
+  ORDER_FIELD_LIMITS,
+  validateCancelComment,
+  validateCancelReason,
+} from "../utils/orderValidation";
 
 // Removes an item the kitchen can't serve. It's recorded as a (partial)
 // cancellation on the order, so the reason shows up in order history and in
@@ -21,16 +27,55 @@ function RemoveForm({ order, item, onClose }) {
   const removeItem = useOrdersStore((state) => state.removeItem);
   const [reason, setReason] = useState("item_unavailable");
   const [comment, setComment] = useState("");
+  const [commentLimitMsg, setCommentLimitMsg] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [touched, setTouched] = useState({ reason: false, comment: false });
 
   const quantity = getActiveQty(item);
   const needsComment = reason === "other";
-  const isValid = reason !== "" && (!needsComment || comment.trim().length > 0);
+
+  const reasonError = touched.reason ? validateCancelReason(reason) : "";
+  const commentError =
+    (touched.comment || needsComment || comment.length > 0
+      ? validateCancelComment(comment, reason)
+      : "") || commentLimitMsg;
+
+  const handleCommentChange = (e) => {
+    let val = e.target.value;
+    setTouched((prev) => ({ ...prev, comment: true }));
+    if (val.length > ORDER_FIELD_LIMITS.CANCEL_COMMENT) {
+      val = val.slice(0, ORDER_FIELD_LIMITS.CANCEL_COMMENT);
+      setCommentLimitMsg(`Maximum ${ORDER_FIELD_LIMITS.CANCEL_COMMENT} characters reached.`);
+    } else if (val.length === ORDER_FIELD_LIMITS.CANCEL_COMMENT) {
+      setCommentLimitMsg(`Maximum ${ORDER_FIELD_LIMITS.CANCEL_COMMENT} characters reached.`);
+    } else {
+      setCommentLimitMsg("");
+    }
+    setComment(val);
+  };
 
   const handleRemove = async () => {
-    if (!isValid) return;
-    await removeItem(order.id, item.id, { reason, comment });
-    toast.success(`${item.name} removed from ${order.orderNumber}.`);
-    onClose();
+    setTouched({ reason: true, comment: true });
+
+    const rsnErr = validateCancelReason(reason);
+    const cmtErr = validateCancelComment(comment, reason);
+    const firstErr = rsnErr || cmtErr;
+    if (firstErr) {
+      toast.error(firstErr);
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await removeItem(order.id, item.id, {
+        reason,
+        comment: comment.trim(),
+      });
+      toast.success(`${item.name} removed from ${order.orderNumber}.`);
+      onClose();
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -40,11 +85,11 @@ function RemoveForm({ order, item, onClose }) {
       onClose={onClose}
       footer={
         <>
-          <button onClick={onClose} className={btn("outline", "lg")}>
+          <button type="button" onClick={onClose} disabled={submitting} className={btn("outline", "lg")}>
             Keep Item
           </button>
-          <button onClick={handleRemove} disabled={!isValid} className={btn("danger", "lg")}>
-            Remove Item
+          <button type="button" onClick={handleRemove} disabled={submitting} className={btn("danger", "lg")}>
+            {submitting ? "Removing..." : "Remove Item"}
           </button>
         </>
       }
@@ -56,32 +101,51 @@ function RemoveForm({ order, item, onClose }) {
             {item.name} <span className="text-secondary">× {quantity}</span>
           </p>
           <p className="text-secondary">
-            {formatCurrency(item.price * quantity)} will be taken off the bill. This can't be undone.
+            {formatCurrency(item.price * quantity)} will be taken off the bill. This can&apos;t be undone.
           </p>
         </div>
       </div>
 
       <Select
         label="Reason"
+        required
         value={reason}
-        onChange={setReason}
-        options={CANCEL_REASONS}
+        onChange={(val) => {
+          setReason(val);
+          setTouched((prev) => ({ ...prev, reason: true }));
+        }}
+        options={[{ value: "", label: "Select a reason" }, ...CANCEL_REASONS]}
+        error={reasonError}
       />
 
       <div>
-        <label htmlFor="remove-comment" className="block text-sm font-medium text-theme mb-1">
-          Comment{" "}
-          <span className="font-normal text-secondary">{needsComment ? "(required)" : "(optional)"}</span>
-        </label>
+        <FieldCounterLabel
+          htmlFor="remove-comment"
+          label="Comment"
+          required={needsComment}
+          optional={!needsComment}
+          count={comment.length}
+          max={ORDER_FIELD_LIMITS.CANCEL_COMMENT}
+          hasError={Boolean(commentError)}
+        />
         <textarea
           id="remove-comment"
           rows={3}
-          maxLength={300}
           value={comment}
-          onChange={(e) => setComment(e.target.value)}
-          placeholder="Add a note for your records"
-          className={FIELD}
+          onChange={handleCommentChange}
+          onBlur={() => setTouched((prev) => ({ ...prev, comment: true }))}
+          placeholder={
+            needsComment
+              ? "Please explain why this item is being removed (min 3 characters)"
+              : "Add a note for your records"
+          }
+          className={`w-full rounded-lg border bg-surface text-theme px-3 py-2 text-sm focus:outline-none focus:ring-2 transition-colors ${
+            commentError
+              ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+              : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
+          }`}
         />
+        {commentError && <p className="text-xs text-red-500 mt-1">{commentError}</p>}
       </div>
     </ModalShell>
   );

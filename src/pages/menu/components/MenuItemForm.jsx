@@ -16,6 +16,7 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
   const { categories, addMenuItem, updateMenuItem, addCategory } = useMenuStore();
   const [showNewCategory, setShowNewCategory] = useState(false);
   const [newCategory, setNewCategory] = useState("");
+  const [newCategoryError, setNewCategoryError] = useState("");
 
   const {
     register,
@@ -26,6 +27,7 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
     watch,
     formState: { errors, isSubmitting },
   } = useForm({
+    mode: "onChange",
     defaultValues: {
       name: "",
       categoryId: "",
@@ -52,6 +54,14 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
   const status = watch("status");
   const image = watch("image");
   const hasVariants = watch("hasVariants");
+  const watchedName = watch("name") || "";
+  const watchedDescription = watch("description") || "";
+  const watchedP1Name = watch("portion1Name") || "";
+  const watchedP2Name = watch("portion2Name") || "";
+  const watchedP3Name = watch("portion3Name") || "";
+  const watchedP1Price = watch("portion1Price") || "";
+  const watchedP2Price = watch("portion2Price") || "";
+  const watchedP3Price = watch("portion3Price") || "";
 
   useEffect(() => {
     if (editItem && isOpen) {
@@ -106,14 +116,32 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
     }
     setShowNewCategory(false);
     setNewCategory("");
+    setNewCategoryError("");
   }, [editItem, isOpen, reset]);
 
   const handleCreateCategory = async () => {
-    if (!newCategory.trim()) return;
+    const trimmed = newCategory.trim();
+    if (!trimmed) {
+      setNewCategoryError("Category name is required");
+      return;
+    }
+    if (trimmed.length < 2) {
+      setNewCategoryError("Must be at least 2 characters");
+      return;
+    }
+    if (trimmed.length > 100) {
+      setNewCategoryError("Cannot exceed 100 characters");
+      return;
+    }
+    if (categories.some((c) => c.name?.trim().toLowerCase() === trimmed.toLowerCase())) {
+      setNewCategoryError("Category already exists");
+      return;
+    }
     try {
-      const created = await addCategory({ name: newCategory.trim(), description: "", status: "active" });
+      const created = await addCategory({ name: trimmed, description: "", status: "active" });
       setValue("categoryId", created.id, { shouldValidate: true });
       setNewCategory("");
+      setNewCategoryError("");
       setShowNewCategory(false);
       toast.success("Category created successfully.");
     } catch (err) {
@@ -197,8 +225,20 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
             <Input
               label="Item Name"
               required
+              maxLength={100}
+              showCount
+              count={watchedName.length}
               placeholder="Enter item name"
-              {...register("name", { required: "Item name is required" })}
+              {...register("name", {
+                required: "Item name is required",
+                validate: (val) => {
+                  const trimmed = (val || "").trim();
+                  if (!trimmed) return "Item name cannot contain only spaces";
+                  if (trimmed.length < 2) return "Item name must be at least 2 characters";
+                  if (val.length > 100) return "Item name cannot exceed 100 characters";
+                  return true;
+                },
+              })}
               error={errors.name?.message}
             />
             <div>
@@ -232,22 +272,50 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
               {errors.categoryId && <p className="mt-1 text-xs text-red-500">{errors.categoryId.message}</p>}
 
               {showNewCategory && (
-                <div className="mt-2 flex gap-2">
-                  <Input
-                    placeholder="New category name"
-                    value={newCategory}
-                    onChange={(e) => setNewCategory(e.target.value)}
-                    className="flex-1"
-                  />
-                  <Button type="button" size="sm" onClick={handleCreateCategory}>Add</Button>
+                <div className="mt-2 flex items-start gap-2">
+                  <div className="flex-1">
+                    <Input
+                      placeholder="New category name"
+                      maxLength={100}
+                      showCount
+                      value={newCategory}
+                      onChange={(e) => {
+                        const val = e.target.value.slice(0, 100);
+                        setNewCategory(val);
+                        const trimmed = val.trim();
+                        if (!trimmed && val.length > 0) {
+                          setNewCategoryError("Cannot contain only spaces");
+                        } else if (trimmed.length === 1) {
+                          setNewCategoryError("Must be at least 2 characters");
+                        } else if (categories.some((c) => c.name?.trim().toLowerCase() === trimmed.toLowerCase())) {
+                          setNewCategoryError("Category already exists");
+                        } else {
+                          setNewCategoryError("");
+                        }
+                      }}
+                      error={newCategoryError}
+                    />
+                  </div>
+                  <Button type="button" size="sm" onClick={handleCreateCategory} className="mt-6">Add</Button>
                 </div>
               )}
             </div>
 
             <Textarea
               label="Description"
+              maxLength={1000}
+              count={watchedDescription.length}
               placeholder="Describe this menu item..."
-              {...register("description")}
+              {...register("description", {
+                maxLength: { value: 1000, message: "Description cannot exceed 1,000 characters" },
+                validate: (val) => {
+                  if (val && val.length > 0 && val.trim().length === 0) {
+                    return "Description cannot contain only spaces";
+                  }
+                  return true;
+                },
+              })}
+              error={errors.description?.message}
               rows={3}
             />
 
@@ -314,14 +382,37 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
                     <label className="text-[11px] font-bold text-theme uppercase tracking-wider">Portion 1</label>
                     <Input
                       label="Name"
+                      maxLength={50}
+                      showCount
+                      count={watchedP1Name.length}
                       placeholder="e.g. Quarter"
-                      {...register("portion1Name")}
+                      {...register("portion1Name", {
+                        maxLength: { value: 50, message: "Max 50 chars" },
+                        validate: (val) => {
+                          if (watchedP1Price && Number(watchedP1Price) > 0 && !(val || "").trim()) {
+                            return "Portion name is required";
+                          }
+                          return true;
+                        },
+                      })}
+                      error={errors.portion1Name?.message}
                     />
                     <Input
                       label="Price (₹)"
                       type="number"
+                      min="1"
+                      max="1000000"
                       placeholder="e.g. 99"
-                      {...register("portion1Price")}
+                      {...register("portion1Price", {
+                        validate: (val) => {
+                          if (!val) return true;
+                          const num = Number(val);
+                          if (Number.isNaN(num) || num <= 0) return "Must be > 0";
+                          if (num > 1000000) return "Max ₹1,000,000";
+                          return true;
+                        },
+                      })}
+                      error={errors.portion1Price?.message}
                     />
                   </div>
 
@@ -329,14 +420,37 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
                     <label className="text-[11px] font-bold text-theme uppercase tracking-wider">Portion 2</label>
                     <Input
                       label="Name"
+                      maxLength={50}
+                      showCount
+                      count={watchedP2Name.length}
                       placeholder="e.g. Medium"
-                      {...register("portion2Name")}
+                      {...register("portion2Name", {
+                        maxLength: { value: 50, message: "Max 50 chars" },
+                        validate: (val) => {
+                          if (watchedP2Price && Number(watchedP2Price) > 0 && !(val || "").trim()) {
+                            return "Portion name is required";
+                          }
+                          return true;
+                        },
+                      })}
+                      error={errors.portion2Name?.message}
                     />
                     <Input
                       label="Price (₹)"
                       type="number"
+                      min="1"
+                      max="1000000"
                       placeholder="e.g. 179"
-                      {...register("portion2Price")}
+                      {...register("portion2Price", {
+                        validate: (val) => {
+                          if (!val) return true;
+                          const num = Number(val);
+                          if (Number.isNaN(num) || num <= 0) return "Must be > 0";
+                          if (num > 1000000) return "Max ₹1,000,000";
+                          return true;
+                        },
+                      })}
+                      error={errors.portion2Price?.message}
                     />
                   </div>
 
@@ -347,14 +461,37 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
                     </div>
                     <Input
                       label="Name"
+                      maxLength={50}
+                      showCount
+                      count={watchedP3Name.length}
                       placeholder="e.g. Large"
-                      {...register("portion3Name")}
+                      {...register("portion3Name", {
+                        maxLength: { value: 50, message: "Max 50 chars" },
+                        validate: (val) => {
+                          if (watchedP3Price && Number(watchedP3Price) > 0 && !(val || "").trim()) {
+                            return "Portion name is required";
+                          }
+                          return true;
+                        },
+                      })}
+                      error={errors.portion3Name?.message}
                     />
                     <Input
                       label="Price (₹)"
                       type="number"
+                      min="1"
+                      max="1000000"
                       placeholder="e.g. 299"
-                      {...register("portion3Price")}
+                      {...register("portion3Price", {
+                        validate: (val) => {
+                          if (!val) return true;
+                          const num = Number(val);
+                          if (Number.isNaN(num) || num <= 0) return "Must be > 0";
+                          if (num > 1000000) return "Max ₹1,000,000";
+                          return true;
+                        },
+                      })}
+                      error={errors.portion3Price?.message}
                     />
                   </div>
                 </div>
@@ -368,11 +505,14 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
                 label="Price"
                 required={!hasVariants}
                 type="number"
+                min="1"
+                max="1000000"
                 placeholder="299"
                 {...register("price", {
                   validate: (val) => {
-                    if (!hasVariants && (!val || Number(val) <= 0)) {
-                      return "Price must be greater than 0";
+                    if (!hasVariants) {
+                      if (!val || Number(val) <= 0) return "Price must be greater than 0";
+                      if (Number(val) > 1000000) return "Price cannot exceed ₹1,000,000";
                     }
                     return true;
                   },

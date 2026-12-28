@@ -8,6 +8,7 @@ import SessionCard from "./SessionCard";
 import MarkPaidModal from "../modals/MarkPaidModal";
 import RemoveItemModal from "../modals/RemoveItemModal";
 import { getSessionOrders, getUnresolvedItems, isItemCancelled } from "../utils/orderUtils";
+import { ORDER_FIELD_LIMITS } from "../utils/orderValidation";
 
 const FILTER_OPTIONS = [
   { value: "", label: "All Sessions" },
@@ -71,9 +72,15 @@ export default function ActiveSessionsTab({ onViewOrder, onCancelOrder }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="flex-1">
-          <SearchInput value={search} onChange={setSearch} placeholder="Search table or session..." />
+      <div className="flex flex-col sm:flex-row gap-3 items-start">
+        <div className="flex-1 w-full">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Search table or session..."
+            maxLength={ORDER_FIELD_LIMITS.SEARCH_QUERY}
+            showCount
+          />
         </div>
         <div className="flex items-center gap-2">
           <Select value={draftFilter} onChange={setDraftFilter} options={FILTER_OPTIONS} className="w-full sm:w-48" />

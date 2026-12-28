@@ -16,16 +16,22 @@ export default function QRDetailsDrawer({ qr, onClose }) {
   const [showAssign, setShowAssign] = useState(false);
   const [showUnassign, setShowUnassign] = useState(false);
   const [selectedTable, setSelectedTable] = useState(qr.tableId || "");
+  const [assignError, setAssignError] = useState("");
   const [isDownloading, setIsDownloading] = useState(false);
 
   const assignedTable = tables.find((t) => t.id === qr.tableId);
   const availableTables = tables.filter((t) => t.status === "active" && (!t.qrCodeId || t.id === qr.tableId));
 
   const handleAssign = () => {
-    if (selectedTable && selectedTable !== qr.tableId) {
+    if (!selectedTable) {
+      setAssignError("Please select a table to assign.");
+      return;
+    }
+    if (selectedTable !== qr.tableId) {
       assignQR(qr.id, selectedTable);
       toast.success("QR code assigned successfully.");
     }
+    setAssignError("");
     setShowAssign(false);
   };
 
@@ -127,11 +133,15 @@ export default function QRDetailsDrawer({ qr, onClose }) {
             <p className="text-sm text-secondary mb-4">{qr.name} will be assigned to:</p>
             <Select
               value={selectedTable}
-              onChange={setSelectedTable}
+              onChange={(val) => {
+                setSelectedTable(val);
+                if (val) setAssignError("");
+              }}
               options={[
                 { value: "", label: "Select a table" },
                 ...availableTables.map((t) => ({ value: t.id, label: t.tableId }))
               ]}
+              error={assignError}
             />
             <div className="flex gap-3 mt-4">
               <Button variant="secondary" className="flex-1" onClick={() => setShowAssign(false)}>Cancel</Button>

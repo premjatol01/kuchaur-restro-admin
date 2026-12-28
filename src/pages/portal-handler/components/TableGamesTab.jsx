@@ -18,6 +18,8 @@ import {
 import { toast } from "sonner";
 import { usePortalHandlerStore } from "../../../store/portalHandlerStore";
 import Button from "../../../components/ui/Button";
+import FieldCounterLabel from "../../orders/components/FieldCounterLabel";
+import { PORTAL_LIMITS, validatePortalText } from "../utils/portalValidation";
 
 const STATUS_OPTIONS = ["Active", "In Development", "Coming Soon"];
 const COLOR_PRESETS = [
@@ -52,20 +54,85 @@ export default function TableGamesTab() {
   const [newOptions, setNewOptions] = useState(["", "", "", ""]);
   const [newCorrectIndex, setNewCorrectIndex] = useState(0);
   const [newExplanation, setNewExplanation] = useState("");
+  const [triviaTouched, setTriviaTouched] = useState({ question: false, options: false, explanation: false });
 
   // New Dare form state
   const [newDareText, setNewDareText] = useState("");
   const [newDareColor, setNewDareColor] = useState(COLOR_PRESETS[0]);
+  const [dareTouched, setDareTouched] = useState(false);
+
+  const questionError =
+    triviaTouched.question || newQuestionText.length > 0
+      ? validatePortalText(newQuestionText, {
+          label: "Question",
+          required: true,
+          min: 5,
+          max: PORTAL_LIMITS.TRIVIA_QUESTION,
+        })
+      : "";
+
+  const optionErrors = newOptions.map((opt) =>
+    triviaTouched.options || opt.length > 0
+      ? validatePortalText(opt, {
+          label: "Option",
+          required: true,
+          min: 1,
+          max: PORTAL_LIMITS.TRIVIA_OPTION,
+        })
+      : ""
+  );
+
+  const explanationError =
+    triviaTouched.explanation || newExplanation.length > 0
+      ? validatePortalText(newExplanation, {
+          label: "Explanation",
+          max: PORTAL_LIMITS.TRIVIA_EXPLANATION,
+        })
+      : "";
+
+  const dareError =
+    dareTouched || newDareText.length > 0
+      ? validatePortalText(newDareText, {
+          label: "Dare challenge",
+          required: true,
+          min: 3,
+          max: PORTAL_LIMITS.DARE_TEXT,
+        })
+      : "";
 
   const handleCreateQuestion = (e) => {
     e.preventDefault();
-    if (!newQuestionText.trim()) {
-      toast.error("Please enter a question");
+    setTriviaTouched({ question: true, options: true, explanation: true });
+    const qErr = validatePortalText(newQuestionText, {
+      label: "Question",
+      required: true,
+      min: 5,
+      max: PORTAL_LIMITS.TRIVIA_QUESTION,
+    });
+    const optErr = newOptions
+      .map((opt) =>
+        validatePortalText(opt, {
+          label: "Option",
+          required: true,
+          min: 1,
+          max: PORTAL_LIMITS.TRIVIA_OPTION,
+        })
+      )
+      .find(Boolean);
+    const expErr = validatePortalText(newExplanation, {
+      label: "Explanation",
+      max: PORTAL_LIMITS.TRIVIA_EXPLANATION,
+    });
+
+    const firstErr = qErr || optErr || expErr;
+    if (firstErr) {
+      toast.error(firstErr);
       return;
     }
+
     const cleanOptions = newOptions.map((o) => o.trim());
-    if (cleanOptions.some((o) => !o)) {
-      toast.error("Please fill in all 4 answer options");
+    if (new Set(cleanOptions.map((o) => o.toLowerCase())).size < 4) {
+      toast.error("Please enter 4 distinct answer options.");
       return;
     }
 
@@ -80,16 +147,25 @@ export default function TableGamesTab() {
     setNewOptions(["", "", "", ""]);
     setNewCorrectIndex(0);
     setNewExplanation("");
+    setTriviaTouched({ question: false, options: false, explanation: false });
   };
 
   const handleCreateDare = (e) => {
     e.preventDefault();
-    if (!newDareText.trim()) {
-      toast.error("Please enter a dare challenge");
+    setDareTouched(true);
+    const err = validatePortalText(newDareText, {
+      label: "Dare challenge",
+      required: true,
+      min: 3,
+      max: PORTAL_LIMITS.DARE_TEXT,
+    });
+    if (err) {
+      toast.error(err);
       return;
     }
     addDare(newDareText.trim(), newDareColor);
     setNewDareText("");
+    setDareTouched(false);
   };
 
   return (
@@ -257,55 +333,104 @@ export default function TableGamesTab() {
             </h5>
 
             <form onSubmit={handleCreateQuestion} className="space-y-3">
-              <input
-                type="text"
-                value={newQuestionText}
-                onChange={(e) => setNewQuestionText(e.target.value)}
-                placeholder="Question (e.g. Which country is the birthplace of Croissants?)..."
-                className="w-full px-3 py-2 text-xs rounded-lg border border-theme bg-surface-soft text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
-              />
+              <div>
+                <FieldCounterLabel
+                  htmlFor="trivia-question-input"
+                  label="Question"
+                  required
+                  count={newQuestionText.length}
+                  max={PORTAL_LIMITS.TRIVIA_QUESTION}
+                  hasError={Boolean(questionError)}
+                />
+                <input
+                  id="trivia-question-input"
+                  type="text"
+                  maxLength={PORTAL_LIMITS.TRIVIA_QUESTION}
+                  value={newQuestionText}
+                  onChange={(e) => {
+                    setTriviaTouched((prev) => ({ ...prev, question: true }));
+                    setNewQuestionText(e.target.value.slice(0, PORTAL_LIMITS.TRIVIA_QUESTION));
+                  }}
+                  onBlur={() => setTriviaTouched((prev) => ({ ...prev, question: true }))}
+                  placeholder="Question (e.g. Which country is the birthplace of Croissants?)..."
+                  className={`w-full px-3 py-2 text-xs rounded-lg border bg-surface-soft text-theme placeholder:text-secondary focus:outline-none ${
+                    questionError ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
+                  }`}
+                />
+                {questionError && <p className="text-[11px] text-red-500 mt-1">{questionError}</p>}
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {newOptions.map((opt, idx) => (
-                  <div key={idx} className="flex items-center gap-2">
-                    <input
-                      type="radio"
-                      name="correctOption"
-                      checked={newCorrectIndex === idx}
-                      onChange={() => setNewCorrectIndex(idx)}
-                      className="cursor-pointer"
-                      title="Select as correct answer"
-                    />
-                    <input
-                      type="text"
-                      value={opt}
-                      onChange={(e) => {
-                        const copy = [...newOptions];
-                        copy[idx] = e.target.value;
-                        setNewOptions(copy);
-                      }}
-                      placeholder={`Option ${idx + 1}${newCorrectIndex === idx ? " (Correct Answer)" : ""}`}
-                      className={`flex-1 px-3 py-1.5 text-xs rounded-lg border text-theme focus:outline-none ${
-                        newCorrectIndex === idx
-                          ? "border-green-500 bg-green-50/30 dark:bg-green-950/20"
-                          : "border-theme bg-surface-soft"
-                      }`}
-                    />
+                  <div key={idx} className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="correctOption"
+                        checked={newCorrectIndex === idx}
+                        onChange={() => setNewCorrectIndex(idx)}
+                        className="cursor-pointer"
+                        title="Select as correct answer"
+                      />
+                      <input
+                        type="text"
+                        maxLength={PORTAL_LIMITS.TRIVIA_OPTION}
+                        value={opt}
+                        onChange={(e) => {
+                          setTriviaTouched((prev) => ({ ...prev, options: true }));
+                          const copy = [...newOptions];
+                          copy[idx] = e.target.value.slice(0, PORTAL_LIMITS.TRIVIA_OPTION);
+                          setNewOptions(copy);
+                        }}
+                        placeholder={`Option ${idx + 1}${newCorrectIndex === idx ? " (Correct Answer)" : ""}`}
+                        className={`flex-1 px-3 py-1.5 text-xs rounded-lg border text-theme focus:outline-none ${
+                          optionErrors[idx]
+                            ? "border-red-400 bg-surface-soft"
+                            : newCorrectIndex === idx
+                            ? "border-green-500 bg-green-50/30 dark:bg-green-950/20"
+                            : "border-theme bg-surface-soft"
+                        }`}
+                      />
+                      <span className="text-[10px] font-mono-tabular text-muted shrink-0">
+                        {opt.length}/{PORTAL_LIMITS.TRIVIA_OPTION}
+                      </span>
+                    </div>
+                    {optionErrors[idx] && (
+                      <p className="text-[11px] text-red-500 pl-6">{optionErrors[idx]}</p>
+                    )}
                   </div>
                 ))}
               </div>
 
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newExplanation}
-                  onChange={(e) => setNewExplanation(e.target.value)}
-                  placeholder="Fun Fact / Explanation revealed after answering..."
-                  className="flex-1 px-3 py-2 text-xs rounded-lg border border-theme bg-surface-soft text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
+              <div className="space-y-1">
+                <FieldCounterLabel
+                  htmlFor="trivia-explanation-input"
+                  label="Fun Fact / Explanation"
+                  optional
+                  count={newExplanation.length}
+                  max={PORTAL_LIMITS.TRIVIA_EXPLANATION}
+                  hasError={Boolean(explanationError)}
                 />
-                <Button variant="primary" size="sm" icon={Plus} type="submit">
-                  Save Question
-                </Button>
+                <div className="flex gap-2">
+                  <input
+                    id="trivia-explanation-input"
+                    type="text"
+                    maxLength={PORTAL_LIMITS.TRIVIA_EXPLANATION}
+                    value={newExplanation}
+                    onChange={(e) => {
+                      setTriviaTouched((prev) => ({ ...prev, explanation: true }));
+                      setNewExplanation(e.target.value.slice(0, PORTAL_LIMITS.TRIVIA_EXPLANATION));
+                    }}
+                    placeholder="Fun Fact / Explanation revealed after answering..."
+                    className={`flex-1 px-3 py-2 text-xs rounded-lg border bg-surface-soft text-theme placeholder:text-secondary focus:outline-none ${
+                      explanationError ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
+                    }`}
+                  />
+                  <Button variant="primary" size="sm" icon={Plus} type="submit">
+                    Save Question
+                  </Button>
+                </div>
+                {explanationError && <p className="text-[11px] text-red-500">{explanationError}</p>}
               </div>
             </form>
           </div>
@@ -424,34 +549,53 @@ export default function TableGamesTab() {
               Add Custom Dinner Dare
             </h5>
 
-            <form onSubmit={handleCreateDare} className="flex flex-col sm:flex-row gap-2">
-              <input
-                type="text"
-                value={newDareText}
-                onChange={(e) => setNewDareText(e.target.value)}
-                placeholder="Type challenge (e.g. Compliment the chef, tell your favorite food memory)..."
-                className="flex-1 px-3 py-2 text-xs rounded-lg border border-theme bg-surface-soft text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
+            <form onSubmit={handleCreateDare} className="space-y-1.5">
+              <FieldCounterLabel
+                htmlFor="new-dare-input"
+                label="Dare Challenge"
+                required
+                count={newDareText.length}
+                max={PORTAL_LIMITS.DARE_TEXT}
+                hasError={Boolean(dareError)}
               />
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  id="new-dare-input"
+                  type="text"
+                  maxLength={PORTAL_LIMITS.DARE_TEXT}
+                  value={newDareText}
+                  onChange={(e) => {
+                    setDareTouched(true);
+                    setNewDareText(e.target.value.slice(0, PORTAL_LIMITS.DARE_TEXT));
+                  }}
+                  onBlur={() => setDareTouched(true)}
+                  placeholder="Type challenge (e.g. Compliment the chef, tell your favorite food memory)..."
+                  className={`flex-1 px-3 py-2 text-xs rounded-lg border bg-surface-soft text-theme placeholder:text-secondary focus:outline-none ${
+                    dareError ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
+                  }`}
+                />
 
-              {/* Color Presets */}
-              <div className="flex items-center gap-1.5 px-2 bg-surface-soft rounded-lg border border-theme">
-                <Palette size={14} className="text-secondary" />
-                {COLOR_PRESETS.map((col) => (
-                  <button
-                    key={col}
-                    type="button"
-                    onClick={() => setNewDareColor(col)}
-                    className={`w-4 h-4 rounded-full transition-transform cursor-pointer ${
-                      newDareColor === col ? "scale-125 ring-2 ring-primary ring-offset-1" : "opacity-80 hover:opacity-100"
-                    }`}
-                    style={{ backgroundColor: col }}
-                  />
-                ))}
+                {/* Color Presets */}
+                <div className="flex items-center gap-1.5 px-2 bg-surface-soft rounded-lg border border-theme py-1.5">
+                  <Palette size={14} className="text-secondary" />
+                  {COLOR_PRESETS.map((col) => (
+                    <button
+                      key={col}
+                      type="button"
+                      onClick={() => setNewDareColor(col)}
+                      className={`w-4 h-4 rounded-full transition-transform cursor-pointer ${
+                        newDareColor === col ? "scale-125 ring-2 ring-primary ring-offset-1" : "opacity-80 hover:opacity-100"
+                      }`}
+                      style={{ backgroundColor: col }}
+                    />
+                  ))}
+                </div>
+
+                <Button variant="primary" size="sm" icon={Plus} type="submit">
+                  Add to Wheel
+                </Button>
               </div>
-
-              <Button variant="primary" size="sm" icon={Plus} type="submit">
-                Add to Wheel
-              </Button>
+              {dareError && <p className="text-[11px] text-red-500">{dareError}</p>}
             </form>
           </div>
 

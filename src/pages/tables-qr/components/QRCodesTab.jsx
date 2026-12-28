@@ -95,8 +95,8 @@ export default function QRCodesTab() {
       </div>
 
       {/* Toolbar */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="flex-1"><SearchInput value={search} onChange={setSearch} placeholder="Search QR codes..." /></div>
+      <div className="flex flex-col sm:flex-row items-start gap-3">
+        <div className="flex-1 w-full"><SearchInput value={search} onChange={setSearch} placeholder="Search QR codes..." maxLength={60} showCount /></div>
         <Select value={draftType} onChange={setDraftType} options={[{ value: "", label: "All Types" }, { value: "default", label: "Default" }, { value: "premium", label: "Premium" }, { value: "paid", label: "Paid" }]} className="w-full sm:w-32" />
         <Select value={draftStatus} onChange={setDraftStatus} options={[{ value: "", label: "All Status" }, { value: "available", label: "Available" }, { value: "assigned", label: "Assigned" }, { value: "inactive", label: "Inactive" }]} className="w-full sm:w-32" />
         <Select value={draftLayout} onChange={setDraftLayout} options={[{ value: "", label: "All Layouts" }, { value: "classic", label: "Classic" }, { value: "modern", label: "Modern" }, { value: "elegant", label: "Elegant" }]} className="w-full sm:w-32" />

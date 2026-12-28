@@ -1,26 +1,70 @@
 import React from "react";
 import {
   Globe,
-  Phone,
   MessageCircle,
   Star,
   Wifi,
   Sparkles,
   ExternalLink,
-  ShieldCheck,
-  CheckCircle2,
-  Copy,
-  Info,
 } from "lucide-react";
-import { toast } from "sonner";
 import { usePortalHandlerStore } from "../../../store/portalHandlerStore";
-import Button from "../../../components/ui/Button";
 import {
   InstagramIcon,
   FacebookIcon,
-  TwitterXIcon,
-  YoutubeIcon,
 } from "./SocialBrandIcons";
+import FieldCounterLabel from "../../orders/components/FieldCounterLabel";
+import {
+  PORTAL_LIMITS,
+  validateInstagramHandle,
+  validatePortalText,
+  validatePortalUrl,
+  validateReviewCount,
+  validateStarRating,
+  validateWhatsappNumber,
+  validateWifiPassword,
+  validateWifiSsid,
+} from "../utils/portalValidation";
+
+function SafeCounterInput({
+  id,
+  label,
+  required = false,
+  value = "",
+  onChange,
+  placeholder,
+  max,
+  error = "",
+  type = "text",
+  className = "",
+}) {
+  const str = String(value ?? "");
+  return (
+    <div>
+      <FieldCounterLabel
+        htmlFor={id}
+        label={label}
+        required={required}
+        count={str.length}
+        max={max}
+        hasError={Boolean(error)}
+      />
+      <input
+        id={id}
+        type={type}
+        maxLength={max}
+        value={str}
+        onChange={(e) => onChange(max ? e.target.value.slice(0, max) : e.target.value)}
+        placeholder={placeholder}
+        className={`w-full px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none ${
+          error
+            ? "border-red-400 focus:border-red-500"
+            : "border-theme focus:border-primary"
+        } ${className}`}
+      />
+      {error && <p className="text-[11px] text-red-500 mt-1">{error}</p>}
+    </div>
+  );
+}
 
 export default function SocialMediaTab() {
   const {
@@ -33,10 +77,51 @@ export default function SocialMediaTab() {
 
   const { socialMedia } = portalData;
 
-  const copyToClipboard = (text, label) => {
-    navigator.clipboard.writeText(text);
-    toast.success(`Copied ${label} to clipboard!`);
-  };
+  const igHandleErr = validateInstagramHandle(socialMedia.instagram.handle);
+  const igUrlErr = validatePortalUrl(socialMedia.instagram.url, { label: "Instagram URL" });
+  const igFollowersErr = validatePortalText(socialMedia.instagram.followersDisplay, {
+    label: "Followers label",
+    max: PORTAL_LIMITS.FOLLOWERS_LABEL,
+  });
+
+  const gPlaceErr = validatePortalText(socialMedia.googleReview.placeName, {
+    label: "Listing name",
+    max: PORTAL_LIMITS.PLACE_NAME,
+  });
+  const gUrlErr = validatePortalUrl(socialMedia.googleReview.reviewUrl, { label: "Google Review link" });
+  const gRatingErr = validateStarRating(socialMedia.googleReview.starRating);
+  const gCountErr = validateReviewCount(socialMedia.googleReview.reviewCount);
+
+  const waNumErr = validateWhatsappNumber(socialMedia.whatsapp.displayNumber);
+  const waLabelErr = validatePortalText(socialMedia.whatsapp.supportLabel, {
+    label: "Helpline label",
+    max: PORTAL_LIMITS.WHATSAPP_LABEL,
+  });
+
+  const fbUrlErr = validatePortalUrl(socialMedia.facebook.url, { label: "Facebook Page URL" });
+  const fbNameErr = validatePortalText(socialMedia.facebook.pageName, {
+    label: "Display name",
+    max: PORTAL_LIMITS.FB_PAGE_NAME,
+  });
+
+  const wifiEnabled = Boolean(socialMedia.wifiSharing.enabled);
+  const wifiSsidErr = validateWifiSsid(socialMedia.wifiSharing.ssid, wifiEnabled);
+  const wifiPassErr = validateWifiPassword(
+    socialMedia.wifiSharing.password,
+    socialMedia.wifiSharing.security,
+    wifiEnabled
+  );
+
+  const campTitleErr = validatePortalText(socialMedia.followIncentive.title, {
+    label: "Headline",
+    min: 3,
+    max: PORTAL_LIMITS.CAMPAIGN_TITLE,
+  });
+  const campDescErr = validatePortalText(socialMedia.followIncentive.description, {
+    label: "Instructions",
+    min: 3,
+    max: PORTAL_LIMITS.CAMPAIGN_DESC,
+  });
 
   return (
     <div className="space-y-6">
@@ -87,59 +172,59 @@ export default function SocialMediaTab() {
           </div>
 
           <div className="space-y-2.5 pt-1">
-            <div>
-              <label className="block text-xs font-semibold text-theme mb-1">
-                Instagram Handle
-              </label>
-              <input
-                type="text"
-                value={socialMedia.instagram.handle}
-                onChange={(e) =>
-                  updateSocialField("instagram", "handle", e.target.value)
-                }
-                placeholder="@restaurant.name"
-                className="w-full px-3 py-2 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
-              />
-            </div>
+            <SafeCounterInput
+              id="ig-handle"
+              label="Instagram Handle"
+              value={socialMedia.instagram.handle}
+              onChange={(val) => updateSocialField("instagram", "handle", val)}
+              placeholder="@restaurant.name"
+              max={PORTAL_LIMITS.IG_HANDLE}
+              error={igHandleErr}
+            />
 
             <div>
-              <label className="block text-xs font-semibold text-theme mb-1">
-                Profile Direct URL
-              </label>
+              <FieldCounterLabel
+                htmlFor="ig-url"
+                label="Profile Direct URL"
+                count={(socialMedia.instagram.url || "").length}
+                max={PORTAL_LIMITS.SOCIAL_URL}
+                hasError={Boolean(igUrlErr)}
+              />
               <div className="flex gap-2">
                 <input
+                  id="ig-url"
                   type="text"
-                  value={socialMedia.instagram.url}
+                  maxLength={PORTAL_LIMITS.SOCIAL_URL}
+                  value={socialMedia.instagram.url || ""}
                   onChange={(e) =>
-                    updateSocialField("instagram", "url", e.target.value)
+                    updateSocialField("instagram", "url", e.target.value.slice(0, PORTAL_LIMITS.SOCIAL_URL))
                   }
                   placeholder="https://instagram.com/yourbrand"
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
+                  className={`w-full px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none ${
+                    igUrlErr ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
+                  }`}
                 />
                 <button
                   type="button"
+                  disabled={Boolean(igUrlErr) || !socialMedia.instagram.url}
                   onClick={() => window.open(socialMedia.instagram.url, "_blank")}
-                  className="p-2 rounded-lg border border-theme text-secondary hover:text-primary hover:bg-surface-soft shrink-0"
+                  className="p-2 rounded-lg border border-theme text-secondary hover:text-primary hover:bg-surface-soft shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <ExternalLink size={16} />
                 </button>
               </div>
+              {igUrlErr && <p className="text-[11px] text-red-500 mt-1">{igUrlErr}</p>}
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-theme mb-1">
-                Followers Badge Label
-              </label>
-              <input
-                type="text"
-                value={socialMedia.instagram.followersDisplay}
-                onChange={(e) =>
-                  updateSocialField("instagram", "followersDisplay", e.target.value)
-                }
-                placeholder="e.g. 14.2K Foodies"
-                className="w-full px-3 py-2 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
-              />
-            </div>
+            <SafeCounterInput
+              id="ig-followers"
+              label="Followers Badge Label"
+              value={socialMedia.instagram.followersDisplay}
+              onChange={(val) => updateSocialField("instagram", "followersDisplay", val)}
+              placeholder="e.g. 14.2K Foodies"
+              max={PORTAL_LIMITS.FOLLOWERS_LABEL}
+              error={igFollowersErr}
+            />
           </div>
         </div>
 
@@ -171,76 +256,92 @@ export default function SocialMediaTab() {
           </div>
 
           <div className="space-y-2.5 pt-1">
-            <div>
-              <label className="block text-xs font-semibold text-theme mb-1">
-                Google Business Listing Name
-              </label>
-              <input
-                type="text"
-                value={socialMedia.googleReview.placeName}
-                onChange={(e) =>
-                  updateSocialField("googleReview", "placeName", e.target.value)
-                }
-                placeholder="The Spice Garden Restaurant"
-                className="w-full px-3 py-2 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
-              />
-            </div>
+            <SafeCounterInput
+              id="google-place-name"
+              label="Google Business Listing Name"
+              value={socialMedia.googleReview.placeName}
+              onChange={(val) => updateSocialField("googleReview", "placeName", val)}
+              placeholder="The Spice Garden Restaurant"
+              max={PORTAL_LIMITS.PLACE_NAME}
+              error={gPlaceErr}
+            />
 
             <div>
-              <label className="block text-xs font-semibold text-theme mb-1">
-                Direct Google Review Link
-              </label>
+              <FieldCounterLabel
+                htmlFor="google-review-url"
+                label="Direct Google Review Link"
+                count={(socialMedia.googleReview.reviewUrl || "").length}
+                max={PORTAL_LIMITS.SOCIAL_URL}
+                hasError={Boolean(gUrlErr)}
+              />
               <div className="flex gap-2">
                 <input
+                  id="google-review-url"
                   type="text"
-                  value={socialMedia.googleReview.reviewUrl}
+                  maxLength={PORTAL_LIMITS.SOCIAL_URL}
+                  value={socialMedia.googleReview.reviewUrl || ""}
                   onChange={(e) =>
-                    updateSocialField("googleReview", "reviewUrl", e.target.value)
+                    updateSocialField("googleReview", "reviewUrl", e.target.value.slice(0, PORTAL_LIMITS.SOCIAL_URL))
                   }
                   placeholder="https://g.page/r/your-restaurant/review"
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
+                  className={`w-full px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none ${
+                    gUrlErr ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
+                  }`}
                 />
                 <button
                   type="button"
+                  disabled={Boolean(gUrlErr) || !socialMedia.googleReview.reviewUrl}
                   onClick={() => window.open(socialMedia.googleReview.reviewUrl, "_blank")}
-                  className="p-2 rounded-lg border border-theme text-secondary hover:text-primary hover:bg-surface-soft shrink-0"
+                  className="p-2 rounded-lg border border-theme text-secondary hover:text-primary hover:bg-surface-soft shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <ExternalLink size={16} />
                 </button>
               </div>
+              {gUrlErr && <p className="text-[11px] text-red-500 mt-1">{gUrlErr}</p>}
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-xs font-semibold text-theme mb-1">
+                <label htmlFor="google-star-rating" className="block text-xs font-semibold text-theme mb-1">
                   Average Rating
                 </label>
                 <input
+                  id="google-star-rating"
                   type="text"
-                  value={socialMedia.googleReview.starRating}
+                  maxLength={4}
+                  value={socialMedia.googleReview.starRating ?? ""}
                   onChange={(e) =>
-                    updateSocialField("googleReview", "starRating", e.target.value)
+                    updateSocialField("googleReview", "starRating", e.target.value.slice(0, 4))
                   }
                   placeholder="4.9"
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
+                  className={`w-full px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none ${
+                    gRatingErr ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
+                  }`}
                 />
+                {gRatingErr && <p className="text-[11px] text-red-500 mt-1">{gRatingErr}</p>}
               </div>
               <div>
-                <label className="block text-xs font-semibold text-theme mb-1">
+                <label htmlFor="google-review-count" className="block text-xs font-semibold text-theme mb-1">
                   Total Reviews Count
                 </label>
                 <input
+                  id="google-review-count"
                   type="number"
-                  value={socialMedia.googleReview.reviewCount}
+                  min={0}
+                  max={10000000}
+                  value={socialMedia.googleReview.reviewCount ?? ""}
                   onChange={(e) =>
                     updateSocialField(
                       "googleReview",
                       "reviewCount",
-                      Number(e.target.value)
+                      e.target.value === "" ? "" : Number(e.target.value)
                     )
                   }
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
+                  className={`w-full px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none ${
+                    gCountErr ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
+                  }`}
                 />
+                {gCountErr && <p className="text-[11px] text-red-500 mt-1">{gCountErr}</p>}
               </div>
             </div>
           </div>
@@ -274,39 +375,29 @@ export default function SocialMediaTab() {
           </div>
 
           <div className="space-y-2.5 pt-1">
-            <div>
-              <label className="block text-xs font-semibold text-theme mb-1">
-                WhatsApp Helpline Number
-              </label>
-              <input
-                type="text"
-                value={socialMedia.whatsapp.displayNumber}
-                onChange={(e) =>
-                  updateSocialField("whatsapp", "displayNumber", e.target.value)
-                }
-                placeholder="+91 98765 43210"
-                className="w-full px-3 py-2 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
-              />
-            </div>
+            <SafeCounterInput
+              id="wa-number"
+              label="WhatsApp Helpline Number"
+              value={socialMedia.whatsapp.displayNumber}
+              onChange={(val) => updateSocialField("whatsapp", "displayNumber", val)}
+              placeholder="+91 98765 43210"
+              max={PORTAL_LIMITS.WHATSAPP_NUMBER}
+              error={waNumErr}
+            />
 
-            <div>
-              <label className="block text-xs font-semibold text-theme mb-1">
-                Helpline Title Label
-              </label>
-              <input
-                type="text"
-                value={socialMedia.whatsapp.supportLabel}
-                onChange={(e) =>
-                  updateSocialField("whatsapp", "supportLabel", e.target.value)
-                }
-                placeholder="Manager & Concierge Helpline"
-                className="w-full px-3 py-2 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
-              />
-            </div>
+            <SafeCounterInput
+              id="wa-label"
+              label="Helpline Title Label"
+              value={socialMedia.whatsapp.supportLabel}
+              onChange={(val) => updateSocialField("whatsapp", "supportLabel", val)}
+              placeholder="Manager & Concierge Helpline"
+              max={PORTAL_LIMITS.WHATSAPP_LABEL}
+              error={waLabelErr}
+            />
           </div>
         </div>
 
-        {/* Facebook & Other Channels */}
+        {/* Facebook Page */}
         <div className="bg-surface rounded-xl border border-theme p-4 space-y-3.5 shadow-xs">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -334,35 +425,25 @@ export default function SocialMediaTab() {
           </div>
 
           <div className="space-y-2.5 pt-1">
-            <div>
-              <label className="block text-xs font-semibold text-theme mb-1">
-                Page URL
-              </label>
-              <input
-                type="text"
-                value={socialMedia.facebook.url}
-                onChange={(e) =>
-                  updateSocialField("facebook", "url", e.target.value)
-                }
-                placeholder="https://facebook.com/yourpage"
-                className="w-full px-3 py-2 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
-              />
-            </div>
+            <SafeCounterInput
+              id="fb-url"
+              label="Page URL"
+              value={socialMedia.facebook.url}
+              onChange={(val) => updateSocialField("facebook", "url", val)}
+              placeholder="https://facebook.com/yourpage"
+              max={PORTAL_LIMITS.SOCIAL_URL}
+              error={fbUrlErr}
+            />
 
-            <div>
-              <label className="block text-xs font-semibold text-theme mb-1">
-                Display Name
-              </label>
-              <input
-                type="text"
-                value={socialMedia.facebook.pageName}
-                onChange={(e) =>
-                  updateSocialField("facebook", "pageName", e.target.value)
-                }
-                placeholder="The Spice Garden"
-                className="w-full px-3 py-2 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
-              />
-            </div>
+            <SafeCounterInput
+              id="fb-name"
+              label="Display Name"
+              value={socialMedia.facebook.pageName}
+              onChange={(val) => updateSocialField("facebook", "pageName", val)}
+              placeholder="The Spice Garden"
+              max={PORTAL_LIMITS.FB_PAGE_NAME}
+              error={fbNameErr}
+            />
           </div>
         </div>
       </div>
@@ -400,34 +481,32 @@ export default function SocialMediaTab() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-          <div>
-            <label className="block text-xs font-semibold text-theme mb-1">
-              Wi-Fi Network Name (SSID)
-            </label>
-            <input
-              type="text"
-              value={socialMedia.wifiSharing.ssid}
-              onChange={(e) => updateWifiSettings({ ssid: e.target.value })}
-              placeholder="Restaurant_Guest_WiFi"
-              className="w-full px-3 py-2 text-xs font-mono rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
-            />
-          </div>
+          <SafeCounterInput
+            id="wifi-ssid"
+            label="Wi-Fi Network Name (SSID)"
+            required={wifiEnabled}
+            value={socialMedia.wifiSharing.ssid}
+            onChange={(val) => updateWifiSettings({ ssid: val })}
+            placeholder="Restaurant_Guest_WiFi"
+            max={PORTAL_LIMITS.WIFI_SSID}
+            error={wifiSsidErr}
+            className="font-mono"
+          />
+
+          <SafeCounterInput
+            id="wifi-pass"
+            label="Wi-Fi Password"
+            required={wifiEnabled && socialMedia.wifiSharing.security !== "Open"}
+            value={socialMedia.wifiSharing.password}
+            onChange={(val) => updateWifiSettings({ password: val })}
+            placeholder={socialMedia.wifiSharing.security === "Open" ? "No password needed" : "Min 8 characters"}
+            max={PORTAL_LIMITS.WIFI_PASSWORD}
+            error={wifiPassErr}
+            className="font-mono font-bold"
+          />
 
           <div>
-            <label className="block text-xs font-semibold text-theme mb-1">
-              Wi-Fi Password
-            </label>
-            <input
-              type="text"
-              value={socialMedia.wifiSharing.password}
-              onChange={(e) => updateWifiSettings({ password: e.target.value })}
-              placeholder="guestpass2026"
-              className="w-full px-3 py-2 text-xs font-mono font-bold rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-theme mb-1">
+            <label className="block text-xs font-semibold text-theme mb-1.5">
               Security Protocol
             </label>
             <select
@@ -479,35 +558,25 @@ export default function SocialMediaTab() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-          <div>
-            <label className="block text-xs font-semibold text-theme mb-1">
-              Campaign Title Headline
-            </label>
-            <input
-              type="text"
-              value={socialMedia.followIncentive.title}
-              onChange={(e) =>
-                updateFollowIncentive({ title: e.target.value })
-              }
-              placeholder="e.g. Follow Us & Get 10% Off Dessert"
-              className="w-full px-3 py-2 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
-            />
-          </div>
+          <SafeCounterInput
+            id="campaign-title"
+            label="Campaign Title Headline"
+            value={socialMedia.followIncentive.title}
+            onChange={(val) => updateFollowIncentive({ title: val })}
+            placeholder="e.g. Follow Us & Get 10% Off Dessert"
+            max={PORTAL_LIMITS.CAMPAIGN_TITLE}
+            error={campTitleErr}
+          />
 
-          <div>
-            <label className="block text-xs font-semibold text-theme mb-1">
-              Campaign Instructions
-            </label>
-            <input
-              type="text"
-              value={socialMedia.followIncentive.description}
-              onChange={(e) =>
-                updateFollowIncentive({ description: e.target.value })
-              }
-              placeholder="e.g. Show your follow screen to the service captain"
-              className="w-full px-3 py-2 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-primary"
-            />
-          </div>
+          <SafeCounterInput
+            id="campaign-desc"
+            label="Campaign Instructions"
+            value={socialMedia.followIncentive.description}
+            onChange={(val) => updateFollowIncentive({ description: val })}
+            placeholder="e.g. Show your follow screen to the service captain"
+            max={PORTAL_LIMITS.CAMPAIGN_DESC}
+            error={campDescErr}
+          />
         </div>
       </div>
     </div>
