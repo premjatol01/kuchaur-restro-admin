@@ -15,6 +15,7 @@ export default function FloorMapPage() {
 
   useEffect(() => {
     let isMounted = true;
+    let cleanupSocket = null;
     const setupSocket = async () => {
       let rId = useProfileStore.getState().profile?._id;
       if (!rId) {
@@ -23,7 +24,7 @@ export default function FloorMapPage() {
       }
       if (!isMounted) return;
 
-      connectAdminSocket(rId, {
+      cleanupSocket = connectAdminSocket(rId, {
         onSessionUpdated: () => {
           useTablesQRStore.getState().fetchData(true);
           useOrdersStore.getState().fetchData();
@@ -47,6 +48,7 @@ export default function FloorMapPage() {
 
     return () => {
       isMounted = false;
+      if (cleanupSocket) cleanupSocket();
     };
   }, []);
 

@@ -127,23 +127,31 @@ export const useNotificationStore = create((set, get) => ({
     }
   },
 
-  // Called when real-time socket event arrives
+  // Called when real-time socket event arrives. Returns true if newly inserted.
   addNotification: (notification) => {
-    if (!notification) return;
+    if (!notification) return false;
 
-    if (get().soundEnabled) {
+    const notifId = notification._id || notification.id;
+    const state = get();
+    const exists = notifId
+      ? state.notifications.some((n) => (n._id || n.id) === notifId)
+      : false;
+    if (exists) return false;
+
+    if (state.soundEnabled) {
       playNotificationChime();
     }
 
-    set((state) => {
-      // Avoid duplicate by _id
-      const exists = state.notifications.some((n) => n._id === notification._id);
-      if (exists) return state;
-
+    set((curr) => {
+      if (notifId && curr.notifications.some((n) => (n._id || n.id) === notifId)) {
+        return curr;
+      }
       return {
-        notifications: [notification, ...state.notifications],
-        unreadCount: state.unreadCount + (notification.isRead ? 0 : 1),
+        notifications: [notification, ...curr.notifications],
+        unreadCount: curr.unreadCount + (notification.isRead ? 0 : 1),
       };
     });
+
+    return true;
   },
 }));

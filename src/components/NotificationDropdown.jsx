@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useNotificationStore } from "../store/notificationStore";
-import { onNewNotification } from "../services/socket";
 
 export default function NotificationDropdown() {
   const [isOpen, setIsOpen] = useState(false);
@@ -33,18 +32,12 @@ export default function NotificationDropdown() {
     markAsRead,
     markAllAsRead,
     deleteNotification,
-    addNotification,
   } = useNotificationStore();
 
-  // Load initial notifications on mount
+  // Load initial notifications on mount (real-time pushes handled once by WebNotificationManager)
   useEffect(() => {
     fetchNotifications();
-
-    // Listen to real-time events via socket
-    onNewNotification((newNotif) => {
-      addNotification(newNotif);
-    });
-  }, [fetchNotifications, addNotification]);
+  }, [fetchNotifications]);
 
   // Click outside to close
   useEffect(() => {

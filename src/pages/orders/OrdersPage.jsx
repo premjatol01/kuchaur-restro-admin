@@ -11,7 +11,8 @@ import AnimatedCount from "./components/AnimatedCount";
 import OrderDetailsDrawer from "./components/OrderDetailsDrawer";
 import CancelOrderModal from "./modals/CancelOrderModal";
 import { formatCurrency } from "./utils/orderUtils";
-import { formatTableName } from "../../utils/formatTableName";
+import { connectAdminSocket } from "../../services/socket";
+import { useProfileStore } from "../../store/profileStore";
 
 const TABS = [
   { id: "pending", label: "Pending orders" },
@@ -68,10 +69,6 @@ function SummaryCards() {
   );
 }
 
-import { toast } from "sonner";
-import { connectAdminSocket, disconnectAdminSocket } from "../../services/socket";
-import { useProfileStore } from "../../store/profileStore";
-
 export default function OrdersPage() {
   const [activeTab, setActiveTab] = useState("pending");
   const [viewOrder, setViewOrder] = useState(null);
@@ -98,8 +95,9 @@ export default function OrdersPage() {
 
   useEffect(() => {
     let isMounted = true;
+    let cleanupSocket = null;
 
-    // Connect real-time WebSocket for instant order alerts & session updates
+    // Connect real-time WebSocket for live table & order refresh
     const setupSocket = async () => {
       let rId = useProfileStore.getState().profile?._id;
       if (!rId) {
@@ -109,14 +107,8 @@ export default function OrdersPage() {
 
       if (!isMounted) return;
 
-      connectAdminSocket(rId, {
-        onOrderCreated: (data) => {
-          const orderNum = data?.order?.orderNumber || "New";
-          const rawNum = data?.table?.tableNo || data?.table?.tableId;
-          const tableNum = rawNum ? ` (${formatTableName(rawNum)})` : "";
-          toast.success(`New QR order ${orderNum}${tableNum} placed`, {
-            duration: 6000,
-          });
+      cleanupSocket = connectAdminSocket(rId, {
+        onOrderCreated: () => {
           useOrdersStore.getState().fetchData();
         },
         onOrderUpdated: () => {
@@ -140,6 +132,7 @@ export default function OrdersPage() {
 
     return () => {
       isMounted = false;
+      if (cleanupSocket) cleanupSocket();
     };
   }, []);
 

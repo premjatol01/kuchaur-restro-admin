@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bell, BellRing, X, Check, ShieldCheck } from "lucide-react";
 import { onNewNotification } from "../services/socket";
@@ -11,6 +11,8 @@ import {
 
 export default function WebNotificationManager() {
   const navigate = useNavigate();
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
   const addNotification = useNotificationStore((state) => state.addNotification);
   const [permission, setPermission] = useState(getBrowserNotificationPermission());
   const [showPromptBanner, setShowPromptBanner] = useState(false);
@@ -30,18 +32,18 @@ export default function WebNotificationManager() {
     }
   }, []);
 
-  // Listen for real-time notifications arriving from the backend
+  // Listen for real-time notifications arriving from the backend (single global subscriber)
   useEffect(() => {
     const handleNotification = (newNotif) => {
-      // 1. Add to store
-      addNotification(newNotif);
-
-      // 2. Trigger desktop notification + floating popup toast
-      triggerWebPopupAlert(newNotif, navigate);
+      const inserted = addNotification(newNotif);
+      if (inserted) {
+        triggerWebPopupAlert(newNotif, navigateRef.current);
+      }
     };
 
-    onNewNotification(handleNotification);
-  }, [addNotification, navigate]);
+    const unsubscribe = onNewNotification(handleNotification);
+    return unsubscribe;
+  }, [addNotification]);
 
   // Request browser permission handler
   const handleEnableDesktopNotifications = async () => {

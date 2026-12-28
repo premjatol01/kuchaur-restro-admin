@@ -120,27 +120,36 @@ function getCategoryInfo(category = "") {
   };
 }
 
+const alertedNotificationIds = new Set();
+
 /**
  * Triggers both:
  * 1. Native Desktop / OS notification popup (if browser is in background or minimized)
  * 2. High-visibility interactive on-screen floating toast popup
- * 3. Synthesized audio bell chime
+ * (Audio chime is played once by notificationStore.addNotification before triggering this alert.)
  */
 export function triggerWebPopupAlert(notification, navigate) {
   if (!notification) return;
 
-  const { title, message, actionUrl, category, metadata } = notification;
+  const notifId = notification._id || notification.id;
+  if (notifId) {
+    if (alertedNotificationIds.has(notifId)) return;
+    alertedNotificationIds.add(notifId);
+    if (alertedNotificationIds.size > 100) {
+      const firstKey = alertedNotificationIds.values().next().value;
+      alertedNotificationIds.delete(firstKey);
+    }
+  }
+
+  const { title, message, actionUrl, category } = notification;
   const config = getCategoryInfo(category);
   const targetRoute = actionUrl || config.defaultRoute;
 
-  // 1. Play audio chime
-  playNotificationChime();
-
-  // 2. Trigger native OS Desktop Popup (appears in Windows/Mac notification center even when tab is minimized)
+  // 1. Trigger native OS Desktop Popup (appears in Windows/Mac notification center even when tab is minimized)
   showDesktopNotification({
     title: title || "KuchAur Alert",
     body: message || "You have a new restaurant alert",
-    tag: notification._id || String(Date.now()),
+    tag: notifId || String(Date.now()),
     onClick: () => {
       if (typeof navigate === "function") {
         navigate(targetRoute);
@@ -218,6 +227,7 @@ export function triggerWebPopupAlert(notification, navigate) {
       </div>
     </div>
   ), {
+    id: notifId ? `notif-${notifId}` : undefined,
     duration: 9000,
   });
 }
