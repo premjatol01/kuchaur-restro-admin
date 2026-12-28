@@ -7,6 +7,7 @@ const ROUTE_TITLES = {
   "/": { title: "Operations overview", desc: "Live orders, tables, settlements and ratings" },
   "/profile": { title: "Restaurant profile", desc: "Manage outlet information, hours and branding" },
   "/menu": { title: "Menu", desc: "Manage categories, dishes and combos" },
+  "/floor-map": { title: "Floor map", desc: "Live table occupancy, seating, and active floor sessions" },
   "/tables": { title: "Tables & QR", desc: "Manage floor tables and table QR codes" },
   "/qr-config": { title: "QR configuration", desc: "Manage QR codes and visibility" },
   "/orders": { title: "Orders", desc: "Monitor incoming table orders and sessions" },

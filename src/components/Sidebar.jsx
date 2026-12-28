@@ -19,6 +19,7 @@ import {
   Smartphone,
   Lock,
   Receipt,
+  LayoutGrid,
   X,
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
@@ -31,6 +32,7 @@ const NAV_GROUPS = [
       { label: "Dashboard", icon: LayoutDashboard, path: "/" },
       { label: "Orders", icon: ClipboardList, path: "/orders", featureKey: "live_orders", requiredPerm: "orders_view" },
       { label: "POS settlement", icon: Receipt, path: "/pos-settlement", featureKey: "live_orders", requiredPerm: "billing_settle" },
+      { label: "Floor map", icon: LayoutGrid, path: "/floor-map", featureKey: "table_sessions", requiredPerm: "tables_view" },
       { label: "Tables & QR", icon: QrCode, path: "/tables", featureKey: "table_sessions", requiredPerm: "tables_view" },
       { label: "Menu", icon: UtensilsCrossed, path: "/menu", featureKey: "qr_menu", requiredPerm: "menu_view" },
       { label: "Portal handler", icon: Smartphone, path: "/portal-handler", requiredPerm: "portal_handler" },

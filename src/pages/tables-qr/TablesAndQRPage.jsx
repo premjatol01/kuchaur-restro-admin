@@ -1,20 +1,17 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import TablesTab from "./components/TablesTab";
-import FloorMapTab from "./components/FloorMapTab";
 import { useTablesQRStore } from "../../store/tablesQRStore";
 import { useOrdersStore } from "../../store/ordersStore";
-import { connectAdminSocket, disconnectAdminSocket } from "../../services/socket";
+import { connectAdminSocket } from "../../services/socket";
 import { useProfileStore } from "../../store/profileStore";
 
 export default function TablesAndQRPage() {
-  const [activeView, setActiveView] = useState("floor"); // "floor" | "list"
   const { fetchData, loading, loaded, error } = useTablesQRStore();
 
-  // Fetch latest tables and orders on render and view switch
   useEffect(() => {
     fetchData();
     useOrdersStore.getState().fetchData();
-  }, [activeView, fetchData]);
+  }, [fetchData]);
 
   useEffect(() => {
     let isMounted = true;
@@ -53,11 +50,11 @@ export default function TablesAndQRPage() {
     };
   }, []);
 
-  if (loading) {
+  if (loading && !loaded) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-12 text-center h-[calc(100vh-7rem)]">
         <div className="inline-block w-7 h-7 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-sm text-secondary">Loading tables and floor map...</p>
+        <p className="text-sm text-secondary">Loading tables and QR codes...</p>
       </div>
     );
   }
@@ -79,11 +76,7 @@ export default function TablesAndQRPage() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-7rem)]">
-      {activeView === "floor" ? (
-        <FloorMapTab activeView={activeView} setActiveView={setActiveView} />
-      ) : (
-        <TablesTab activeView={activeView} setActiveView={setActiveView} />
-      )}
+      <TablesTab />
     </div>
   );
 }

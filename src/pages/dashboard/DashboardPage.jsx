@@ -468,7 +468,7 @@ export default function DashboardPage() {
           <h2 className="text-base font-medium text-theme">
             Floor and table operations
           </h2>
-          <Link to="/tables" className="text-xs font-medium text-primary hover:underline inline-flex items-center gap-0.5">
+          <Link to="/floor-map" className="text-xs font-medium text-primary hover:underline inline-flex items-center gap-0.5">
             <span>Open floor map</span>
             <ChevronRight size={14} strokeWidth={1.5} />
           </Link>
@@ -991,7 +991,7 @@ export default function DashboardPage() {
                 Tables currently occupied with open bills
               </p>
             </div>
-            <Link to="/tables" className="text-xs font-medium text-primary hover:underline inline-flex items-center gap-0.5 shrink-0">
+            <Link to="/floor-map" className="text-xs font-medium text-primary hover:underline inline-flex items-center gap-0.5 shrink-0">
               <span>Floor map</span>
               <ChevronRight size={14} strokeWidth={1.5} />
             </Link>

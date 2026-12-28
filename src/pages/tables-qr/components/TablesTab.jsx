@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { Plus, QrCode, Download, Loader2, MoreVertical, Pencil, Trash2, ToggleRight, Layers, ArrowUpRight, LayoutGrid } from "lucide-react";
+import { Plus, QrCode, Download, Loader2, MoreVertical, Pencil, Trash2, ToggleRight, Layers, ArrowUpRight } from "lucide-react";
 import { toast } from "sonner";
 import { useTablesQRStore } from "../../../store/tablesQRStore";
 import { useSubscriptionPlan } from "../../../hooks/useSubscriptionPlan";
@@ -20,7 +20,7 @@ import { getAssignedPairs } from "../utils/qrRules";
 import { buildTableQRUrl } from "../utils/qrLink";
 import { downloadQRCode, downloadAllQRCodes } from "../utils/qrDownload";
 
-  export default function TablesTab({ activeView = "list", setActiveView }) {
+  export default function TablesTab() {
     const { tables, qrCodes, updateTable, maxTables: storeMaxTables, planName: storePlanName } = useTablesQRStore();
     const { maxTables: subMaxTables, planName: subPlanName, isTrial } = useSubscriptionPlan();
 
@@ -168,40 +168,8 @@ import { downloadQRCode, downloadAllQRCodes } from "../utils/qrDownload";
           </div>
         </div>
 
-        {/* Action Bar - Row 2: View Toggles & Table Actions */}
-        <div className="flex-none mb-4 flex flex-wrap items-center justify-between gap-3">
-          {/* View toggle buttons */}
-          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-surface-raised border border-theme">
-            {setActiveView && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setActiveView("floor")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
-                    activeView === "floor"
-                      ? "bg-surface text-theme border border-theme"
-                      : "text-secondary hover:text-theme"
-                  }`}
-                >
-                  <LayoutGrid size={15} strokeWidth={1.5} />
-                  <span>Floor map</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveView("list")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
-                    activeView === "list"
-                      ? "bg-surface text-theme border border-theme"
-                      : "text-secondary hover:text-theme"
-                  }`}
-                >
-                  <QrCode size={15} strokeWidth={1.5} />
-                  <span>Tables & QR</span>
-                </button>
-              </>
-            )}
-          </div>
-
+        {/* Action Bar - Row 2: Table Actions */}
+        <div className="flex-none mb-4 flex flex-wrap items-center justify-end gap-3">
           {/* Action buttons */}
           <div className="flex items-center gap-2 flex-wrap">
             <Button variant="secondary" disabled={!assignedPairs.length || downloadingAll} onClick={handleDownloadAll}>

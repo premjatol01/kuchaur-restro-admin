@@ -13,6 +13,7 @@ const DashboardPage = lazy(() => import("./pages/dashboard/DashboardPage"));
 const PlaceholderPage = lazy(() => import("./pages/PlaceholderPage"));
 const RestaurantProfilePage = lazy(() => import("./pages/profile/RestaurantProfilePage"));
 const MenuPage = lazy(() => import("./pages/menu/MenuPage"));
+const FloorMapPage = lazy(() => import("./pages/floor-map/FloorMapPage"));
 const TablesAndQRPage = lazy(() => import("./pages/tables-qr/TablesAndQRPage"));
 const PortalHandlerPage = lazy(() => import("./pages/portal-handler/PortalHandlerPage"));
 const OrdersPage = lazy(() => import("./pages/orders/OrdersPage"));
@@ -100,6 +101,16 @@ export default function App() {
                   <PermissionGuard requiredPerm="menu_view">
                     <Suspense fallback={<PageLoader />}>
                       <MenuPage />
+                    </Suspense>
+                  </PermissionGuard>
+                }
+              />
+              <Route
+                path="/floor-map"
+                element={
+                  <PermissionGuard requiredPerm="tables_view">
+                    <Suspense fallback={<PageLoader />}>
+                      <FloorMapPage />
                     </Suspense>
                   </PermissionGuard>
                 }

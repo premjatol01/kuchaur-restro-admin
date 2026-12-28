@@ -43,47 +43,56 @@ export default function AvailablePlansSection({ packages = [], durations = [], c
   const currentPlanName = (currentSubscription?.packageName || currentSubscription?.planName || "").toLowerCase();
 
   return (
-    <div id="available-packages-section" className="bg-surface rounded-xl border border-theme p-6 space-y-6 shadow-sm">
-      {/* Header & Duration Filter Toggle */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-theme pb-4">
+    <div id="available-packages-section" className="bg-surface rounded-2xl border border-theme p-6 space-y-6">
+      {/* Header & Duration Selector Buttons */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-theme-faded pb-5">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-bold text-theme">Subscription Packages</h2>
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h2 className="text-lg font-semibold text-theme">Subscription Packages</h2>
+            <span className="px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-emerald-500/10 text-[#16a34a] border border-emerald-500/20">
               1-Month Free Trial Available
             </span>
           </div>
-          <p className="text-xs text-secondary mt-0.5">
+          <p className="text-xs text-secondary mt-1">
             Select any package according to your restaurant table capacity and feature requirements.
           </p>
         </div>
 
-        {/* Duration selector tabs */}
-        <div className="inline-flex p-1 bg-primary-light/40 border border-theme rounded-xl self-start sm:self-auto">
-          {durationOptions.map((opt) => (
-            <button
-              key={opt.key}
-              type="button"
-              onClick={() => setSelectedDuration(opt.key)}
-              className={`relative px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                selectedDuration === opt.key
-                  ? "bg-surface text-theme shadow-sm border border-theme/40"
-                  : "text-secondary hover:text-theme"
-              }`}
-            >
-              {opt.label}
-              {opt.badge && (
-                <span className="ml-1.5 px-1.5 py-0.2 rounded-full text-[9px] bg-primary text-white font-bold">
-                  {opt.badge}
-                </span>
-              )}
-            </button>
-          ))}
+        {/* Duration / Payment Cycle Selector Buttons */}
+        <div className="inline-flex flex-wrap items-center gap-1.5 p-1 bg-surface-raised border border-theme rounded-xl self-start lg:self-auto">
+          {durationOptions.map((opt) => {
+            const isSelected = selectedDuration === opt.key;
+            return (
+              <button
+                key={opt.key}
+                type="button"
+                onClick={() => setSelectedDuration(opt.key)}
+                className={`h-9 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                  isSelected
+                    ? "bg-primary text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+                    : "text-secondary hover:text-theme hover:bg-surface/70"
+                }`}
+              >
+                <span>{opt.label}</span>
+                {opt.badge && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-semibold leading-none ${
+                      isSelected
+                        ? "bg-white/20 text-white"
+                        : "bg-primary/15 text-primary"
+                    }`}
+                  >
+                    {opt.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Packages Grid: 4 columns on large screens */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
+      {/* Packages Grid: 2 cards per row on desktop/tablet */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
         {packages.map((pkg) => {
           const isFreeTrial = pkg.price === 0 || pkg.name.toLowerCase().includes("trial");
           const isCurrentPlan = currentPlanName === pkg.name.toLowerCase() || (isFreeTrial && currentPlanName.includes("trial"));
@@ -116,67 +125,67 @@ export default function AvailablePlansSection({ packages = [], durations = [], c
           return (
             <div
               key={pkg._id || pkg.id || pkg.name}
-              className={`relative rounded-xl border-2 p-5 flex flex-col justify-between transition-all ${
+              className={`relative rounded-xl border p-5 sm:p-6 flex flex-col justify-between transition-colors ${
                 isCurrentPlan
-                  ? "border-primary bg-primary-light/10 shadow-sm"
+                  ? "border-primary bg-primary-light/10"
                   : isPopular
-                  ? "border-primary/60 bg-surface shadow-md"
+                  ? "border-primary/60 bg-surface"
                   : isFreeTrial
-                  ? "border-emerald-500/40 bg-emerald-50/10 dark:bg-emerald-950/10"
-                  : "border-theme bg-surface hover:border-primary/40"
+                  ? "border-emerald-500/35 bg-emerald-500/[0.03]"
+                  : "border-theme bg-surface hover:border-theme-strong"
               }`}
             >
               <div>
-                {/* Badges */}
-                <div className="flex items-start justify-between gap-2 mb-3">
-                  <div>
-                    <h3 className="text-base font-bold text-theme">{pkg.name}</h3>
-                    <p className="text-[11px] text-secondary mt-0.5 line-clamp-2">{pkg.description}</p>
+                {/* Header & Badges */}
+                <div className="flex items-start justify-between gap-3 mb-4">
+                  <div className="min-w-0">
+                    <h3 className="text-base font-semibold text-theme">{pkg.name}</h3>
+                    <p className="text-xs text-secondary mt-1 line-clamp-2 leading-relaxed">{pkg.description}</p>
                   </div>
                   <div className="flex flex-col items-end gap-1 shrink-0">
                     {isCurrentPlan && (
-                      <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-primary text-white shadow-xs">
-                        <Crown size={10} /> Current
+                      <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md font-medium bg-primary text-white">
+                        <Crown size={11} /> Current
                       </span>
                     )}
                     {isFreeTrial && !isCurrentPlan && (
-                      <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-600 text-white shadow-xs">
-                        <Gift size={10} /> 1 Mo Free
+                      <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md font-medium bg-emerald-600 text-white">
+                        <Gift size={11} /> Free Trial
                       </span>
                     )}
                     {isPopular && !isCurrentPlan && (
-                      <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-500 text-white shadow-xs">
-                        <Zap size={10} /> Popular
+                      <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md font-medium bg-amber-500/15 text-amber-700 dark:text-amber-400">
+                        <Zap size={11} /> Popular
                       </span>
                     )}
                   </div>
                 </div>
 
-                {/* Price & Capacity Box */}
-                <div className="py-2.5 px-3 my-2 rounded-lg bg-primary-light/20 border border-theme/40">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-2xl font-black text-theme">
+                {/* Price & Capacity Summary */}
+                <div className="py-3 px-4 mb-4 rounded-xl bg-surface-raised border border-theme-faded flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-2xl font-semibold font-mono-tabular text-theme">
                       {isFreeTrial ? "₹0" : `₹${Number(pricingTier.price).toLocaleString("en-IN")}`}
                     </span>
                     <span className="text-xs text-secondary font-medium">
-                      {isFreeTrial ? "/ 30 Days Free" : `/ ${pricingTier.durationDisplay}`}
+                      {isFreeTrial ? "/ 30 Days" : `/ ${pricingTier.durationDisplay}`}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-primary mt-1">
-                    <Layers size={12} />
-                    <span>Up to {pkg.maxTables || 15} Tables Allowed</span>
+                  <div className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+                    <Layers size={13} strokeWidth={1.5} />
+                    <span>Up to {pkg.maxTables || 15} tables</span>
                   </div>
                 </div>
 
                 {/* Feature Checklist */}
-                <div className="space-y-1.5 my-3">
-                  <p className="text-[10px] font-semibold text-secondary uppercase tracking-wider">Features Included:</p>
-                  <ul className="space-y-1.5">
+                <div className="space-y-2 mb-5">
+                  <p className="text-xs font-medium text-secondary">Included features</p>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
                     {(pkg.features || [])
                       .filter((featKey) => featKey !== "biz_growth")
                       .map((featKey) => (
-                      <li key={featKey} className="flex items-start gap-1.5 text-xs text-theme">
-                        <Check size={13} className="text-green-600 dark:text-green-400 shrink-0 mt-0.5" strokeWidth={2.5} />
+                      <li key={featKey} className="flex items-start gap-2 text-xs text-theme">
+                        <Check size={14} className="text-[#16a34a] shrink-0 mt-0.5" strokeWidth={2} />
                         <span className="leading-snug">{FEATURE_NAMES[featKey] || featKey}</span>
                       </li>
                     ))}
@@ -185,13 +194,21 @@ export default function AvailablePlansSection({ packages = [], durations = [], c
               </div>
 
               {/* Action Button */}
-              <div className="mt-4 pt-3 border-t border-theme/60">
+              <div className="pt-4 border-t border-theme-faded">
                 <Button
-                  variant={isCurrentPlan ? "secondary" : isFreeTrial ? "primary" : "primary"}
-                  className="w-full text-xs font-bold"
+                  size="md"
+                  variant={isCurrentPlan ? "secondary" : "primary"}
+                  className="w-full cursor-pointer"
                   onClick={() => onSelectPackage(pkg, pricingTier)}
                 >
-                  {isCurrentPlan ? "Current Plan Active" : isFreeTrial ? "Activate 1 Month Free Trial" : "Select Package"}
+                  <span>
+                    {isCurrentPlan
+                      ? "Renew Current Plan"
+                      : isFreeTrial
+                      ? "Activate 1-Month Free Trial"
+                      : `Choose ${pkg.name}`}
+                  </span>
+                  <ArrowUpRight size={15} strokeWidth={1.5} />
                 </Button>
               </div>
             </div>

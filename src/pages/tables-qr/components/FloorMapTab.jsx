@@ -1,5 +1,6 @@
 import { getBackendOrigin } from "../../../utils/network";
 import React, { useState, useMemo, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Users,
   Clock,
@@ -39,7 +40,8 @@ import Button from "../../../components/ui/Button";
 import SearchInput from "../../../components/ui/SearchInput";
 import { useProfileStore } from "../../../store/profileStore";
 
-  export default function FloorMapTab({ activeView = "floor", setActiveView, onSwitchToList }) {
+  export default function FloorMapTab({ onSwitchToList }) {
+    const navigate = useNavigate();
     const { tables, qrCodes, fetchData: fetchTables, loading: tablesLoading } = useTablesQRStore();
     const {
       sessions,
@@ -328,50 +330,19 @@ import { useProfileStore } from "../../../store/profileStore";
             ))}
           </div>
 
-          {/* ─── 3. ACTIONS & VIEW TOGGLE ROW ─────────────────────────────── */}
+          {/* ─── 3. SEARCH & TAKE ORDER ROW ─────────────────────────────── */}
           <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
-            {/* Left: View Mode Toggles */}
-            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-surface-raised border border-theme">
-              {setActiveView && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setActiveView("floor")}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
-                      activeView === "floor"
-                        ? "bg-surface text-theme border border-theme"
-                        : "text-secondary hover:text-theme"
-                    }`}
-                  >
-                    <LayoutGrid size={15} strokeWidth={1.5} />
-                    <span>Floor map</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveView("list")}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
-                      activeView === "list"
-                        ? "bg-surface text-theme border border-theme"
-                        : "text-secondary hover:text-theme"
-                    }`}
-                  >
-                    <QrCode size={15} strokeWidth={1.5} />
-                    <span>Tables & QR</span>
-                  </button>
-                </>
-              )}
+            {/* Left: Search */}
+            <div className="w-full sm:w-72">
+              <SearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder="Filter table or section..."
+              />
             </div>
 
-            {/* Right: Search, Take Order */}
+            {/* Right: Take Order */}
             <div className="flex items-center gap-2 flex-wrap">
-              <div className="w-48 sm:w-60">
-                <SearchInput
-                  value={search}
-                  onChange={setSearch}
-                  placeholder="Filter table or section..."
-                />
-              </div>
-
               <Button
                 size="md"
                 onClick={() => {
@@ -399,7 +370,7 @@ import { useProfileStore } from "../../../store/profileStore";
                         : "No tables match your selected section or status filter."}
                     </p>
                     {tables.length === 0 ? (
-                        <Button size="sm" onClick={onSwitchToList || (() => setActiveView?.("list"))}>
+                        <Button size="sm" onClick={onSwitchToList || (() => navigate("/tables"))}>
                           Go to table setup
                         </Button>
                         ) : (
@@ -628,7 +599,7 @@ import { useProfileStore } from "../../../store/profileStore";
 
                                 {status === "inactive" && (
                                   <button
-                                    onClick={onSwitchToList || (() => setActiveView?.("list"))}
+                                    onClick={onSwitchToList || (() => navigate("/tables"))}
                                     className="w-full py-1 text-center text-xs text-primary hover:underline font-medium cursor-pointer"
                                   >
                                     Manage in table list
