@@ -11,6 +11,7 @@ const DEFAULT_DURATIONS = [
 
 export const useSubscriptionStore = create((set, get) => ({
   subscription: null,
+  trialEligibility: null,
   restaurant: null,
   packages: [],
   durations: DEFAULT_DURATIONS,
@@ -56,6 +57,7 @@ export const useSubscriptionStore = create((set, get) => ({
       }
       set({
         subscription: payload.subscription || null,
+        trialEligibility: payload.trialEligibility || null,
         restaurant: payload.restaurant || null,
         packages: catalogPackages,
         durations: catalogDurations,

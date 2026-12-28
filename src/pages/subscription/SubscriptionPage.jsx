@@ -15,6 +15,7 @@ export default function SubscriptionPage() {
   const store = useSubscriptionStore();
   const {
     subscription,
+    trialEligibility,
     packages,
     durations,
     hasPendingPayment,
@@ -45,15 +46,24 @@ export default function SubscriptionPage() {
     load(false);
   }, []);
 
+  const currentPkgLower = (subscription?.packageName || subscription?.planName || "").toLowerCase();
+  const isCurrentFreeTrial = currentPkgLower.includes("trial") || Number(subscription?.price) === 0;
+  const isTrialEligible = trialEligibility ? Boolean(trialEligibility.isEligible) : false;
+
   // Quick handler to renew current plan
   const handleRenewCurrent = () => {
     if (hasPendingPayment) {
       toast.error("A payment verification request is already pending super admin review.");
       return;
     }
+    if (isCurrentFreeTrial) {
+      toast.info("The 1-Month Free Trial is a one-time offer and cannot be renewed. Please choose a paid plan to continue.");
+      handleChangePlan();
+      return;
+    }
     const currentPkg = packages.find(
-      (p) => p.name.toLowerCase() === (subscription?.packageName || subscription?.planName || "").toLowerCase()
-    ) || packages[0];
+      (p) => p.name.toLowerCase() === currentPkgLower
+    ) || packages.find((p) => Number(p.price) > 0) || packages[0];
 
     const defaultTier = currentPkg?.pricing?.[0];
     setSelectedPackageData({
@@ -75,7 +85,15 @@ export default function SubscriptionPage() {
       toast.error("A payment verification request is already pending super admin review.");
       return;
     }
-    const isSamePlan = (subscription?.packageName || "").toLowerCase() === pkg.name.toLowerCase();
+    const selectingTrial = Number(pkg?.price ?? 0) === 0 || (pkg?.name || "").toLowerCase().includes("trial");
+    if (selectingTrial && !isTrialEligible) {
+      toast.error(
+        trialEligibility?.message ||
+          "Your restaurant is not eligible for the 1-Month Free Trial. Please select a paid plan."
+      );
+      return;
+    }
+    const isSamePlan = currentPkgLower === pkg.name.toLowerCase();
     setSelectedPackageData({
       pkg,
       pricingTier,
@@ -200,7 +218,7 @@ export default function SubscriptionPage() {
                 onClick={handleRenewCurrent}
                 className="text-xs font-medium px-3 py-1.5 rounded-lg bg-[#dc2626] hover:bg-[#b91c1c] text-white shrink-0 transition-colors cursor-pointer"
               >
-                Renew now
+                {isCurrentFreeTrial ? "Choose paid plan" : "Renew now"}
               </button>
             </div>
           )}
@@ -208,6 +226,7 @@ export default function SubscriptionPage() {
           {/* Section 1: Current Plan Overview */}
           <SubscriptionOverviewCard
             subscription={subscription}
+            trialEligibility={trialEligibility}
             hasPendingPayment={hasPendingPayment}
             pendingPayment={pendingPayment}
             onRenew={handleRenewCurrent}
@@ -220,6 +239,7 @@ export default function SubscriptionPage() {
             packages={packages}
             durations={durations}
             currentSubscription={subscription}
+            trialEligibility={trialEligibility}
             onSelectPackage={handleSelectPackage}
           />
 

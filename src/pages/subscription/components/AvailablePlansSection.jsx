@@ -36,11 +36,23 @@ const DEFAULT_DURATIONS = [
   { key: "12_months", label: "12 Months (1 Year)", durationDays: 365, badge: "Best Value" },
 ];
 
-export default function AvailablePlansSection({ packages = [], durations = [], currentSubscription, onSelectPackage }) {
+export default function AvailablePlansSection({
+  packages = [],
+  durations = [],
+  currentSubscription,
+  trialEligibility,
+  onSelectPackage,
+}) {
   const durationOptions = Array.isArray(durations) && durations.length > 0 ? durations : DEFAULT_DURATIONS;
   const [selectedDuration, setSelectedDuration] = useState(durationOptions[0]?.key || "3_months");
 
   const currentPlanName = (currentSubscription?.packageName || currentSubscription?.planName || "").toLowerCase();
+  const canActivateFreeTrial = trialEligibility ? Boolean(trialEligibility.isEligible) : false;
+
+  const visiblePackages = packages.filter((pkg) => {
+    const isTrialPkg = pkg.price === 0 || (pkg.name || "").toLowerCase().includes("trial");
+    return !isTrialPkg || canActivateFreeTrial;
+  });
 
   return (
     <div id="available-packages-section" className="bg-surface rounded-2xl border border-theme p-6 space-y-6">
@@ -49,12 +61,24 @@ export default function AvailablePlansSection({ packages = [], durations = [], c
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h2 className="text-lg font-semibold text-theme">Subscription Packages</h2>
-            <span className="px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-emerald-500/10 text-[#16a34a] border border-emerald-500/20">
-              1-Month Free Trial Available
-            </span>
+            {canActivateFreeTrial ? (
+              <span className="px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-emerald-500/10 text-[#16a34a] border border-emerald-500/20">
+                1-Month Free Trial Available (One-Time Offer)
+              </span>
+            ) : trialEligibility?.reason === "trial_active" ? (
+              <span className="px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-amber-500/10 text-[#c27803] border border-amber-500/20">
+                Free Trial Active · Choose a Paid Plan to Upgrade
+              </span>
+            ) : (
+              <span className="px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-surface-raised text-secondary border border-theme">
+                Free Trial Already Used · Paid Plans Only
+              </span>
+            )}
           </div>
           <p className="text-xs text-secondary mt-1">
-            Select any package according to your restaurant table capacity and feature requirements.
+            {canActivateFreeTrial
+              ? "Start with your one-time 30-day free trial or select a paid plan based on table capacity."
+              : "Select any paid subscription package based on your restaurant table capacity and feature requirements."}
           </p>
         </div>
 
@@ -93,7 +117,7 @@ export default function AvailablePlansSection({ packages = [], durations = [], c
 
       {/* Packages Grid: 2 cards per row on desktop/tablet */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
-        {packages.map((pkg) => {
+        {visiblePackages.map((pkg) => {
           const isFreeTrial = pkg.price === 0 || pkg.name.toLowerCase().includes("trial");
           const isCurrentPlan = currentPlanName === pkg.name.toLowerCase() || (isFreeTrial && currentPlanName.includes("trial"));
 
@@ -199,6 +223,7 @@ export default function AvailablePlansSection({ packages = [], durations = [], c
                   size="md"
                   variant={isCurrentPlan ? "secondary" : "primary"}
                   className="w-full cursor-pointer"
+                  disabled={isFreeTrial && !canActivateFreeTrial}
                   onClick={() => onSelectPackage(pkg, pricingTier)}
                 >
                   <span>

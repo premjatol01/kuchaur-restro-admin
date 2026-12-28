@@ -16,6 +16,7 @@ function formatDate(dateStr) {
 
 export default function SubscriptionOverviewCard({
   subscription,
+  trialEligibility,
   hasPendingPayment,
   pendingPayment,
   onRenew,
@@ -26,6 +27,7 @@ export default function SubscriptionOverviewCard({
 
   const planName = subscription.packageName || subscription.planName || "Standard";
   const amount = subscription.price || subscription.amount || 0;
+  const isCurrentFreeTrial = planName.toLowerCase().includes("trial") || Number(amount) === 0;
   const durationDisplay = subscription.durationDisplay || (subscription.duration ? `${subscription.duration} Days` : "30 Days");
   const maxTables = subscription.maxTables || (planName.toLowerCase().includes("standard") ? 50 : 15);
   const daysRemaining = subscription.daysRemaining ?? 0;
@@ -99,13 +101,26 @@ export default function SubscriptionOverviewCard({
             <MessageSquare size={14} />
             Raise ticket
           </Button>
-          <Button variant="secondary" size="sm" onClick={onChangePlan} title="Choose another package">
-            <ArrowRightLeft size={14} />
-            Change plan
-          </Button>
-          <Button size="sm" onClick={onRenew} disabled={hasPendingPayment} title={hasPendingPayment ? "Verification in progress" : "Renew current plan"}>
-            {hasPendingPayment ? <Clock size={14} /> : <RefreshCw size={14} />}
-            {hasPendingPayment ? "Verification pending" : "Renew plan"}
+          {!isCurrentFreeTrial && (
+            <Button variant="secondary" size="sm" onClick={onChangePlan} title="Choose another package">
+              <ArrowRightLeft size={14} />
+              Change plan
+            </Button>
+          )}
+          <Button
+            size="sm"
+            onClick={isCurrentFreeTrial ? onChangePlan : onRenew}
+            disabled={hasPendingPayment}
+            title={
+              hasPendingPayment
+                ? "Verification in progress"
+                : isCurrentFreeTrial
+                ? "Choose a paid subscription plan"
+                : "Renew current plan"
+            }
+          >
+            {hasPendingPayment ? <Clock size={14} /> : isCurrentFreeTrial ? <ArrowRightLeft size={14} /> : <RefreshCw size={14} />}
+            {hasPendingPayment ? "Verification pending" : isCurrentFreeTrial ? "Upgrade to paid plan" : "Renew plan"}
           </Button>
         </div>
       </div>
