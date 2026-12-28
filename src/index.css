@@ -215,7 +215,11 @@ textarea:-ms-input-placeholder {
   border-color: var(--color-border-faded);
 }
 
-.divide-theme-faded > :not([hidden]) ~ :not([hidden]) {
+.divide-theme > * {
+  border-color: var(--color-border);
+}
+
+.divide-theme-faded > * {
   border-color: var(--color-border-faded);
 }
 

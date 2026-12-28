@@ -192,10 +192,10 @@ export default function MenuItemsTab() {
                     return (
                       <tr
                         key={item.id}
-                        className={`border-b last:border-0 transition-colors ${
+                        className={`border-b border-theme last:border-0 transition-colors ${
                           isZeroPrice
-                            ? "bg-amber-500/5 hover:bg-amber-500/10 border-amber-500/20"
-                            : "border-theme hover:bg-surface-raised/60"
+                            ? "bg-amber-500/5 hover:bg-amber-500/10"
+                            : "hover:bg-surface-raised/60"
                         }`}
                       >
                         <td className="px-5 py-3.5">

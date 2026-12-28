@@ -57,7 +57,7 @@ export default function AvailablePlansSection({
   return (
     <div id="available-packages-section" className="bg-surface rounded-2xl border border-theme p-6 space-y-6">
       {/* Header & Duration Selector Buttons */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-theme-faded pb-5">
+      <div className="flex flex-col gap-4 border-b border-theme-faded pb-5">
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h2 className="text-lg font-semibold text-theme">Subscription Packages</h2>
@@ -83,7 +83,7 @@ export default function AvailablePlansSection({
         </div>
 
         {/* Duration / Payment Cycle Selector Buttons */}
-        <div className="inline-flex flex-wrap items-center gap-1.5 p-1 bg-surface-raised border border-theme rounded-xl self-start lg:self-auto">
+        <div className="inline-flex flex-wrap items-center gap-1.5 p-1 bg-surface-raised border border-theme rounded-xl self-start">
           {durationOptions.map((opt) => {
             const isSelected = selectedDuration === opt.key;
             return (
