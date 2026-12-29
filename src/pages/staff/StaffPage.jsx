@@ -207,30 +207,30 @@ export default function StaffPage() {
       </div>
 
       {/* Tabs Header */}
-      <div className="inline-flex items-center gap-1 p-1 bg-surface-raised border border-theme rounded-xl w-fit">
+      <div className="flex items-center gap-1 p-1 bg-surface-raised border border-theme rounded-xl w-full sm:w-fit max-w-full overflow-x-auto scrollbar-none">
         <button
           type="button"
           onClick={() => setActiveTab("members")}
-          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
+          className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs sm:text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === "members"
               ? "bg-surface text-theme border border-theme"
               : "text-secondary hover:text-theme"
           }`}
         >
-          <Users size={15} strokeWidth={1.5} />
+          <Users size={15} strokeWidth={1.5} className="shrink-0" />
           <span>Team members ({staffMembers.length})</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("roles")}
-          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
+          className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs sm:text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === "roles"
               ? "bg-surface text-theme border border-theme"
               : "text-secondary hover:text-theme"
           }`}
         >
-          <Shield size={15} strokeWidth={1.5} />
+          <Shield size={15} strokeWidth={1.5} className="shrink-0" />
           <span>Roles & RBAC matrix ({roles.length})</span>
         </button>
       </div>
@@ -239,8 +239,8 @@ export default function StaffPage() {
       {activeTab === "members" && (
         <div className="space-y-4">
           {/* Search & Filters Bar */}
-          <div className="bg-surface rounded-2xl border border-theme p-3.5 flex flex-col sm:flex-row items-start gap-3">
-            <div className="flex-1 w-full">
+          <div className="flex flex-col lg:flex-row lg:items-start gap-2.5">
+            <div className="flex-1 w-full min-w-0">
               <SearchInput
                 value={searchQuery}
                 onChange={setSearchQuery}
@@ -249,18 +249,18 @@ export default function StaffPage() {
                 showCount
               />
             </div>
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full lg:w-auto">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full lg:w-auto shrink-0">
               <Select
                 value={roleFilter}
                 onChange={setRoleFilter}
                 options={roleSelectOptions}
-                className="w-full sm:w-52"
+                className="w-full sm:w-48"
               />
               <Select
                 value={statusFilter}
                 onChange={setStatusFilter}
                 options={statusSelectOptions}
-                className="w-full sm:w-44"
+                className="w-full sm:w-40"
               />
               <Button
                 variant="primary"
@@ -268,17 +268,17 @@ export default function StaffPage() {
                   setEditingMember(null);
                   setShowInviteModal(true);
                 }}
-                className="w-full sm:w-auto shrink-0"
+                className="w-full sm:w-auto shrink-0 whitespace-nowrap"
               >
-                <UserPlus size={16} />
-                <span>Invite Team Member</span>
+                <UserPlus size={16} className="shrink-0" />
+                <span>Invite Member</span>
               </Button>
             </div>
           </div>
 
           {/* Members Table */}
           {filteredStaff.length === 0 ? (
-            <div className="bg-surface border border-theme rounded-xl p-8">
+            <div className="bg-surface border border-theme rounded-2xl p-8">
               <EmptyState
                 title="No staff members found"
                 description={
@@ -286,7 +286,7 @@ export default function StaffPage() {
                     ? "No members match your selected filters. Try clearing filters to see the full team."
                     : "Invite your kitchen staff, waiters, floor managers, and cashiers to collaborate on KuchAur."
                 }
-                actionLabel="+ Invite First Team Member"
+                actionLabel="Invite Member"
                 onAction={() => {
                   setEditingMember(null);
                   setShowInviteModal(true);
@@ -357,7 +357,7 @@ export default function StaffPage() {
                       <th className="px-4 py-3 whitespace-nowrap text-right w-24">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-theme">
+                  <tbody className="divide-y divide-theme-faded">
                     {filteredStaff.map((member) => {
                       const isPending = member.status === "pending_activation";
                       const isActive = member.status === "active";

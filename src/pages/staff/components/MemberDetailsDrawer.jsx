@@ -54,110 +54,111 @@ export default function MemberDetailsDrawer({
 
   return (
     <Drawer isOpen={isOpen} onClose={onClose} title="Team Member Profile" size="md">
-      <div className="space-y-6 p-6">
-        {/* Header Profile Card */}
-        <div className="flex items-start gap-4 p-4 bg-surface border border-theme rounded-2xl shadow-xs">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/40 text-primary font-black text-xl flex items-center justify-center border border-primary/20 shrink-0">
+      <div className="space-y-5 p-4 sm:p-6">
+        {/* Header Profile Summary */}
+        <div className="flex items-start gap-3.5">
+          <div className="w-12 h-12 rounded-xl bg-surface-raised border border-theme text-primary font-semibold text-lg flex items-center justify-center shrink-0">
             {member.name.charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-lg font-bold text-theme truncate">{member.name}</h3>
+              <h3 className="text-base font-semibold text-theme truncate">{member.name}</h3>
               {member.isOwner && (
-                <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-primary text-white">
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-primary-light text-primary whitespace-nowrap">
                   Account Owner
                 </span>
               )}
             </div>
             <p className="text-xs text-secondary font-medium mt-0.5">{member.roleName}</p>
 
-            <div className="mt-2 flex items-center gap-2 flex-wrap">
+            <div className="mt-2 flex items-center gap-2.5 flex-wrap">
               {isPending ? (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                  <Clock size={11} /> Activation Pending
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#c27803]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#c27803]" />
+                  Activation Pending
                 </span>
               ) : isActive ? (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-green-500/15 text-green-700 dark:text-green-300 border border-green-500/30">
-                  <CheckCircle2 size={11} /> Active
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#16a34a]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
+                  Active
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gray-500/15 text-gray-700 dark:text-gray-300 border border-gray-500/30">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+                  <span className="w-1.5 h-1.5 rounded-full bg-theme-strong" />
                   Suspended
                 </span>
               )}
 
-              <span className="text-[11px] text-secondary">
-                {memberPermissions.length} permissions assigned
+              <span className="text-xs text-secondary">
+                &middot; {memberPermissions.length} permissions assigned
               </span>
             </div>
           </div>
         </div>
 
-        {/* Pending Activation Banner */}
+        {/* Pending Activation Notice */}
         {isPending && (
-          <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl space-y-3">
+          <div className="pt-4 border-t border-theme-faded space-y-3">
             <div className="flex items-start gap-2.5">
-              <AlertTriangle size={18} className="text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+              <AlertTriangle size={16} className="text-[#c27803] mt-0.5 shrink-0" />
               <div className="space-y-1">
-                <h4 className="text-xs font-bold text-theme">Awaiting Email Activation</h4>
+                <h4 className="text-xs font-medium text-theme">Awaiting Email Activation</h4>
                 <p className="text-xs text-secondary leading-relaxed">
                   An invitation email with a one-time activation token was dispatched to <strong>{member.email}</strong>.
                 </p>
               </div>
             </div>
 
-            <div className="pt-1 border-t border-amber-500/20">
-              <Button
-                size="sm"
-                disabled={isResending}
-                onClick={() => onResendActivation?.(member)}
-                className="w-full text-xs whitespace-nowrap"
-              >
-                {isResending ? (
-                  <>
-                    <Loader2 size={13} className="animate-spin shrink-0" />
-                    <span>Sending Activation Link...</span>
-                  </>
-                ) : (
-                  <>
-                    <RotateCcw size={13} className="shrink-0" />
-                    <span>Resend Activation Link</span>
-                  </>
-                )}
-              </Button>
-            </div>
+            <Button
+              size="sm"
+              disabled={isResending}
+              onClick={() => onResendActivation?.(member)}
+              className="w-full whitespace-nowrap"
+            >
+              {isResending ? (
+                <>
+                  <Loader2 size={13} className="animate-spin shrink-0" />
+                  <span>Sending Link...</span>
+                </>
+              ) : (
+                <>
+                  <RotateCcw size={13} className="shrink-0" />
+                  <span>Resend Activation Link</span>
+                </>
+              )}
+            </Button>
           </div>
         )}
 
         {/* Contact Information */}
-        <div className="border border-theme rounded-xl p-4 bg-surface space-y-3">
-          <h4 className="text-xs font-bold text-theme uppercase tracking-wider">Contact & Credentials</h4>
+        <div className="pt-4 border-t border-theme-faded space-y-3">
+          <h4 className="text-xs font-medium text-secondary">Contact & credentials</h4>
 
-          <div className="space-y-2 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-secondary flex items-center gap-1.5">
-                <Mail size={13} className="text-primary" /> Email:
+          <div className="space-y-2.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-secondary flex items-center gap-1.5 shrink-0">
+                <Mail size={13} className="text-primary" /> Email
               </span>
-              <span className="font-semibold text-theme select-all">{member.email}</span>
+              <span className="font-medium text-theme select-all truncate">{member.email}</span>
             </div>
 
-            <div className="flex items-center justify-between">
-              <span className="text-secondary flex items-center gap-1.5">
-                <Phone size={13} className="text-primary" /> Phone:
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-secondary flex items-center gap-1.5 shrink-0">
+                <Phone size={13} className="text-primary" /> Phone
               </span>
-              <span className="font-semibold text-theme">{member.phone || "—"}</span>
+              <span className="font-medium font-mono-tabular text-theme">{member.phone || "—"}</span>
             </div>
 
-            <div className="flex items-center justify-between">
-              <span className="text-secondary flex items-center gap-1.5">
-                <Calendar size={13} className="text-primary" /> Invited:
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-secondary flex items-center gap-1.5 shrink-0">
+                <Calendar size={13} className="text-primary" /> Invited
               </span>
               <span className="text-secondary">{formatDate(member.invitedAt)}</span>
             </div>
 
-            <div className="flex items-center justify-between">
-              <span className="text-secondary flex items-center gap-1.5">
-                <Clock size={13} className="text-primary" /> Last Login:
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-secondary flex items-center gap-1.5 shrink-0">
+                <Clock size={13} className="text-primary" /> Last Login
               </span>
               <span className="text-secondary">{formatDate(member.lastLoginAt)}</span>
             </div>
@@ -165,36 +166,36 @@ export default function MemberDetailsDrawer({
         </div>
 
         {/* Granular Permissions Breakdown (No inner scrollbar) */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h4 className="text-xs font-bold text-theme uppercase tracking-wider">
-              Assigned Capabilities ({memberPermissions.length})
+        <div className="pt-4 border-t border-theme-faded space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h4 className="text-xs font-medium text-secondary">
+              Assigned capabilities ({memberPermissions.length})
             </h4>
-            <span className="text-[11px] text-secondary">Inherited from {member.roleName}</span>
+            <span className="text-[11px] text-secondary shrink-0">{member.roleName}</span>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="divide-y divide-theme-faded">
             {PERMISSION_GROUPS.map((group) => {
               const activeInGroup = group.permissions.filter((p) => memberPermissions.includes(p.id));
               if (activeInGroup.length === 0) return null;
 
               return (
-                <div key={group.group} className="p-3 bg-surface border border-theme rounded-xl text-xs space-y-1.5">
-                  <div className="flex items-center justify-between font-semibold text-theme">
+                <div key={group.group} className="py-3 first:pt-0 last:pb-0 text-xs space-y-2">
+                  <div className="flex items-center justify-between font-medium text-theme">
                     <span className="flex items-center gap-1.5">
                       <Layers size={13} className="text-primary" />
                       {group.group}
                     </span>
-                    <span className="text-[10px] text-secondary">{activeInGroup.length}/{group.permissions.length}</span>
+                    <span className="text-[11px] font-mono-tabular text-secondary">{activeInGroup.length}/{group.permissions.length}</span>
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5 pt-1">
+                  <div className="flex flex-wrap gap-1.5">
                     {activeInGroup.map((p) => (
                       <span
                         key={p.id}
-                        className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-primary-light/40 text-theme border border-primary/20"
+                        className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-surface-raised text-theme border border-theme"
                       >
-                        <CheckCircle2 size={10} className="text-primary" />
+                        <CheckCircle2 size={10} className="text-primary shrink-0" />
                         {p.label}
                       </span>
                     ))}
@@ -206,39 +207,38 @@ export default function MemberDetailsDrawer({
         </div>
 
         {/* Footer Actions (Buttons with single line text) */}
-        <div className="pt-4 border-t border-theme space-y-2.5">
+        <div className="pt-4 border-t border-theme-faded space-y-2.5">
           <div className="flex items-center gap-2">
             <Button
               variant="primary"
-              size="sm"
-              className="flex-1 text-xs whitespace-nowrap"
+              className="flex-1 whitespace-nowrap"
               onClick={() => onEdit?.(member)}
             >
-              <Pencil size={13} className="shrink-0" />
-              <span className="whitespace-nowrap">Edit Role & Permissions</span>
+              <Pencil size={14} className="shrink-0" />
+              <span>Edit Permissions</span>
             </Button>
 
             {!member.isOwner && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 onClick={() => onDelete?.(member)}
-                className="p-2 text-secondary hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg transition-colors cursor-pointer shrink-0 border border-theme"
                 title="Delete Member"
+                aria-label="Delete Member"
+                className="px-3 text-secondary hover:text-red-500 shrink-0"
               >
-                <Trash2 size={16} />
-              </button>
+                <Trash2 size={15} />
+              </Button>
             )}
           </div>
 
           {!member.isOwner && !isPending && (
             <Button
               variant="secondary"
-              size="sm"
-              className="w-full text-xs whitespace-nowrap"
+              className="w-full whitespace-nowrap"
               onClick={() => onToggleStatus?.(member)}
             >
-              <Power size={13} className={`${isActive ? "text-amber-500" : "text-green-500"} shrink-0`} />
-              <span className="whitespace-nowrap">{isActive ? "Suspend Access" : "Reactivate Member"}</span>
+              <Power size={14} className={`${isActive ? "text-amber-500" : "text-green-500"} shrink-0`} />
+              <span>{isActive ? "Suspend Access" : "Reactivate Member"}</span>
             </Button>
           )}
         </div>

@@ -26,7 +26,15 @@ const loadStoredRoles = () => {
   if (typeof window === "undefined") return PRESET_ROLES;
   try {
     const raw = localStorage.getItem(ROLES_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : PRESET_ROLES;
+    if (!raw) return PRESET_ROLES;
+    const saved = JSON.parse(raw);
+    if (!Array.isArray(saved)) return PRESET_ROLES;
+    return PRESET_ROLES.map((preset) => {
+      const match = saved.find((r) => r.id === preset.id);
+      return match && !preset.isProtected
+        ? { ...preset, permissions: Array.isArray(match.permissions) ? match.permissions : preset.permissions }
+        : preset;
+    });
   } catch {
     return PRESET_ROLES;
   }

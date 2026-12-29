@@ -137,7 +137,7 @@ export default function InviteMemberModal({ isOpen, onClose, editingMember = nul
           roleId,
           permissions: selectedPermissions,
         });
-        toast.success(`🎉 Invitation email dispatched to ${created.email}!`);
+        toast.success(`Invitation email dispatched to ${created.email}`);
       }
       onSaved?.();
       onClose();
@@ -235,59 +235,61 @@ export default function InviteMemberModal({ isOpen, onClose, editingMember = nul
           </div>
         </div>
 
-        {/* Role Description Pill */}
+        {/* Role Description Note */}
         {selectedRoleObj && (
-          <div className="p-3 bg-primary-light/20 border border-theme rounded-xl text-xs flex items-start gap-2.5">
-            <Shield size={16} className="text-primary mt-0.5 shrink-0" />
+          <div className="pt-3 border-t border-theme-faded text-xs flex items-start gap-2.5">
+            <Shield size={15} className="text-primary mt-0.5 shrink-0" />
             <div>
-              <p className="font-semibold text-theme">{selectedRoleObj.name}</p>
+              <p className="font-medium text-theme">{selectedRoleObj.name}</p>
               <p className="text-secondary mt-0.5">{selectedRoleObj.description}</p>
             </div>
           </div>
         )}
 
-        {/* Email Activation Explainer Banner */}
+        {/* Email Activation Explainer */}
         {!isEditing && (
-          <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs flex items-start gap-2.5 text-secondary">
-            <Mail size={16} className="text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
-            <div className="space-y-1">
-              <p className="font-semibold text-theme">Email-Based Account Activation</p>
+          <div className="pt-3 border-t border-theme-faded text-xs flex items-start gap-2.5 text-secondary">
+            <Mail size={15} className="text-[#c27803] mt-0.5 shrink-0" />
+            <div className="space-y-0.5">
+              <p className="font-medium text-theme">Email account activation</p>
               <p className="text-[11px] leading-relaxed">
-                We will dispatch an activation email containing a secure link. The staff member will open the link, choose their own password, and immediately be able to log in.
+                An activation email with a one-time link will be sent so the staff member can set their password and sign in.
               </p>
             </div>
           </div>
         )}
 
         {/* Granular Permissions Matrix */}
-        <div className="space-y-3 pt-2 border-t border-theme">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-bold text-theme uppercase tracking-wider">
-              Role Permissions ({selectedPermissions.length} enabled)
+        <div className="space-y-3 pt-3 border-t border-theme-faded">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="text-xs font-medium text-theme">
+              Role permissions ({selectedPermissions.length} enabled)
             </label>
             <span className="text-[11px] text-secondary">Check or uncheck to customize</span>
           </div>
 
-          <div className="space-y-3">
+          <div className="border border-theme rounded-xl divide-y divide-theme-faded overflow-hidden">
             {PERMISSION_GROUPS.map((group) => {
               const groupPermIds = group.permissions.map((p) => p.id);
               const groupActiveCount = groupPermIds.filter((id) => selectedPermissions.includes(id)).length;
               const allChecked = groupActiveCount === groupPermIds.length;
 
               return (
-                <div key={group.group} className="border border-theme rounded-xl p-3 bg-surface-soft">
-                  <div className="flex items-center justify-between pb-2 mb-2 border-b border-theme/60">
-                    <div>
-                      <h5 className="text-xs font-bold text-theme">{group.group}</h5>
-                      <p className="text-[10px] text-secondary">{group.description}</p>
+                <div key={group.group} className="p-3.5 space-y-2.5">
+                  <div className="flex items-start sm:items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <h5 className="text-xs font-medium text-theme">{group.group}</h5>
+                      <p className="text-[11px] text-secondary mt-0.5">{group.description}</p>
                     </div>
-                    <button
+                    <Button
                       type="button"
+                      variant="secondary"
+                      size="sm"
                       onClick={() => handleToggleGroup(group)}
-                      className="text-[11px] font-semibold text-primary hover:underline"
+                      className="shrink-0 whitespace-nowrap"
                     >
-                      {allChecked ? "Deselect All" : "Select All"}
-                    </button>
+                      {allChecked ? "Clear" : "Select all"}
+                    </Button>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -296,21 +298,21 @@ export default function InviteMemberModal({ isOpen, onClose, editingMember = nul
                       return (
                         <label
                           key={perm.id}
-                          className={`flex items-start gap-2 p-2 rounded-lg border text-xs cursor-pointer transition-colors ${
+                          className={`flex items-start gap-2.5 p-2.5 rounded-lg border text-xs cursor-pointer transition-colors ${
                             isChecked
-                              ? "border-primary/50 bg-primary-light/20 text-theme"
-                              : "border-theme/60 bg-surface hover:border-primary/30 text-secondary"
+                              ? "border-primary/50 bg-primary-light/15 text-theme"
+                              : "border-theme bg-surface hover:border-primary/30 text-secondary"
                           }`}
                         >
                           <input
                             type="checkbox"
                             checked={isChecked}
                             onChange={() => handleTogglePermission(perm.id)}
-                            className="mt-0.5 rounded border-theme text-primary focus:ring-primary"
+                            className="mt-0.5 w-4 h-4 rounded border-theme accent-[var(--color-primary)] shrink-0"
                           />
                           <div className="min-w-0">
-                            <span className="font-semibold block leading-tight">{perm.label}</span>
-                            <span className="text-[10px] text-secondary block mt-0.5 leading-tight">{perm.description}</span>
+                            <span className="font-medium text-theme block leading-tight">{perm.label}</span>
+                            <span className="text-[11px] text-secondary block mt-0.5 leading-snug">{perm.description}</span>
                           </div>
                         </label>
                       );
@@ -323,12 +325,12 @@ export default function InviteMemberModal({ isOpen, onClose, editingMember = nul
         </div>
 
         {/* Action Buttons */}
-        <div className="flex gap-3 pt-3 border-t border-theme">
-          <Button type="button" variant="secondary" className="flex-1" onClick={onClose} disabled={loading}>
+        <div className="flex flex-col-reverse sm:flex-row gap-2.5 pt-3 border-t border-theme-faded">
+          <Button type="button" variant="secondary" className="w-full sm:flex-1 whitespace-nowrap" onClick={onClose} disabled={loading}>
             Cancel
           </Button>
-          <Button type="submit" className="flex-1" loading={loading} disabled={loading}>
-            {isEditing ? "Save Role Permissions" : "Send Activation Email & Invite"}
+          <Button type="submit" className="w-full sm:flex-1 whitespace-nowrap" loading={loading} disabled={loading}>
+            {isEditing ? "Save Permissions" : "Send Invite"}
           </Button>
         </div>
       </form>

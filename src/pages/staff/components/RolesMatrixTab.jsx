@@ -1,19 +1,18 @@
 import React, { useState } from "react";
-import { Shield, Check, Info, Save, RotateCcw, Users, Sparkles } from "lucide-react";
+import { Shield, Save } from "lucide-react";
 import { toast } from "sonner";
 import { useStaffStore } from "../../../store/staffStore";
-import { PERMISSION_GROUPS } from "../data/staffData";
+import { ADMIN_ONLY_MODULES, PERMISSION_GROUPS } from "../data/staffData";
 import Button from "../../../components/ui/Button";
 
 export default function RolesMatrixTab() {
-  const { roles, staffMembers, updateRolePermissions, resetDefaults } = useStaffStore();
+  const { roles, staffMembers, updateRolePermissions } = useStaffStore();
   const [selectedRoleId, setSelectedRoleId] = useState("manager");
 
   const currentRole = roles.find((r) => r.id === selectedRoleId) || roles[0];
   const [rolePermissions, setRolePermissions] = useState(currentRole.permissions || []);
   const [isDirty, setIsDirty] = useState(false);
 
-  // When switching roles, update local permission set
   const handleSelectRole = (rId) => {
     setSelectedRoleId(rId);
     const r = roles.find((x) => x.id === rId);
@@ -56,23 +55,25 @@ export default function RolesMatrixTab() {
   const handleSave = () => {
     updateRolePermissions(selectedRoleId, rolePermissions);
     setIsDirty(false);
-    toast.success(`Role permissions for "${currentRole.name}" updated successfully!`);
+    toast.success(`Permissions for "${currentRole.name}" saved.`);
   };
 
-  const countStaffWithRole = (rId) => {
-    return staffMembers.filter((m) => m.roleId === rId).length;
-  };
+  const countStaffWithRole = (rId) => staffMembers.filter((m) => m.roleId === rId).length;
 
   return (
-    <div className="space-y-6">
-      {/* Role Picker Pills */}
-      <div className="bg-surface rounded-xl border border-theme p-4 shadow-xs space-y-3">
-        <div className="flex items-center justify-between flex-wrap gap-2">
+    <div className="space-y-5">
+      {/* Role Picker Strip */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-theme">System Role Profiles</h3>
-            <p className="text-xs text-secondary mt-0.5">Select a role to inspect and configure its capabilities</p>
+            <h3 className="text-sm font-medium text-theme">System role profiles</h3>
+            <p className="text-xs text-secondary mt-0.5">
+              Select a role to view or customize its default module access
+            </p>
           </div>
-          <span className="text-xs text-secondary">{roles.length} Roles Defined</span>
+          <span className="text-xs text-secondary shrink-0 whitespace-nowrap font-mono-tabular">
+            {roles.length} roles
+          </span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
@@ -85,25 +86,25 @@ export default function RolesMatrixTab() {
                 key={r.id}
                 type="button"
                 onClick={() => handleSelectRole(r.id)}
-                className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                className={`p-3 rounded-xl border text-left transition-colors active:scale-[0.98] cursor-pointer ${
                   isSelected
-                    ? "bg-primary text-white border-primary shadow-xs"
-                    : "bg-surface-soft border-theme hover:border-primary/40 text-theme"
+                    ? "bg-primary text-white border-primary"
+                    : "bg-surface border-theme hover:border-primary/40 text-theme"
                 }`}
               >
-                <div className="flex items-center justify-between mb-1.5">
-                  <Shield size={16} className={isSelected ? "text-white" : "text-primary"} />
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <Shield size={15} strokeWidth={1.5} className={isSelected ? "text-white shrink-0" : "text-primary shrink-0"} />
                   <span
-                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                      isSelected ? "bg-white/20 text-white" : "bg-surface text-secondary border border-theme"
+                    className={`text-[11px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap ${
+                      isSelected ? "bg-white/20 text-white" : "bg-surface-raised text-secondary"
                     }`}
                   >
-                    {staffCount} {staffCount === 1 ? "staff" : "staff"}
+                    {staffCount} staff
                   </span>
                 </div>
-                <h4 className="text-xs font-bold truncate">{r.name}</h4>
-                <p className={`text-[10px] mt-0.5 truncate ${isSelected ? "text-white/80" : "text-secondary"}`}>
-                  {r.permissions?.length || 0} permissions
+                <p className="text-xs font-medium truncate">{r.name}</p>
+                <p className={`text-[11px] mt-0.5 truncate ${isSelected ? "text-white/80" : "text-secondary"}`}>
+                  {r.permissions?.length || 0} modules
                 </p>
               </button>
             );
@@ -111,84 +112,92 @@ export default function RolesMatrixTab() {
         </div>
       </div>
 
-      {/* Selected Role Header & Action Banner */}
-      <div className="bg-surface rounded-xl border border-theme p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
-        <div className="space-y-0.5">
-          <div className="flex items-center gap-2">
-            <h4 className="text-base font-bold text-theme">{currentRole.name}</h4>
-            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${currentRole.badgeColor}`}>
-              {currentRole.id.toUpperCase()}
-            </span>
+      {/* Unified Role Details & Permission Matrix Card */}
+      <div className="bg-surface rounded-2xl border border-theme overflow-hidden divide-y divide-theme-faded">
+        {/* Selected Role Header */}
+        <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+          <div className="space-y-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h4 className="text-base font-medium text-theme">{currentRole.name}</h4>
+              <span className={`text-[11px] font-medium px-2 py-0.5 rounded-md border whitespace-nowrap ${currentRole.badgeColor}`}>
+                {currentRole.isProtected ? "Full access" : `${rolePermissions.length} selected`}
+              </span>
+            </div>
+            <p className="text-xs text-secondary max-w-2xl leading-relaxed">
+              {currentRole.description}
+            </p>
+            {!currentRole.isProtected && (
+              <p className="text-[11px] text-muted pt-0.5">
+                Owner-only modules ({ADMIN_ONLY_MODULES.join(", ")}) stay restricted to Restaurant Admin.
+              </p>
+            )}
           </div>
-          <p className="text-xs text-secondary max-w-xl">{currentRole.description}</p>
-        </div>
 
-        <div className="flex items-center gap-2 shrink-0">
           <Button
             variant="primary"
-            size="sm"
             onClick={handleSave}
             disabled={!isDirty || currentRole.isProtected}
+            className="w-full sm:w-auto shrink-0 whitespace-nowrap"
           >
-            <Save size={14} />
+            <Save size={14} className="shrink-0" />
             <span>{isDirty ? "Save Role Changes" : "Saved"}</span>
           </Button>
         </div>
-      </div>
 
-      {/* Permissions Matrix Table / Accordion */}
-      <div className="space-y-4">
+        {/* Permission Groups separated cleanly by hairline dividers */}
         {PERMISSION_GROUPS.map((group) => {
           const groupPermIds = group.permissions.map((p) => p.id);
           const activeCount = groupPermIds.filter((id) => rolePermissions.includes(id)).length;
           const allActive = activeCount === groupPermIds.length;
 
           return (
-            <div key={group.group} className="bg-surface rounded-xl border border-theme overflow-hidden shadow-xs">
-              <div className="p-4 bg-surface-soft border-b border-theme flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h5 className="text-sm font-bold text-theme">{group.group}</h5>
-                    <span className="text-[11px] font-semibold text-secondary">
-                      ({activeCount}/{group.permissions.length} active)
+            <div key={group.group} className="p-4 sm:p-5 space-y-3.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h5 className="text-sm font-medium text-theme">{group.group}</h5>
+                    <span className="text-xs font-mono-tabular text-secondary">
+                      ({activeCount}/{group.permissions.length})
                     </span>
                   </div>
                   <p className="text-xs text-secondary mt-0.5">{group.description}</p>
                 </div>
 
                 {!currentRole.isProtected && (
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => handleToggleGroup(group)}
-                    className="text-xs font-semibold text-primary hover:underline text-left sm:text-right"
+                    className="self-start sm:self-center shrink-0 whitespace-nowrap"
                   >
-                    {allActive ? "Deselect All in Group" : "Select All in Group"}
-                  </button>
+                    {allActive ? "Clear all" : "Select all"}
+                  </Button>
                 )}
               </div>
 
-              <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                 {group.permissions.map((perm) => {
                   const isChecked = rolePermissions.includes(perm.id);
 
                   return (
                     <label
                       key={perm.id}
-                      className={`flex items-start gap-3 p-3 rounded-xl border text-xs cursor-pointer transition-colors ${
+                      className={`flex items-start gap-2.5 p-3 rounded-xl border text-xs transition-colors ${
                         isChecked
-                          ? "border-primary/50 bg-primary-light/15 text-theme shadow-2xs"
+                          ? "border-primary/50 bg-primary-light/15 text-theme"
                           : "border-theme bg-surface hover:border-primary/30 text-secondary"
-                      } ${currentRole.isProtected ? "opacity-80 cursor-default" : ""}`}
+                      } ${currentRole.isProtected ? "opacity-80 cursor-default" : "cursor-pointer"}`}
                     >
                       <input
                         type="checkbox"
                         checked={isChecked}
                         disabled={currentRole.isProtected}
                         onChange={() => handleToggle(perm.id)}
-                        className="mt-0.5 rounded border-theme text-primary focus:ring-primary"
+                        className="mt-0.5 w-4 h-4 rounded border-theme accent-[var(--color-primary)] shrink-0"
                       />
                       <div className="min-w-0">
-                        <span className="font-bold text-theme block leading-tight">{perm.label}</span>
+                        <span className="font-medium text-theme block leading-snug">{perm.label}</span>
                         <span className="text-[11px] text-secondary block mt-1 leading-snug">{perm.description}</span>
                       </div>
                     </label>
