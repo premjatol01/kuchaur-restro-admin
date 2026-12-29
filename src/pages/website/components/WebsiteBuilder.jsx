@@ -77,34 +77,42 @@ export default function WebsiteBuilder() {
     const Editor = EDITORS[editingSection.type];
     if (Editor) {
       return (
-        <div className="bg-surface border border-theme rounded-2xl p-5">
-          <Editor
-            key={editingSection._id || editingSection.id}
-            section={editingSection}
-            onSave={handleSaveSection}
-            onCancel={handleCancelEdit}
-          />
+        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-2xl lg:overflow-hidden">
+          <div className="flex-1 min-h-0 lg:overflow-y-auto p-4 sm:p-6">
+            <Editor
+              key={editingSection._id || editingSection.id}
+              section={editingSection}
+              onSave={handleSaveSection}
+              onCancel={handleCancelEdit}
+            />
+          </div>
         </div>
       );
     }
   }
 
   return (
-    <div className="space-y-6">
-      <SubdomainSettings />
+    <div className="flex-1 min-h-0 flex flex-col space-y-4 lg:overflow-hidden">
+      <div className="flex-none">
+        <SubdomainSettings />
+      </div>
 
-      <div className="space-y-3">
-        <div>
+      <div className="flex-1 min-h-0 flex flex-col space-y-2.5">
+        <div className="flex-none">
           <h2 className="text-[15px] font-semibold text-theme">Website sections</h2>
           <p className="text-xs text-secondary">Turn sections on or off and edit their content</p>
         </div>
-        {sortedSections.map((section) => (
-          <SectionCard
-            key={section.id}
-            section={section}
-            onEdit={(s) => handleStartEdit(s.id)}
-          />
-        ))}
+        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-2xl overflow-hidden">
+          <div className="flex-1 min-h-0 lg:overflow-y-auto divide-y divide-theme-faded">
+            {sortedSections.map((section) => (
+              <SectionCard
+                key={section.id}
+                section={section}
+                onEdit={(s) => handleStartEdit(s.id)}
+              />
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

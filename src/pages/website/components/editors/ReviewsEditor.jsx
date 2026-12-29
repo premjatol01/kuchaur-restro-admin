@@ -225,12 +225,12 @@ export default function ReviewsEditor({ section, onSave, onCancel }) {
         }
       >
         {loading ? (
-          <div className="flex items-center justify-center py-8 text-secondary text-sm gap-2 border border-theme rounded-lg bg-surface">
+          <div className="flex items-center justify-center py-8 text-secondary text-sm gap-2">
             <LoaderCircle size={18} className="animate-spin text-primary" />
             <span>Loading reviews preview...</span>
           </div>
         ) : reviewsData.reviews.length === 0 ? (
-          <div className="py-8 text-center text-secondary text-sm space-y-1.5 border border-theme rounded-lg bg-surface p-4">
+          <div className="py-8 text-center text-secondary text-sm space-y-1.5">
             <MessageSquareQuote size={28} className="mx-auto text-secondary/40 mb-1" />
             <p className="font-medium text-theme">No customer reviews yet</p>
             <p className="text-xs max-w-sm mx-auto">

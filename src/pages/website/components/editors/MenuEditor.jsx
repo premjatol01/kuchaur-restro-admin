@@ -297,7 +297,7 @@ export default function MenuEditor({ section, onSave, onCancel }) {
             <span>Loading categories...</span>
           </div>
         ) : categories.length === 0 ? (
-          <div className="py-8 text-center text-secondary text-sm space-y-1 border border-theme rounded-lg bg-surface p-4">
+          <div className="py-8 text-center text-secondary text-sm space-y-1">
             <Folder size={28} className="mx-auto text-secondary/40 mb-2" />
             <p className="font-medium text-theme">No categories found.</p>
             <p className="text-xs">
@@ -316,9 +316,9 @@ export default function MenuEditor({ section, onSave, onCancel }) {
                 <div
                   key={catId}
                   onClick={() => handleToggleCategory(catId)}
-                  className={`p-3.5 rounded-xl border text-left cursor-pointer transition-all flex flex-col justify-between gap-3 ${
+                  className={`p-3.5 rounded-xl border text-left cursor-pointer transition-colors flex flex-col justify-between gap-3 ${
                     isSelected
-                      ? "border-primary bg-primary-light/20 shadow-sm ring-1 ring-primary/40"
+                      ? "border-primary bg-primary-light/20"
                       : "border-theme bg-surface hover:border-primary/50 hover:bg-surface-soft"
                   }`}
                 >
@@ -397,7 +397,7 @@ export default function MenuEditor({ section, onSave, onCancel }) {
         description="Select which dishes appear under each featured category on your website."
       >
         {selectedCategoryIds.length === 0 ? (
-          <div className="py-8 text-center text-secondary text-sm space-y-2 border border-theme rounded-lg bg-surface p-6">
+          <div className="py-8 text-center text-secondary text-sm space-y-2">
             <Utensils size={28} className="mx-auto text-secondary/40" />
             <p className="font-medium text-theme">No popular categories selected yet</p>
             <p className="text-xs max-w-sm mx-auto">
@@ -444,8 +444,8 @@ export default function MenuEditor({ section, onSave, onCancel }) {
 
             {/* Active category items editor */}
             {activeCategory && (
-              <div className="border border-theme rounded-xl p-4 bg-surface space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-theme">
+              <div className="pt-4 border-t border-theme-faded space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-theme-faded">
                   <div>
                     <h4 className="text-sm font-bold text-theme flex items-center gap-2">
                       <span>{activeCategory.name}</span>
@@ -491,7 +491,7 @@ export default function MenuEditor({ section, onSave, onCancel }) {
                       placeholder={`Search dishes in ${activeCategory.name}...`}
                       value={itemSearch}
                       onChange={(e) => setItemSearch(e.target.value)}
-                      className="w-full pl-9 pr-3 py-1.5 text-xs bg-surface-soft border border-theme rounded-lg text-theme focus:outline-none focus:border-primary"
+                      className="w-full pl-9 pr-3 py-2 text-sm bg-surface border border-theme rounded-lg text-theme placeholder:text-gray-400 focus-ring-primary"
                     />
                   </div>
                 )}

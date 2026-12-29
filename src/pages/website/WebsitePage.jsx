@@ -183,13 +183,7 @@ export default function WebsitePage() {
   };
 
   return (
-    <div
-      className={
-        activeTab === "inquiries"
-          ? "flex flex-col min-h-[calc(100dvh-8.25rem)] lg:h-[calc(100dvh-8.25rem)] space-y-3.5 lg:overflow-hidden"
-          : "space-y-4"
-      }
-    >
+    <div className="flex flex-col min-h-[calc(100dvh-8.25rem)] lg:h-[calc(100dvh-8.25rem)] space-y-3.5 lg:overflow-hidden">
       {/* Top Row: Builder / Inquiries Tabs (Left) + Preview / Publish Actions (Right on Builder) */}
       <div className="flex-none flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex overflow-x-auto scrollbar-none gap-2" role="tablist">

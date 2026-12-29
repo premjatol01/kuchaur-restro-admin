@@ -320,14 +320,14 @@ export default function FooterEditor({ section, onSave, onCancel }) {
           </button>
         }
       >
-        <div className="space-y-2">
+        <div className="border border-theme rounded-xl divide-y divide-theme-faded overflow-hidden">
           {activeSectionLinks.map((link) => {
             const IconComponent = LINK_ICONS[link.id] || LinkIcon;
             return (
               <div
                 key={link.id}
-                className={`flex items-center gap-3 p-2.5 rounded-lg border transition-all ${
-                  link.enabled ? "bg-surface border-theme" : "bg-primary-soft/10 border-theme/40 opacity-60"
+                className={`flex items-center gap-3 px-3 py-2.5 transition-colors ${
+                  link.enabled ? "bg-surface" : "bg-surface-soft opacity-60"
                 }`}
               >
                 <label className="flex items-center cursor-pointer shrink-0">
@@ -340,30 +340,30 @@ export default function FooterEditor({ section, onSave, onCancel }) {
                   />
                 </label>
 
-                <div className="p-1 rounded-md bg-primary-soft/20 text-primary shrink-0">
+                <div className="p-1.5 rounded-md bg-primary-soft/20 text-primary shrink-0">
                   <IconComponent size={14} />
                 </div>
 
-                <div className="flex-1 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                <div className="flex-1 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center min-w-0">
                   <div className="sm:col-span-7">
                     <input
                       type="text"
                       value={link.label}
                       onChange={(e) => handleLinkChange(link.id, "label", e.target.value)}
                       placeholder="Link Label"
-                      className="w-full px-2.5 py-1 text-xs rounded border border-theme bg-surface text-theme font-medium focus:outline-none focus:ring-1 focus:ring-primary"
+                      className="w-full px-3 py-1.5 text-sm rounded-lg border border-theme bg-surface text-theme focus-ring-primary"
                     />
                   </div>
-                  <div className="sm:col-span-5 flex items-center gap-1 px-2 py-1 text-xs rounded border border-dashed border-theme bg-primary-soft/10 text-secondary truncate font-mono">
-                    <span className="text-[10px] uppercase font-bold text-primary">target:</span>
-                    <span className="truncate">{link.href}</span>
+                  <div className="sm:col-span-5 flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-lg bg-surface-soft text-secondary truncate font-mono">
+                    <span className="text-secondary shrink-0">Target:</span>
+                    <span className="truncate text-theme">{link.href}</span>
                   </div>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => handleRemoveLink(link.id)}
-                  className="p-1 text-secondary hover:text-red-500 rounded transition-colors shrink-0 cursor-pointer"
+                  className="p-1.5 text-secondary hover:text-red-500 rounded-lg transition-colors shrink-0 cursor-pointer"
                   title="Remove link"
                 >
                   <Trash2 size={14} />
@@ -373,21 +373,21 @@ export default function FooterEditor({ section, onSave, onCancel }) {
           })}
         </div>
 
-        {/* Polished Add Custom Link Card */}
+        {/* Add Custom Link Form */}
         {showAddCustom ? (
-          <div className="p-4 rounded-xl border border-primary/30 bg-primary-soft/10 shadow-xs space-y-3 mt-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-theme flex items-center gap-1.5">
+          <div className="pt-4 border-t border-theme-faded space-y-3 mt-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+              <span className="text-xs font-semibold text-theme flex items-center gap-1.5">
                 <LinkIcon size={14} className="text-primary" />
                 Add Custom Navigation Link
               </span>
-              <span className="text-[11px] text-secondary">
+              <span className="text-xs text-secondary">
                 Points to an anchor (#section) or external URL
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-secondary mb-1">
+                <label className="block text-xs font-medium text-theme mb-1">
                   Link Label
                 </label>
                 <input
@@ -395,11 +395,11 @@ export default function FooterEditor({ section, onSave, onCancel }) {
                   value={newLinkLabel}
                   onChange={(e) => setNewLinkLabel(e.target.value)}
                   placeholder="e.g. Table Booking, Party Hall"
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-theme bg-surface text-theme placeholder:text-gray-400 focus-ring-primary"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-secondary mb-1">
+                <label className="block text-xs font-medium text-theme mb-1">
                   Target (Anchor or URL)
                 </label>
                 <input
@@ -407,7 +407,7 @@ export default function FooterEditor({ section, onSave, onCancel }) {
                   value={newLinkHref}
                   onChange={(e) => setNewLinkHref(e.target.value)}
                   placeholder="e.g. #booking or https://..."
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:ring-1 focus:ring-primary font-mono shadow-xs"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-theme bg-surface text-theme placeholder:text-gray-400 font-mono focus-ring-primary"
                 />
               </div>
             </div>
@@ -419,7 +419,7 @@ export default function FooterEditor({ section, onSave, onCancel }) {
                   setNewLinkLabel("");
                   setNewLinkHref("");
                 }}
-                className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-theme text-secondary hover:text-theme hover:bg-surface-soft transition-colors cursor-pointer"
+                className="px-3 py-1.5 text-xs font-medium rounded-lg border border-theme text-secondary hover:text-theme hover:bg-surface-soft transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -427,7 +427,7 @@ export default function FooterEditor({ section, onSave, onCancel }) {
                 type="button"
                 onClick={handleAddCustomLink}
                 disabled={!newLinkLabel.trim()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-primary text-white hover:opacity-90 disabled:opacity-50 transition-all cursor-pointer shadow-xs"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-lg bg-primary text-white hover:opacity-90 disabled:opacity-50 transition-opacity cursor-pointer"
               >
                 <Plus size={13} />
                 <span>Add Link</span>
@@ -438,7 +438,7 @@ export default function FooterEditor({ section, onSave, onCancel }) {
           <button
             type="button"
             onClick={() => setShowAddCustom(true)}
-            className="w-full mt-3 py-2.5 border-2 border-dashed border-theme hover:border-primary rounded-xl text-xs font-semibold text-secondary hover:text-primary hover:bg-primary-soft/10 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full mt-3 py-2.5 border border-dashed border-theme hover:border-primary rounded-lg text-xs font-medium text-secondary hover:text-primary hover:bg-primary-soft/10 transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
             <Plus size={15} />
             <span>Add Custom Navigation Link</span>
@@ -471,7 +471,7 @@ export default function FooterEditor({ section, onSave, onCancel }) {
                 onChange={(e) => handleSocialChange(key, e.target.value)}
                 placeholder={placeholder}
                 maxLength={isPhone ? 14 : undefined}
-                className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-theme bg-surface text-theme placeholder:text-gray-400 focus-ring-primary"
               />
               {socialErrors[key] && <FieldError message={socialErrors[key]} />}
             </div>

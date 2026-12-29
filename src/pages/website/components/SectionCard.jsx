@@ -92,9 +92,9 @@ export default function SectionCard({ section, onEdit }) {
   const meta = getSectionMeta(section, popularCount, profileCover);
 
   return (
-    <div className={`border border-theme rounded-2xl p-4 bg-surface transition-colors hover:border-theme-strong ${section.enabled ? "" : "opacity-60"}`}>
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3 min-w-0">
+    <div className={`p-4 transition-colors hover:bg-surface-raised/50 ${section.enabled ? "" : "opacity-60"}`}>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <div className="w-9 h-9 rounded-lg bg-surface-raised text-secondary shrink-0 flex items-center justify-center overflow-hidden border border-theme">
             {heroImage ? (
               <img
@@ -106,15 +106,15 @@ export default function SectionCard({ section, onEdit }) {
               <Icon size={16} strokeWidth={1.5} />
             )}
           </div>
-          <div className="min-w-0">
-            <h3 className="font-medium text-theme text-[14px]">{section.title}</h3>
+          <div className="min-w-0 flex-1">
+            <h3 className="font-medium text-theme text-sm">{section.title}</h3>
             <p className="text-xs text-secondary truncate">
               {section.description}
               {meta && <span> &middot; {meta}</span>}
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center justify-between sm:justify-end gap-3 pl-12 sm:pl-0 shrink-0">
           <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
             <input
               type="checkbox"
@@ -125,12 +125,14 @@ export default function SectionCard({ section, onEdit }) {
             <span className="text-secondary">Enabled</span>
           </label>
           <button
+            type="button"
             onClick={() => onEdit(section)}
-            className="p-2 text-secondary hover:text-theme hover:bg-surface-raised rounded-lg transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-secondary hover:text-theme hover:bg-surface-raised rounded-lg border border-transparent hover:border-theme transition-colors cursor-pointer"
             title="Edit section"
             aria-label={`Edit ${section.title}`}
           >
-            <Pencil size={15} strokeWidth={1.5} />
+            <Pencil size={14} strokeWidth={1.5} />
+            <span className="sm:sr-only">Edit</span>
           </button>
         </div>
       </div>

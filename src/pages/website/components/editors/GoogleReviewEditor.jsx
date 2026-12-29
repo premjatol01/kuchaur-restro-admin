@@ -153,10 +153,10 @@ export default function GoogleReviewEditor({ section, onSave, onCancel }) {
         title="Banner Preview"
         description="Preview of how this banner appears on your restaurant website."
       >
-        <div className="p-6 sm:p-8 rounded-2xl border border-primary/20 bg-gradient-to-br from-primary-soft/40 via-surface to-surface shadow-sm relative overflow-hidden">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-6 relative z-10">
-            <div className="space-y-3 text-center sm:text-left max-w-xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-semibold">
+        <div className="p-5 sm:p-6 rounded-xl border border-theme bg-surface">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-5">
+            <div className="space-y-2.5 text-center sm:text-left max-w-xl">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-medium">
                 <div className="flex items-center gap-0.5">
                   {[1, 2, 3, 4, 5].map((s) => (
                     <Star key={s} size={12} className="fill-amber-400 text-amber-500" />
@@ -165,7 +165,7 @@ export default function GoogleReviewEditor({ section, onSave, onCancel }) {
                 <span>Google Reviews</span>
               </div>
 
-              <h4 className="text-xl sm:text-2xl font-bold text-theme">
+              <h4 className="text-lg sm:text-xl font-semibold text-theme">
                 {heading || "Loved your experience with us?"}
               </h4>
 
@@ -175,8 +175,8 @@ export default function GoogleReviewEditor({ section, onSave, onCancel }) {
               </p>
             </div>
 
-            <div className="shrink-0">
-              <div className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-white font-semibold text-sm shadow-md shadow-primary/20">
+            <div className="shrink-0 w-full sm:w-auto flex justify-center">
+              <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-white font-medium text-sm">
                 <Star size={16} className="fill-current" />
                 <span>{buttonText || "Review Us on Google"}</span>
                 <ExternalLink size={14} />

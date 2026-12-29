@@ -81,7 +81,7 @@ export default function InquiryEditor({ section, onSave, onCancel }) {
       />
 
       <FormBlock title="Form fields" description="A field marked Required must be filled in before the visitor can send the inquiry">
-        <div className="border border-theme rounded-lg divide-y divide-theme">
+        <div className="border border-theme rounded-lg divide-y divide-theme-faded">
           <div className="hidden sm:flex items-center justify-between px-4 py-2 text-xs font-medium text-secondary bg-secondary-soft rounded-t-lg">
             <span>Field</span>
             <div className="flex gap-6">
@@ -141,7 +141,7 @@ export default function InquiryEditor({ section, onSave, onCancel }) {
               </li>
             ))}
           </ul>
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="text"
               value={newOption}
@@ -157,8 +157,7 @@ export default function InquiryEditor({ section, onSave, onCancel }) {
               className={inputClass}
               aria-label="New purpose option"
             />
-            <Button variant="secondary" onClick={addOption}>
-              <Plus size={16} />
+            <Button variant="secondary" onClick={addOption} icon={<Plus size={16} />} className="w-full sm:w-auto shrink-0">
               Add
             </Button>
           </div>

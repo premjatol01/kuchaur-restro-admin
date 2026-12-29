@@ -393,14 +393,14 @@ export default function MapEditor({ section, onSave, onCancel }) {
         description="Used exclusively for the interactive map and the 'Get Directions' button on your website. Set via Google Maps link, current GPS, or exact coordinates."
       >
         {/* Google Maps Link / Coordinates Importer & GPS Detector */}
-        <div className="bg-primary/5 dark:bg-primary/10 border border-primary/20 rounded-xl p-3.5 space-y-2.5">
-          <div className="flex items-center justify-between">
+        <div className="space-y-3 pb-4 border-b border-theme-faded">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
             <span className="text-xs font-semibold text-theme flex items-center gap-1.5">
               <Navigation size={14} className="text-primary" />
               Import Exact Location from Google Maps
             </span>
-            <span className="text-[11px] text-secondary">
-              Paste Link or Coordinates
+            <span className="text-xs text-secondary">
+              Paste link or coordinates
             </span>
           </div>
 
@@ -416,8 +416,8 @@ export default function MapEditor({ section, onSave, onCancel }) {
                     handleImportFromGoogleMaps();
                   }
                 }}
-                placeholder="Paste Google Maps link (e.g. https://maps.app.goo.gl/...) or coordinates (e.g. 25.753214, 71.396521)"
-                className="w-full h-9 px-3 pr-8 text-xs bg-surface border border-theme rounded-lg text-theme placeholder:text-secondary/60 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                placeholder="Paste Google Maps link (e.g. https://maps.app.goo.gl/...) or coordinates"
+                className="w-full px-3 pr-8 py-2 text-sm bg-surface border border-theme rounded-lg text-theme placeholder:text-gray-400 focus-ring-primary"
               />
               {googleMapsInput && (
                 <button
@@ -429,43 +429,33 @@ export default function MapEditor({ section, onSave, onCancel }) {
                 </button>
               )}
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <Button
                 type="button"
                 variant="primary"
                 size="sm"
                 onClick={handleImportFromGoogleMaps}
                 disabled={importingMaps || !googleMapsInput.trim()}
-                className="h-9 px-3.5 text-xs font-semibold"
+                icon={importingMaps ? <LoaderCircle size={14} className="animate-spin" /> : <MapPin size={14} />}
               >
-                {importingMaps ? (
-                  <LoaderCircle size={14} className="animate-spin mr-1.5" />
-                ) : (
-                  <MapPin size={14} className="mr-1.5" />
-                )}
                 Import Pin
               </Button>
 
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={handleDetectCurrentLocation}
                 disabled={detectingGPS}
-                className="h-9 px-3 text-xs font-semibold border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/20"
+                icon={detectingGPS ? <LoaderCircle size={14} className="animate-spin" /> : <LocateFixed size={14} />}
               >
-                {detectingGPS ? (
-                  <LoaderCircle size={14} className="animate-spin mr-1.5 text-emerald-600" />
-                ) : (
-                  <LocateFixed size={14} className="mr-1.5 text-emerald-600" />
-                )}
                 {detectingGPS ? "Detecting GPS..." : "Detect GPS"}
               </Button>
             </div>
           </div>
 
-          <p className="text-[11px] text-secondary leading-relaxed">
-            💡 <strong>Tip:</strong> Open Google Maps → search your restaurant → tap <strong>Share &gt; Copy link</strong>, or right-click to copy coordinates (e.g. <code>25.7532, 71.3965</code>), and paste here.
+          <p className="text-xs text-secondary leading-relaxed">
+            <strong>Tip:</strong> Open Google Maps, search your restaurant, tap <strong>Share &gt; Copy link</strong>, or right-click to copy coordinates (e.g. <code>25.7532, 71.3965</code>), and paste here.
           </p>
         </div>
 
@@ -534,8 +524,11 @@ export default function MapEditor({ section, onSave, onCancel }) {
           )}
 
           {pinnedPlaceName && (
-            <p className="text-secondary text-[11px] truncate" title={pinnedPlaceName}>
-              📍 <strong>Location:</strong> {pinnedPlaceName}
+            <p className="text-secondary text-xs truncate flex items-center gap-1.5" title={pinnedPlaceName}>
+              <MapPin size={12} className="text-primary shrink-0" />
+              <span className="truncate">
+                <strong>Location:</strong> {pinnedPlaceName}
+              </span>
             </p>
           )}
         </div>

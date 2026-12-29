@@ -18,25 +18,25 @@ const DEFAULT_BUSINESS_HOURS = [
 
 function TimeSlot({ slot, onChange, onRemove, canRemove }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <input
         type="time"
         value={slot.open}
         onChange={(e) => onChange({ ...slot, open: e.target.value })}
-        className="px-2.5 py-1.5 rounded-lg border border-theme bg-surface text-xs text-theme focus:outline-none focus:ring-1 focus:ring-primary shadow-xs font-mono"
+        className="px-3 py-2 rounded-lg border border-theme bg-surface text-sm text-theme font-mono focus-ring-primary"
       />
-      <span className="text-secondary text-xs">–</span>
+      <span className="text-secondary text-xs">to</span>
       <input
         type="time"
         value={slot.close}
         onChange={(e) => onChange({ ...slot, close: e.target.value })}
-        className="px-2.5 py-1.5 rounded-lg border border-theme bg-surface text-xs text-theme focus:outline-none focus:ring-1 focus:ring-primary shadow-xs font-mono"
+        className="px-3 py-2 rounded-lg border border-theme bg-surface text-sm text-theme font-mono focus-ring-primary"
       />
       {canRemove && (
         <button
           type="button"
           onClick={onRemove}
-          className="text-secondary hover:text-red-500 transition-colors p-1 cursor-pointer"
+          className="text-secondary hover:text-red-500 transition-colors p-1.5 cursor-pointer"
           title="Remove time slot"
         >
           <X size={14} />
@@ -157,18 +157,18 @@ export default function HoursEditor({ section, onSave, onCancel }) {
         title="Weekly Schedule"
         description="Toggle days open or closed and configure daily service time slots."
       >
-        <div className="space-y-3">
+        <div className="border border-theme rounded-xl divide-y divide-theme-faded overflow-hidden">
           {hours.map((day, dayIdx) => (
             <div
               key={day.day}
-              className={`flex flex-col sm:flex-row sm:items-start gap-4 p-3 rounded-xl border transition-all ${
+              className={`flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 px-3.5 py-3 transition-colors ${
                 day.isOpen
-                  ? "bg-surface border-theme"
-                  : "bg-surface-soft/50 border-theme/40 opacity-70"
+                  ? "bg-surface"
+                  : "bg-surface-soft/50 opacity-75"
               }`}
             >
-              <div className="flex items-center gap-3 min-w-[140px] pt-1">
-                <label className="relative inline-flex items-center cursor-pointer">
+              <div className="flex items-center gap-3 sm:min-w-[145px] pt-1">
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
                   <input
                     type="checkbox"
                     checked={day.isOpen}
@@ -177,7 +177,7 @@ export default function HoursEditor({ section, onSave, onCancel }) {
                   />
                   <div className="w-9 h-5 bg-gray-200 peer-checked:bg-primary rounded-full transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:w-4 after:h-4 after:transition-all peer-checked:after:translate-x-4" />
                 </label>
-                <span className="text-xs font-semibold text-theme w-24">
+                <span className="text-sm font-medium text-theme">
                   {day.day}
                 </span>
               </div>
@@ -196,13 +196,13 @@ export default function HoursEditor({ section, onSave, onCancel }) {
                   <button
                     type="button"
                     onClick={() => addSlot(dayIdx)}
-                    className="flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline w-fit cursor-pointer pt-0.5"
+                    className="flex items-center gap-1 text-xs font-medium text-primary hover:underline w-fit cursor-pointer pt-0.5"
                   >
                     <Plus size={12} /> Add Time Slot
                   </button>
                 </div>
               ) : (
-                <span className="text-xs font-medium text-secondary self-center py-1">
+                <span className="text-xs font-medium text-secondary sm:self-center py-1">
                   Closed
                 </span>
               )}
