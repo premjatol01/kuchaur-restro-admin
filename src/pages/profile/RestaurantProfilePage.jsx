@@ -91,14 +91,11 @@ export default function RestaurantProfilePage() {
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center py-24 gap-4 text-center">
+      <div className="bg-surface rounded-2xl border border-theme p-6 sm:p-10 flex flex-col items-center justify-center gap-4 text-center">
         <p className="text-red-500 font-medium text-sm">{error}</p>
-        <button
-          onClick={() => fetchProfile(true)}
-          className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:opacity-90 transition-opacity"
-        >
+        <Button onClick={() => fetchProfile(true)} className="w-full sm:w-auto">
           Retry
-        </button>
+        </Button>
       </div>
     );
   }
@@ -114,8 +111,9 @@ export default function RestaurantProfilePage() {
               return (
                 <button
                   key={id}
+                  type="button"
                   onClick={() => handleTabChange(id)}
-                  className={`shrink-0 lg:w-full flex items-center gap-2 text-left px-3 py-2 lg:py-2.5 rounded-xl text-xs lg:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`shrink-0 lg:w-full flex items-center gap-2 text-left px-3.5 py-2.5 rounded-xl text-xs lg:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
                     isActive
                       ? "bg-surface-raised text-theme font-medium"
                       : "text-secondary hover:text-theme hover:bg-surface-raised/60"

@@ -1,9 +1,8 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, CalendarClock, Check, CreditCard, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, CalendarClock, Check, CreditCard } from "lucide-react";
 import { differenceInCalendarDays, format } from "date-fns";
 import { useProfileStore } from "../../../store/profileStore";
-import FormSection from "../../../components/ui/FormSection";
 
 const STATUS = {
   active: { label: "Active", badge: "bg-green-100 text-green-700", dot: "bg-green-500" },
@@ -52,7 +51,7 @@ export default function SubscriptionSection() {
 
   if (!sub) {
     return (
-      <div className="p-8 text-center bg-surface rounded-xl border border-theme space-y-4">
+      <div className="p-6 sm:p-8 text-center bg-surface rounded-2xl border border-theme space-y-4">
         <CreditCard size={36} className="mx-auto text-secondary opacity-60" />
         <div>
           <h3 className="text-base font-semibold text-theme">No Active Subscription</h3>
@@ -62,9 +61,10 @@ export default function SubscriptionSection() {
         </div>
         <Link
           to="/subscription"
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-white text-xs font-semibold rounded-lg hover:opacity-90 transition-opacity"
+          className="inline-flex items-center justify-center gap-1.5 w-full sm:w-auto px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:opacity-90 transition-opacity"
         >
-          View Packages <ArrowUpRight size={14} />
+          <span>View Packages</span>
+          <ArrowUpRight size={15} />
         </Link>
       </div>
     );
@@ -81,15 +81,20 @@ export default function SubscriptionSection() {
     : `In ${daysLeft} ${daysLeft === 1 ? "day" : "days"}`;
 
   return (
-    <div className="space-y-5">
-      <FormSection title="Current Plan" description="Your restaurant's active subscription and billing details.">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-theme border border-theme flex items-center justify-center flex-shrink-0">
+    <div className="bg-surface rounded-2xl border border-theme p-4 sm:p-6 space-y-6">
+      <div className="space-y-5">
+        <div className="pb-3 border-b border-theme-faded">
+          <h3 className="text-base font-medium text-theme">Current Plan</h3>
+          <p className="text-xs text-secondary mt-1">Your restaurant's active subscription and billing details.</p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-lg bg-surface-raised flex items-center justify-center flex-shrink-0">
               <CreditCard size={18} className="text-[var(--color-primary)]" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-base font-semibold text-theme">{sub.planName}</h3>
                 <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${status.badge}`}>
                   <span className={`w-1.5 h-1.5 rounded-full ${status.dot}`} />
@@ -106,9 +111,10 @@ export default function SubscriptionSection() {
 
           <Link
             to="/subscription"
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-primary text-primary hover:bg-primary-light transition-colors self-start sm:self-center"
+            className="inline-flex items-center justify-center gap-1.5 w-full sm:w-auto h-9 px-4 text-sm font-medium rounded-lg border border-theme bg-surface text-theme hover:bg-surface-raised transition-colors shrink-0"
           >
-            Manage Subscription <ArrowUpRight size={14} />
+            <span>Manage Subscription</span>
+            <ArrowUpRight size={15} />
           </Link>
         </div>
 
@@ -123,10 +129,14 @@ export default function SubscriptionSection() {
           </Detail>
           {sub.billingCycle && <Detail label="Billing cycle"><span className="capitalize">{sub.billingCycle}</span></Detail>}
         </div>
-      </FormSection>
+      </div>
 
       {usage.length > 0 && (
-        <FormSection title="Plan Usage" description="How much of your plan limits you're using.">
+        <div className="pt-6 border-t border-theme-faded space-y-4">
+          <div className="pb-3 border-b border-theme-faded">
+            <h3 className="text-base font-medium text-theme">Plan Usage</h3>
+            <p className="text-xs text-secondary mt-1">How much of your plan limits you're using.</p>
+          </div>
           <div className="space-y-4">
             {usage.map(([key, { used, limit }]) => {
               const pct = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
@@ -134,9 +144,9 @@ export default function SubscriptionSection() {
                 <div key={key}>
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-sm text-theme">{USAGE_LABELS[key] || key}</span>
-                    <span className="text-xs text-secondary">{used} of {limit}</span>
+                    <span className="text-xs font-mono-tabular text-secondary">{used} of {limit}</span>
                   </div>
-                  <div className="w-full bg-gray-100 dark:bg-gray-700 rounded-full h-2">
+                  <div className="w-full bg-surface-raised rounded-full h-2 overflow-hidden">
                     <div
                       className={`h-2 rounded-full transition-all duration-500 ${pct >= 90 ? "bg-red-400" : "bg-[var(--color-primary)]"}`}
                       style={{ width: `${pct}%` }}
@@ -146,12 +156,15 @@ export default function SubscriptionSection() {
               );
             })}
           </div>
-        </FormSection>
+        </div>
       )}
 
       {sub.features?.length > 0 && (
-        <FormSection title="Included in Your Plan">
-          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="pt-6 border-t border-theme-faded space-y-4">
+          <div className="pb-3 border-b border-theme-faded">
+            <h3 className="text-base font-medium text-theme">Included in Your Plan</h3>
+          </div>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {sub.features.map((feature) => (
               <li key={feature} className="flex items-center gap-2 text-sm text-theme">
                 <Check size={15} className="text-green-500 flex-shrink-0" />
@@ -159,7 +172,7 @@ export default function SubscriptionSection() {
               </li>
             ))}
           </ul>
-        </FormSection>
+        </div>
       )}
     </div>
   );

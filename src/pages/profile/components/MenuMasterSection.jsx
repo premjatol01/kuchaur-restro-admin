@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronDown, Layers, Plus, RotateCcw, Search, UtensilsCrossed } from "lucide-react";
+import { Check, ChevronDown, Layers, RotateCcw, Search, UtensilsCrossed } from "lucide-react";
 import { toast } from "sonner";
 import { useProfileStore } from "../../../store/profileStore";
 import Button from "../../../components/ui/Button";
-import FormSection from "../../../components/ui/FormSection";
 
 const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
 
 function Thumb({ src, alt, className = "w-10 h-10" }) {
   return (
-    <div className={`${className} rounded-lg overflow-hidden bg-theme border border-theme flex items-center justify-center flex-shrink-0`}>
+    <div className={`${className} rounded-lg overflow-hidden bg-surface-raised flex items-center justify-center flex-shrink-0`}>
       {src
         ? <img src={src} alt={alt} className="w-full h-full object-cover" />
         : <UtensilsCrossed size={16} className="text-secondary opacity-50" />}
@@ -121,14 +120,18 @@ export default function MenuMasterSection() {
   if (!menuLoaded) return <SkeletonLoader />;
 
   return (
-    <div className="space-y-5">
+    <div className="bg-surface rounded-2xl border border-theme p-4 sm:p-6 space-y-6">
       {/* Step 1: categories */}
-      <FormSection
-        title="Categories"
-        description="Pick the categories that apply to your restaurant. Anything you add from the Menu module also appears here."
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
-          <div className="relative flex-1">
+      <div className="space-y-4">
+        <div className="pb-3 border-b border-theme-faded">
+          <h3 className="text-base font-medium text-theme">Categories</h3>
+          <p className="text-xs text-secondary mt-1">
+            Pick the categories that apply to your restaurant. Anything you add from the Menu module also appears here.
+          </p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <div className="relative flex-1 min-w-0">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary" />
             <input
               type="search"
@@ -136,12 +139,16 @@ export default function MenuMasterSection() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search categories or items..."
               aria-label="Search categories or items"
-              className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-theme bg-surface text-theme placeholder:text-secondary focus:outline-none focus:border-[var(--color-primary)]"
+              className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-theme bg-surface text-theme placeholder:text-gray-400 focus-ring-primary"
             />
           </div>
-          <div className="flex items-center gap-2">
-            <Button type="button" variant="ghost" size="sm" onClick={selectAllCategories} disabled={categories.length === 0}>Select All</Button>
-            <Button type="button" variant="ghost" size="sm" onClick={clearCategories} disabled={catSet.size === 0}>Clear</Button>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button type="button" variant="secondary" size="sm" onClick={selectAllCategories} disabled={categories.length === 0} className="flex-1 sm:flex-none">
+              Select All
+            </Button>
+            <Button type="button" variant="secondary" size="sm" onClick={clearCategories} disabled={catSet.size === 0} className="flex-1 sm:flex-none">
+              Clear
+            </Button>
           </div>
         </div>
 
@@ -157,14 +164,13 @@ export default function MenuMasterSection() {
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
             {visibleCategories.map((cat) => {
               const on = catSet.has(cat.id);
-              const canEdit = cat.editable !== false;
               return (
                 <div
                   key={cat.id}
-                  className={`relative rounded-xl border-2 overflow-hidden bg-surface transition-colors ${on ? "border-[var(--color-primary)]" : "border-theme hover:border-[var(--color-primary-light)]"}`}
+                  className={`relative rounded-xl border overflow-hidden transition-colors ${on ? "border-primary bg-primary-light/15" : "border-theme bg-surface hover:border-primary/50"}`}
                 >
-                  <button type="button" aria-pressed={on} onClick={() => toggleCategory(cat)} className="block w-full text-left">
-                    <div className="aspect-[16/9] bg-theme flex items-center justify-center overflow-hidden">
+                  <button type="button" aria-pressed={on} onClick={() => toggleCategory(cat)} className="block w-full text-left cursor-pointer">
+                    <div className="aspect-[16/9] bg-surface-raised flex items-center justify-center overflow-hidden">
                       {cat.image
                         ? <img src={cat.image} alt={cat.name} className="w-full h-full object-cover" />
                         : <UtensilsCrossed size={28} className="text-secondary opacity-40" />}
@@ -190,37 +196,42 @@ export default function MenuMasterSection() {
             })}
           </div>
         )}
-      </FormSection>
+      </div>
 
       {/* Step 2: items, only for selected categories */}
-      <FormSection title="Menu Items" description="Choose the items to add from each selected category.">
+      <div className="pt-6 border-t border-theme-faded space-y-4">
+        <div className="pb-3 border-b border-theme-faded">
+          <h3 className="text-base font-medium text-theme">Menu Items</h3>
+          <p className="text-xs text-secondary mt-1">Choose the items to add from each selected category.</p>
+        </div>
+
         {selectedCategories.length === 0 ? (
-          <div className="text-center py-10">
-            <Layers size={32} className="mx-auto text-secondary opacity-40 mb-2" />
+          <div className="text-center py-8">
+            <Layers size={28} className="mx-auto text-secondary opacity-40 mb-2" />
             <p className="text-sm text-theme font-medium">Select a category first</p>
             <p className="text-xs text-secondary mt-1">Items from the categories you select will show up here.</p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-theme-faded border-t border-b border-theme-faded">
             {selectedCategories.map((cat) => {
               const selectedCount = cat.items.filter((i) => itemSet.has(i.id)).length;
               const allOn = cat.items.length > 0 && selectedCount === cat.items.length;
               const isCollapsed = !!collapsed[cat.id];
               return (
-                <div key={cat.id} className="rounded-xl border border-theme overflow-hidden">
-                  <div className="flex items-center gap-2 px-3 py-2.5 bg-theme">
+                <div key={cat.id} className="py-1">
+                  <div className="flex items-center justify-between gap-2 py-2.5">
                     <button
                       type="button"
                       onClick={() => setCollapsed((c) => ({ ...c, [cat.id]: !c[cat.id] }))}
                       aria-expanded={!isCollapsed}
-                      className="flex items-center gap-2 flex-1 min-w-0 text-left"
+                      className="flex items-center gap-2 flex-1 min-w-0 text-left cursor-pointer"
                     >
                       <ChevronDown size={16} className={`text-secondary flex-shrink-0 transition-transform ${isCollapsed ? "-rotate-90" : ""}`} />
                       <span className="text-sm font-medium text-theme truncate">{cat.name}</span>
-                      <span className="text-xs text-secondary flex-shrink-0">{selectedCount} of {cat.items.length} selected</span>
+                      <span className="text-xs text-secondary flex-shrink-0">{selectedCount} / {cat.items.length}</span>
                     </button>
                     {cat.items.length > 0 && (
-                      <Button type="button" variant="ghost" size="sm" onClick={() => toggleAllItems(cat)}>
+                      <Button type="button" variant="secondary" size="sm" onClick={() => toggleAllItems(cat)} className="shrink-0">
                         {allOn ? "Clear" : "Select All"}
                       </Button>
                     )}
@@ -228,11 +239,11 @@ export default function MenuMasterSection() {
 
                   {!isCollapsed && (
                     cat.items.length === 0 ? (
-                      <p className="text-xs text-secondary px-4 py-5 text-center">No items in this category yet.</p>
+                      <p className="text-xs text-secondary px-2 py-4 text-center">No items in this category yet.</p>
                     ) : (
-                      <ul>
+                      <ul className="divide-y divide-theme-faded pl-2 sm:pl-6 pb-2">
                         {cat.items.map((item) => (
-                          <li key={item.id} className="flex items-center gap-3 px-3 py-2 border-b border-theme last:border-0">
+                          <li key={item.id} className="flex items-center gap-3 py-2">
                             <label className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
                               <input
                                 type="checkbox"
@@ -257,22 +268,25 @@ export default function MenuMasterSection() {
             })}
           </div>
         )}
-      </FormSection>
+      </div>
 
       {/* Save bar */}
-      <div className="sticky bottom-4 z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface border border-theme rounded-xl shadow-lg px-4 py-3">
+      <div className="sticky bottom-0 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-surface border-t border-theme-faded flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-b-2xl">
         <p className="text-sm text-theme">
           <span className="font-medium">{current.categoryIds.length}</span> {current.categoryIds.length === 1 ? "category" : "categories"},{" "}
           <span className="font-medium">{current.itemIds.length}</span> {current.itemIds.length === 1 ? "item" : "items"} selected
           {dirty && <span className="text-amber-600 ml-2">Unsaved changes</span>}
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           {dirty && (
-            <Button type="button" variant="ghost" size="sm" onClick={handleReset}>
-              <RotateCcw size={14} /> Discard
+            <Button type="button" variant="secondary" onClick={handleReset} className="flex-1 sm:flex-none">
+              <RotateCcw size={14} />
+              <span>Discard</span>
             </Button>
           )}
-          <Button type="button" onClick={handleSave} loading={saving} disabled={!dirty}>Save Selection</Button>
+          <Button type="button" onClick={handleSave} loading={saving} disabled={!dirty} className="flex-1 sm:flex-none">
+            Save Selection
+          </Button>
         </div>
       </div>
 

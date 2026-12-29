@@ -3,7 +3,6 @@ import { Upload, X, Image } from "lucide-react";
 import { toast } from "sonner";
 import { useProfileStore } from "../../../store/profileStore";
 import Button from "../../../components/ui/Button";
-import FormSection from "../../../components/ui/FormSection";
 
 const ACCEPTED = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 const MAX_SIZE = 2 * 1024 * 1024;
@@ -56,9 +55,8 @@ function ImageUploader({ label, hint, value, onUpload, onRemove, aspectClass = "
 
   return (
     <div className="space-y-3">
-      <label className="text-sm font-medium text-theme">{label}</label>
       <div
-        className={`relative border-2 border-dashed rounded-xl overflow-hidden transition-colors ${dragging ? "border-[var(--color-primary)] bg-primary-light" : "border-theme"} ${aspectClass} ${previewClass}`}
+        className={`relative border border-dashed rounded-xl overflow-hidden transition-colors ${dragging ? "border-[var(--color-primary)] bg-primary-light" : "border-theme"} ${aspectClass} ${previewClass}`}
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
@@ -66,9 +64,9 @@ function ImageUploader({ label, hint, value, onUpload, onRemove, aspectClass = "
         {displaySrc ? (
           <img src={displaySrc} alt={label} className="w-full h-full object-cover" />
         ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-secondary">
-            <Image size={32} className="opacity-40" />
-            <p className="text-xs">Drag & drop or click to upload</p>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-secondary px-3 text-center">
+            <Image size={28} strokeWidth={1.5} className="opacity-45" />
+            <p className="text-xs">Drag & drop or tap Upload</p>
           </div>
         )}
         {uploading && (
@@ -80,13 +78,15 @@ function ImageUploader({ label, hint, value, onUpload, onRemove, aspectClass = "
           </div>
         )}
       </div>
-      <div className="flex gap-2">
-        <Button type="button" variant="secondary" size="sm" onClick={() => inputRef.current?.click()} disabled={uploading}>
-          <Upload size={14} /> {displaySrc ? "Replace" : "Upload"}
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="secondary" onClick={() => inputRef.current?.click()} disabled={uploading} className="flex-1 sm:flex-none">
+          <Upload size={14} strokeWidth={1.5} />
+          <span>{displaySrc ? "Replace" : "Upload"}</span>
         </Button>
         {displaySrc && (
-          <Button type="button" variant="danger" size="sm" onClick={handleRemove} disabled={uploading}>
-            <X size={14} /> Remove
+          <Button type="button" variant="danger" onClick={handleRemove} disabled={uploading} className="flex-1 sm:flex-none">
+            <X size={14} strokeWidth={1.5} />
+            <span>Remove</span>
           </Button>
         )}
       </div>
@@ -100,8 +100,12 @@ export default function BrandingForm() {
   const { profile, uploadLogo, removeLogo, uploadCover, removeCover } = useProfileStore();
 
   return (
-    <div className="space-y-5">
-      <FormSection title="Restaurant Logo" description="Square image recommended. Shown on menus, website, and receipts.">
+    <div className="bg-surface rounded-2xl border border-theme p-4 sm:p-6 space-y-6">
+      <div className="space-y-4">
+        <div className="pb-3 border-b border-theme-faded">
+          <h3 className="text-base font-medium text-theme">Restaurant Logo</h3>
+          <p className="text-xs text-secondary mt-1">Square image recommended. Shown on menus, website, and receipts.</p>
+        </div>
         <div className="max-w-xs">
           <ImageUploader
             label="Logo"
@@ -112,9 +116,13 @@ export default function BrandingForm() {
             aspectClass="aspect-square max-w-[160px]"
           />
         </div>
-      </FormSection>
+      </div>
 
-      <FormSection title="Cover / Banner Image" description="Wide banner image shown on your restaurant website and profile.">
+      <div className="pt-6 border-t border-theme-faded space-y-4">
+        <div className="pb-3 border-b border-theme-faded">
+          <h3 className="text-base font-medium text-theme">Cover / Banner Image</h3>
+          <p className="text-xs text-secondary mt-1">Wide banner image shown on your restaurant website and profile.</p>
+        </div>
         <ImageUploader
           label="Cover Image"
           hint="Recommended: 1200×400px, JPG/PNG/WebP, max 2MB"
@@ -124,7 +132,7 @@ export default function BrandingForm() {
           aspectClass="aspect-[3/1]"
           previewClass="w-full"
         />
-      </FormSection>
+      </div>
     </div>
   );
 }

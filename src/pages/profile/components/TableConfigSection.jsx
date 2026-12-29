@@ -1,11 +1,10 @@
-import { getBackendOrigin } from "../../../utils/network";
 import { useEffect, useState, useMemo } from "react";
-import { QrCode, Plus, Check, AlertCircle, Sparkles, ExternalLink, ShieldCheck } from "lucide-react";
+import { QrCode, Plus, Check, AlertCircle, ExternalLink, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { useProfileStore } from "../../../store/profileStore";
+import { getImageUrl } from "../../../utils/getImageUrl";
 import Button from "../../../components/ui/Button";
-import FormSection from "../../../components/ui/FormSection";
 import Input from "../../../components/ui/Input";
 import ConfirmModal from "../modals/ConfirmModal";
 
@@ -44,7 +43,10 @@ export default function TableConfigSection() {
   const [qrType, setQrType] = useState("normal"); // "normal" or templateId
   const [confirmModal, setConfirmModal] = useState(false);
 
-  const API_BASE = getBackendOrigin();
+  const activeTemplates = useMemo(
+    () => qrTemplates.filter((t) => !t.status || t.status === "active"),
+    [qrTemplates]
+  );
 
   useEffect(() => { 
     fetchTables(); 
@@ -52,12 +54,12 @@ export default function TableConfigSection() {
     if (!profile) fetchProfile();
   }, [fetchTables, fetchQrTemplates, profile, fetchProfile]);
 
-  // Set default qrType: prefer first available template if any, else "normal"
+  // Set default qrType: prefer first available active template if any, else "normal"
   useEffect(() => {
-    if (qrTemplates.length > 0 && qrType === "normal") {
-      setQrType(qrTemplates[0]._id);
+    if (activeTemplates.length > 0 && qrType === "normal") {
+      setQrType(activeTemplates[0]._id);
     }
-  }, [qrTemplates]);
+  }, [activeTemplates, qrType]);
 
   const currentCount = tables.length;
   const remainingAllowed = Math.max(0, maxTables - currentCount);
@@ -102,15 +104,14 @@ export default function TableConfigSection() {
   if (!tablesLoaded) return <SkeletonLoader />;
 
   return (
-    <div className="space-y-6">
-
+    <div className="bg-surface rounded-2xl border border-theme p-4 sm:p-6 space-y-6">
       {/* ── Table & Subscription Summary ── */}
-      <div className="bg-surface rounded-xl border border-theme p-5">
+      <div>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <h3 className="font-semibold text-theme text-base">Table & QR Configuration</h3>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-light/40 text-primary border border-primary/20">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-medium text-theme text-base">Table & QR Configuration</h3>
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-light/40 text-primary">
                 <ShieldCheck size={13} /> {planName} Plan
               </span>
             </div>
@@ -119,15 +120,17 @@ export default function TableConfigSection() {
             </p>
           </div>
 
-          <div className="flex items-center gap-4 bg-theme px-4 py-2.5 rounded-lg border border-theme shrink-0">
+          <div className="flex items-center gap-5 shrink-0">
             <div>
               <p className="text-[11px] text-secondary font-medium">Configured</p>
-              <p className="text-lg font-bold text-theme">{currentCount} <span className="text-xs font-normal text-secondary">/ {maxTables}</span></p>
+              <p className="text-lg font-bold font-mono-tabular text-theme">
+                {currentCount} <span className="text-xs font-normal text-secondary">/ {maxTables}</span>
+              </p>
             </div>
-            <div className="h-8 w-px bg-theme" />
+            <div className="h-8 w-px bg-theme-faded" />
             <div>
               <p className="text-[11px] text-secondary font-medium">Available</p>
-              <p className={`text-lg font-bold ${remainingAllowed > 0 ? "text-green-600 dark:text-green-400" : "text-red-500"}`}>
+              <p className={`text-lg font-bold font-mono-tabular ${remainingAllowed > 0 ? "text-green-600 dark:text-green-400" : "text-red-500"}`}>
                 {remainingAllowed}
               </p>
             </div>
@@ -136,8 +139,8 @@ export default function TableConfigSection() {
 
         {/* Progress bar */}
         <div className="mt-4">
-          <div className="w-full bg-gray-200 dark:bg-gray-700 h-2 rounded-full overflow-hidden">
-            <div 
+          <div className="w-full bg-surface-raised h-2 rounded-full overflow-hidden">
+            <div
               className={`h-full rounded-full transition-all duration-500 ${
                 currentCount >= maxTables ? "bg-red-500" : "bg-primary"
               }`}
@@ -152,29 +155,32 @@ export default function TableConfigSection() {
       </div>
 
       {/* ── 1. Select Default QR Template / Style (Small Size) ── */}
-      <FormSection 
-        title="1. Select Default QR Code Style" 
-        description="Choose a custom branded QR standee template or a classic plain QR code for all your tables."
-      >
+      <div className="pt-6 border-t border-theme-faded space-y-4">
+        <div className="pb-3 border-b border-theme-faded">
+          <h3 className="text-base font-medium text-theme">1. Select Default QR Code Style</h3>
+          <p className="text-xs text-secondary mt-1">
+            Choose a custom branded QR standee template or a classic plain QR code for all your tables.
+          </p>
+        </div>
+
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-          
           {/* Normal QR Option Card */}
           <button
             type="button"
             onClick={() => setQrType("normal")}
-            className={`relative rounded-xl p-2.5 text-center transition-all cursor-pointer border-2 flex flex-col items-center justify-between ${
+            className={`relative rounded-xl p-2.5 text-center transition-colors cursor-pointer border flex flex-col items-center justify-between ${
               qrType === "normal"
-                ? "border-primary bg-primary-light/15 shadow-sm ring-2 ring-primary/20"
+                ? "border-primary bg-primary-light/15"
                 : "border-theme bg-surface hover:border-primary/50"
             }`}
           >
             {qrType === "normal" && (
-              <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center shadow">
+              <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center">
                 <Check size={12} strokeWidth={3} />
               </span>
             )}
-            <div className="w-full h-24 rounded-lg bg-gray-100 dark:bg-gray-800 flex flex-col items-center justify-center p-2 mb-2 border border-theme">
-              <QrCode size={38} className="text-theme" />
+            <div className="w-full h-24 rounded-lg bg-surface-raised flex flex-col items-center justify-center p-2 mb-2">
+              <QrCode size={36} className="text-theme" />
               <span className="text-[10px] text-secondary mt-1 font-medium">Standard</span>
             </div>
             <div className="w-full">
@@ -184,31 +190,31 @@ export default function TableConfigSection() {
           </button>
 
           {/* QR Templates (Shown in compact small size) */}
-          {qrTemplates.map((tpl) => {
+          {activeTemplates.map((tpl) => {
             const isSelected = qrType === tpl._id;
+            const previewUrl = getImageUrl(tpl.imagePath);
             return (
               <button
                 key={tpl._id}
                 type="button"
                 onClick={() => setQrType(tpl._id)}
-                className={`relative rounded-xl p-2.5 text-center transition-all cursor-pointer border-2 flex flex-col items-center justify-between ${
+                className={`relative rounded-xl p-2.5 text-center transition-colors cursor-pointer border flex flex-col items-center justify-between ${
                   isSelected
-                    ? "border-primary bg-primary-light/15 shadow-sm ring-2 ring-primary/20"
+                    ? "border-primary bg-primary-light/15"
                     : "border-theme bg-surface hover:border-primary/50"
                 }`}
               >
                 {isSelected && (
-                  <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center shadow z-10">
+                  <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center z-10">
                     <Check size={12} strokeWidth={3} />
                   </span>
                 )}
-                
-                {/* Small thumbnail */}
-                <div className="w-full h-24 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center overflow-hidden mb-2 border border-theme p-1">
-                  {tpl.imagePath ? (
-                    <img 
-                      src={`${API_BASE}${tpl.imagePath}`} 
-                      alt={tpl.name} 
+
+                <div className="w-full h-24 rounded-lg bg-surface-raised flex items-center justify-center overflow-hidden mb-2 p-1">
+                  {previewUrl ? (
+                    <img
+                      src={previewUrl}
+                      alt={tpl.name}
                       className="max-h-full max-w-full object-contain rounded select-none"
                     />
                   ) : (
@@ -226,17 +232,21 @@ export default function TableConfigSection() {
             );
           })}
         </div>
-      </FormSection>
+      </div>
 
       {/* ── 2. Add Table Numbers & Auto-Generate ── */}
-      <FormSection
-        title="2. Add Tables"
-        description={remainingAllowed > 0
-          ? `Enter how many tables to add. They will automatically be assigned your chosen QR style (${selectedQrLabel}) starting from Table ${nextNumber}.`
-          : `You have reached the maximum of ${maxTables} tables allowed on your current plan.`}
-      >
+      <div className="pt-6 border-t border-theme-faded space-y-4">
+        <div className="pb-3 border-b border-theme-faded">
+          <h3 className="text-base font-medium text-theme">2. Add Tables</h3>
+          <p className="text-xs text-secondary mt-1">
+            {remainingAllowed > 0
+              ? `Enter how many tables to add. They will automatically be assigned your chosen QR style (${selectedQrLabel}) starting from Table ${nextNumber}.`
+              : `You have reached the maximum of ${maxTables} tables allowed on your current plan.`}
+          </p>
+        </div>
+
         {remainingAllowed <= 0 ? (
-          <div className="p-4 rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-400 text-sm flex items-start gap-3">
+          <div className="py-2 text-amber-800 dark:text-amber-400 text-sm flex items-start gap-3">
             <AlertCircle size={18} className="shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold">Subscription Limit Reached ({maxTables} tables)</p>
@@ -263,29 +273,30 @@ export default function TableConfigSection() {
               </p>
             </div>
 
-            <div className="flex items-center gap-3 pt-2">
-              <Button 
-                type="button" 
-                disabled={!countValid || remainingAllowed <= 0} 
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-2">
+              <Button
+                type="button"
+                disabled={!countValid || remainingAllowed <= 0}
                 onClick={() => setConfirmModal(true)}
-                className="flex items-center gap-2"
+                className="w-full sm:w-auto"
               >
-                <Plus size={15} /> Add Tables with Default QR
+                <Plus size={15} />
+                <span>Add Tables with Default QR</span>
               </Button>
 
               {currentCount > 0 && (
                 <Link
                   to="/tables"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline px-3 py-2 rounded-lg hover:bg-primary-light/20 transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 w-full sm:w-auto h-9 px-4 text-sm font-medium rounded-lg border border-theme bg-surface text-theme hover:bg-surface-raised transition-colors"
                 >
-                  <ExternalLink size={13} />
-                  View & Download QR Codes ({currentCount})
+                  <ExternalLink size={14} />
+                  <span>View & Download QR Codes ({currentCount})</span>
                 </Link>
               )}
             </div>
           </div>
         )}
-      </FormSection>
+      </div>
 
       {/* Confirmation Modal */}
       {confirmModal && (

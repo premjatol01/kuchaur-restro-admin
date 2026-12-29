@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { useProfileStore } from "../../../store/profileStore";
 import Input from "../../../components/ui/Input";
 import Button from "../../../components/ui/Button";
-import FormSection from "../../../components/ui/FormSection";
 import { INDIAN_STATES, COUNTRY_OPTIONS, selectCustomStyles } from "../../../constants/addressConstants";
 
 const schema = z.object({
@@ -99,121 +98,111 @@ export default function AddressForm() {
   ) || { value: selectedCountry || "India", label: selectedCountry || "India" };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-      <FormSection
-        title="Restaurant Address Details"
-        description="Structured address fields matching your website map, customer bills, and super admin records."
-      >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <Input
-              label="House / Building / Flat No."
-              error={errors.line1?.message}
-              {...register("line1")}
-              placeholder="e.g. Shop 4 / Flat 12 / Plot 45"
-            />
-          </div>
+    <form onSubmit={handleSubmit(onSubmit)} className="bg-surface rounded-2xl border border-theme p-4 sm:p-6 space-y-5">
+      <div className="pb-4 border-b border-theme-faded">
+        <h3 className="text-base font-medium text-theme">Restaurant Address Details</h3>
+        <p className="text-xs text-secondary mt-1">
+          Structured address fields matching your website map, customer bills, and super admin records.
+        </p>
+      </div>
 
-          <div>
-            <Input
-              label="Street Address / Road"
-              error={errors.line2?.message}
-              {...register("line2")}
-              placeholder="e.g. Station Road, MG Marg"
-            />
-          </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Input
+          label="House / Building / Flat No."
+          error={errors.line1?.message}
+          {...register("line1")}
+          placeholder="e.g. Shop 4 / Flat 12 / Plot 45"
+        />
 
-          <div>
-            <Input
-              label="Area / Locality"
-              error={errors.area?.message}
-              {...register("area")}
-              placeholder="e.g. Shastri Nagar, Tilak Nagar"
-            />
-          </div>
+        <Input
+          label="Street Address / Road"
+          error={errors.line2?.message}
+          {...register("line2")}
+          placeholder="e.g. Station Road, MG Marg"
+        />
 
-          <div>
-            <Input
-              label="Landmark"
-              error={errors.landmark?.message}
-              {...register("landmark")}
-              placeholder="e.g. Opposite City Hospital"
-            />
-          </div>
+        <Input
+          label="Area / Locality"
+          error={errors.area?.message}
+          {...register("area")}
+          placeholder="e.g. Shastri Nagar, Tilak Nagar"
+        />
 
-          <div>
-            <Input
-              label="City"
-              required
-              error={errors.city?.message}
-              {...register("city")}
-              placeholder="e.g. Barmer, Jaipur"
-            />
-          </div>
+        <Input
+          label="Landmark"
+          error={errors.landmark?.message}
+          {...register("landmark")}
+          placeholder="e.g. Opposite City Hospital"
+        />
 
-          <div>
-            <label className="block text-xs font-semibold text-theme mb-1.5">
-              State <span className="text-red-500">*</span>
-            </label>
-            <Controller
-              name="state"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  options={INDIAN_STATES}
-                  value={currentStateOption}
-                  onChange={(opt) => field.onChange(opt?.value || "")}
-                  placeholder="Select State"
-                  styles={selectCustomStyles}
-                  isClearable
-                />
-              )}
-            />
-            {errors.state?.message && (
-              <p className="mt-1 text-xs text-red-500 font-medium">{errors.state.message}</p>
+        <Input
+          label="City"
+          required
+          error={errors.city?.message}
+          {...register("city")}
+          placeholder="e.g. Barmer, Jaipur"
+        />
+
+        <div>
+          <label className="block text-xs font-medium text-theme mb-1.5">
+            State <span className="text-red-500">*</span>
+          </label>
+          <Controller
+            name="state"
+            control={control}
+            render={({ field }) => (
+              <Select
+                options={INDIAN_STATES}
+                value={currentStateOption}
+                onChange={(opt) => field.onChange(opt?.value || "")}
+                placeholder="Select State"
+                styles={selectCustomStyles}
+                isClearable
+              />
             )}
-          </div>
-
-          <div>
-            <Input
-              label="PIN Code"
-              required
-              maxLength={6}
-              error={errors.pincode?.message}
-              {...register("pincode", {
-                onChange: (e) => {
-                  e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6);
-                }
-              })}
-              placeholder="e.g. 344001 (6 digits)"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-theme mb-1.5">
-              Country <span className="text-red-500">*</span>
-            </label>
-            <Controller
-              name="country"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  options={COUNTRY_OPTIONS}
-                  value={currentCountryOption}
-                  onChange={(opt) => field.onChange(opt?.value || "India")}
-                  styles={selectCustomStyles}
-                />
-              )}
-            />
-            {errors.country?.message && (
-              <p className="mt-1 text-xs text-red-500 font-medium">{errors.country.message}</p>
-            )}
-          </div>
+          />
+          {errors.state?.message && (
+            <p className="mt-1 text-xs text-red-500 font-medium">{errors.state.message}</p>
+          )}
         </div>
-      </FormSection>
 
-      <div className="flex justify-end">
-        <Button type="submit" loading={saving}>Save Changes</Button>
+        <Input
+          label="PIN Code"
+          required
+          maxLength={6}
+          error={errors.pincode?.message}
+          {...register("pincode", {
+            onChange: (e) => {
+              e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6);
+            }
+          })}
+          placeholder="e.g. 344001 (6 digits)"
+        />
+
+        <div>
+          <label className="block text-xs font-medium text-theme mb-1.5">
+            Country <span className="text-red-500">*</span>
+          </label>
+          <Controller
+            name="country"
+            control={control}
+            render={({ field }) => (
+              <Select
+                options={COUNTRY_OPTIONS}
+                value={currentCountryOption}
+                onChange={(opt) => field.onChange(opt?.value || "India")}
+                styles={selectCustomStyles}
+              />
+            )}
+          />
+          {errors.country?.message && (
+            <p className="mt-1 text-xs text-red-500 font-medium">{errors.country.message}</p>
+          )}
+        </div>
+      </div>
+
+      <div className="pt-4 border-t border-theme-faded flex justify-end">
+        <Button type="submit" loading={saving} className="w-full sm:w-auto">Save Changes</Button>
       </div>
     </form>
   );

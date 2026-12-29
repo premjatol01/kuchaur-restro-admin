@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { useProfileStore } from "../../../store/profileStore";
 import Input from "../../../components/ui/Input";
 import Button from "../../../components/ui/Button";
-import FormSection from "../../../components/ui/FormSection";
 
 const phone10Regex = /^[6-9]\d{9}$/;
 
@@ -79,60 +78,63 @@ export default function ContactInformationForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-      <FormSection
-        title="Contact Information"
-        description="How customers and staff can reach your restaurant. Displayed on your portfolio and invoices."
-      >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Input
-            label="Primary Mobile Number"
-            required
-            error={errors.primaryPhone?.message}
-            {...register("primaryPhone")}
-            placeholder="e.g. 9876543210 (10 digits)"
-            maxLength={10}
-          />
-          <Input
-            label="Alternate Mobile Number"
-            error={errors.alternatePhone?.message}
-            {...register("alternatePhone")}
-            placeholder="e.g. 9876543210 (10 digits)"
-            maxLength={10}
-          />
-          <Input
-            label="Email Address"
-            required
-            type="email"
-            error={errors.email?.message}
-            {...register("email")}
-            placeholder="e.g. restaurant@example.com"
-          />
-          <Input
-            label="Alternate Email"
-            type="email"
-            error={errors.alternateEmail?.message}
-            {...register("alternateEmail")}
-            placeholder="e.g. support@example.com"
-          />
-          <Input
-            label="WhatsApp Number"
-            error={errors.whatsapp?.message}
-            {...register("whatsapp")}
-            placeholder="e.g. 9876543210 (10 digits)"
-            maxLength={10}
-          />
-          <Input
-            label="Customer Support Number"
-            error={errors.supportPhone?.message}
-            {...register("supportPhone")}
-            placeholder="e.g. 9876543210 (10 digits)"
-            maxLength={10}
-          />
-        </div>
-      </FormSection>
-      <div className="flex justify-end">
-        <Button type="submit" loading={saving}>
+    <form onSubmit={handleSubmit(onSubmit)} className="bg-surface rounded-2xl border border-theme p-4 sm:p-6 space-y-5">
+      <div className="pb-4 border-b border-theme-faded">
+        <h3 className="text-base font-medium text-theme">Contact Information</h3>
+        <p className="text-xs text-secondary mt-1">
+          How customers and staff can reach your restaurant. Displayed on your portfolio and invoices.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Input
+          label="Primary Mobile Number"
+          required
+          error={errors.primaryPhone?.message}
+          {...register("primaryPhone")}
+          placeholder="e.g. 9876543210 (10 digits)"
+          maxLength={10}
+        />
+        <Input
+          label="Alternate Mobile Number"
+          error={errors.alternatePhone?.message}
+          {...register("alternatePhone")}
+          placeholder="e.g. 9876543210 (10 digits)"
+          maxLength={10}
+        />
+        <Input
+          label="Email Address"
+          required
+          type="email"
+          error={errors.email?.message}
+          {...register("email")}
+          placeholder="e.g. restaurant@example.com"
+        />
+        <Input
+          label="Alternate Email"
+          type="email"
+          error={errors.alternateEmail?.message}
+          {...register("alternateEmail")}
+          placeholder="e.g. support@example.com"
+        />
+        <Input
+          label="WhatsApp Number"
+          error={errors.whatsapp?.message}
+          {...register("whatsapp")}
+          placeholder="e.g. 9876543210 (10 digits)"
+          maxLength={10}
+        />
+        <Input
+          label="Customer Support Number"
+          error={errors.supportPhone?.message}
+          {...register("supportPhone")}
+          placeholder="e.g. 9876543210 (10 digits)"
+          maxLength={10}
+        />
+      </div>
+
+      <div className="pt-4 border-t border-theme-faded flex justify-end">
+        <Button type="submit" loading={saving} className="w-full sm:w-auto">
           Save Changes
         </Button>
       </div>

@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { useProfileStore } from "../../../store/profileStore";
 import Input from "../../../components/ui/Input";
 import Button from "../../../components/ui/Button";
-import FormSection from "../../../components/ui/FormSection";
 import SelectInput from "./SelectInput";
 import { RESTAURANT_TYPES } from "../../../constants/restaurantTypes";
 
@@ -72,14 +71,19 @@ export default function BasicInformationForm() {
   const restaurantTypeOptions = RESTAURANT_TYPES.map((t) => ({ value: t, label: t }));
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-      <FormSection title="Basic Information" description="Core details about your restaurant.">
+    <form onSubmit={handleSubmit(onSubmit)} className="bg-surface rounded-2xl border border-theme p-4 sm:p-6 space-y-5">
+      <div className="pb-4 border-b border-theme-faded">
+        <h3 className="text-base font-medium text-theme">Basic Information</h3>
+        <p className="text-xs text-secondary mt-1">Core details about your restaurant.</p>
+      </div>
+
+      <div className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Input label="Restaurant Name" required error={errors.name?.message} {...register("name")} placeholder="e.g. Spice Garden" />
           <Input label="Tagline" error={errors.tagline?.message} {...register("tagline")} placeholder="e.g. Authentic Indian Flavors" />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <SelectInput
             label="Restaurant Type"
             required
@@ -93,7 +97,7 @@ export default function BasicInformationForm() {
           <Input label="Establishment Year" error={errors.establishmentYear?.message} {...register("establishmentYear")} placeholder="e.g. 2010" type="number" min="1900" max={new Date().getFullYear()} />
         </div>
 
-        <div className="mt-4">
+        <div>
           <SelectInput
             label="Cuisine Types"
             required
@@ -105,10 +109,10 @@ export default function BasicInformationForm() {
             placeholder="Select cuisines..."
           />
         </div>
-      </FormSection>
+      </div>
 
-      <div className="flex justify-end">
-        <Button type="submit" loading={saving}>Save Changes</Button>
+      <div className="pt-4 border-t border-theme-faded flex justify-end">
+        <Button type="submit" loading={saving} className="w-full sm:w-auto">Save Changes</Button>
       </div>
     </form>
   );
