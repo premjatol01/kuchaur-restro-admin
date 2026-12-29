@@ -13,6 +13,7 @@ import {
   Volume2,
   VolumeX,
   ExternalLink,
+  MessageSquare,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useNotificationStore } from "../store/notificationStore";
@@ -73,6 +74,8 @@ export default function NotificationDropdown() {
         return { icon: Sparkles, badge: "Biz growth" };
       case "ticket":
         return { icon: LifeBuoy, badge: "Support" };
+      case "inquiry":
+        return { icon: MessageSquare, badge: "Inquiry" };
       default:
         return { icon: Info, badge: "Alert" };
     }

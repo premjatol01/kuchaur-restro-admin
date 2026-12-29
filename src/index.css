@@ -286,3 +286,19 @@ textarea:-ms-input-placeholder {
 [data-sonner-toast] [data-close-button]:hover {
   background-color: rgba(31, 27, 22, 0.14);
 }
+
+/* ================================
+   Indeterminate Section Save Bar
+================================ */
+@keyframes loadingBarSlide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.animate-loading-bar {
+  animation: loadingBarSlide 1.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}

@@ -22,6 +22,7 @@ export const useWebsiteStore = create((set, get) => ({
   sections: [...defaultSections],
   loading: true,
   isFetching: false,
+  savingSection: false,
   loaded: false,
   error: null,
 
@@ -160,6 +161,7 @@ export const useWebsiteStore = create((set, get) => ({
     // Optimistic local update (admin sees their changes immediately in the builder)
     set((state) => ({
       hasDraft: true,
+      savingSection: true,
       sections: state.sections.map((s) =>
         s.id === sectionId
           ? {
@@ -201,6 +203,8 @@ export const useWebsiteStore = create((set, get) => ({
     } catch (err) {
       console.error("Failed to update section content:", err);
       throw err;
+    } finally {
+      set({ savingSection: false });
     }
   },
 
@@ -300,15 +304,21 @@ export const useWebsiteStore = create((set, get) => ({
 
   // Inquiries Actions
   loadInquiries: async (params = {}, force = false) => {
-    if (get().inquiriesLoading) return;
-    if (!force && get().inquiriesError) return;
-    if (force) {
+    const cleanParams = {};
+    if (params?.search && String(params.search).trim()) cleanParams.search = String(params.search).trim();
+    if (params?.status) cleanParams.status = params.status;
+    if (params?.purpose) cleanParams.purpose = params.purpose;
+    const isFiltered = Object.keys(cleanParams).length > 0;
+
+    if (!isFiltered && !force && get().inquiriesLoading) return;
+    if (!isFiltered && !force && get().inquiriesError) return;
+    if (force || isFiltered) {
       clear404Cache("/restaurant/website/inquiries");
     }
     set({ inquiriesLoading: true, inquiriesError: null });
     try {
       const [resList, resStats] = await Promise.all([
-        websiteApi.getInquiries(params),
+        websiteApi.getInquiries(cleanParams),
         websiteApi.getInquiryStats(),
       ]);
 
@@ -326,6 +336,36 @@ export const useWebsiteStore = create((set, get) => ({
     } finally {
       set({ inquiriesLoading: false });
     }
+  },
+
+  // Load inquiry stats only (used for live red-dot badge without fetching full inquiry list)
+  loadInquiryStats: async () => {
+    try {
+      const resStats = await websiteApi.getInquiryStats();
+      if (resStats.data?.data) {
+        set({ inquiryStats: resStats.data.data });
+      }
+    } catch (err) {
+      console.warn("Could not load inquiry stats:", err);
+    }
+  },
+
+  receiveInquiry: (inquiry) => {
+    if (!inquiry) return;
+    const inqId = inquiry.id || inquiry._id?.toString();
+    set((state) => {
+      const exists = inqId && state.inquiries.some((i) => (i.id || i._id?.toString()) === inqId);
+      if (exists) return state;
+      const stats = state.inquiryStats || { total: 0, new: 0, inProgress: 0, resolved: 0 };
+      return {
+        inquiries: [inquiry, ...state.inquiries],
+        inquiryStats: {
+          ...stats,
+          total: (stats.total || 0) + 1,
+          new: (inquiry.status || "new") === "new" ? (stats.new || 0) + 1 : stats.new || 0,
+        },
+      };
+    });
   },
 
   updateInquiryStatus: async (id, status) => {

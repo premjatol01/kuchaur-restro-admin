@@ -1,20 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Inbox,
   Clock,
   CheckCircle2,
   RotateCcw,
-  MessageSquare,
   Phone,
   Mail,
   Eye,
   ChevronRight,
-  Filter,
 } from "lucide-react";
 import { useWebsiteStore } from "../../../store/websiteStore";
 import SearchInput from "../../../components/ui/SearchInput";
 import Select from "../../../components/ui/Select";
-import Button from "../../../components/ui/Button";
 import EmptyState from "../../../components/ui/EmptyState";
 import Pagination from "../../../components/ui/Pagination";
 import InquiryDetailsDrawer, { StatusBadge } from "../modals/InquiryDetailsDrawer";
@@ -75,14 +72,14 @@ function SummaryCards({ stats }) {
 }
 
 export default function InquiryList() {
-  const { inquiries, updateInquiryStatus, getInquiryStats, loadInquiries } = useWebsiteStore();
+  const { inquiries, inquiriesLoaded, updateInquiryStatus, getInquiryStats, loadInquiries } = useWebsiteStore();
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [purposeFilter, setPurposeFilter] = useState("");
-  const [draftStatus, setDraftStatus] = useState("");
-  const [draftPurpose, setDraftPurpose] = useState("");
+  const [knownPurposes, setKnownPurposes] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
+  const didInitRef = useRef(false);
 
   // Pagination state
   const [pagination, setPagination] = useState({ page: 1, limit: 10 });
@@ -91,32 +88,37 @@ export default function InquiryList() {
     loadInquiries();
   }, [loadInquiries]);
 
+  // Preserve discovered purposes across filtered API calls
+  useEffect(() => {
+    const incoming = inquiries.map((inq) => inq.purpose).filter(Boolean);
+    if (incoming.length === 0) return;
+    setKnownPurposes((prev) => {
+      const merged = new Set([...prev, ...incoming]);
+      return merged.size === prev.length ? prev : Array.from(merged);
+    });
+  }, [inquiries]);
+
+  // Call inquiries API automatically whenever search, purpose, or status changes
+  useEffect(() => {
+    if (!didInitRef.current) {
+      didInitRef.current = true;
+      return;
+    }
+    loadInquiries({ search, status: statusFilter, purpose: purposeFilter }, true);
+  }, [search, statusFilter, purposeFilter, loadInquiries]);
+
   const stats = getInquiryStats();
 
   const selectedInquiry = inquiries.find((inq) => inq.id === selectedId) ?? null;
 
   const purposeOptions = useMemo(() => {
-    const purposes = [...new Set(inquiries.map((inq) => inq.purpose).filter(Boolean))];
     return [
       { value: "", label: "All Purposes" },
-      ...purposes.map((p) => ({ value: p, label: p })),
+      ...knownPurposes.map((p) => ({ value: p, label: p })),
     ];
-  }, [inquiries]);
+  }, [knownPurposes]);
 
-  const filteredInquiries = useMemo(() => {
-    return inquiries.filter((inq) => {
-      const q = search.trim().toLowerCase();
-      const matchSearch =
-        !q ||
-        inq.name?.toLowerCase().includes(q) ||
-        inq.mobile?.includes(search) ||
-        inq.email?.toLowerCase().includes(q) ||
-        inq.message?.toLowerCase().includes(q);
-      const matchStatus = !statusFilter || inq.status === statusFilter;
-      const matchPurpose = !purposeFilter || inq.purpose === purposeFilter;
-      return matchSearch && matchStatus && matchPurpose;
-    });
-  }, [inquiries, search, statusFilter, purposeFilter]);
+  const filteredInquiries = inquiries;
 
   // Reset pagination when search or filters change
   useEffect(() => {
@@ -128,73 +130,47 @@ export default function InquiryList() {
     return filteredInquiries.slice(start, start + pagination.limit);
   }, [filteredInquiries, pagination]);
 
-  const handleApplyFilters = () => {
-    setStatusFilter(draftStatus);
-    setPurposeFilter(draftPurpose);
-  };
-
-  const clearFilters = () => {
-    setSearch("");
-    setDraftStatus("");
-    setDraftPurpose("");
-    setStatusFilter("");
-    setPurposeFilter("");
-  };
-
-  const hasFilters = Boolean(search || statusFilter || purposeFilter);
+  const hasFilters = Boolean(search.trim() || statusFilter || purposeFilter);
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col h-full space-y-3.5">
+    <div className="flex-1 min-h-0 flex flex-col lg:h-full space-y-3.5">
       {/* 1. Summary Cards */}
       <SummaryCards stats={stats} />
 
-      {/* 2. Filter Bar */}
-      <div className="flex-none flex flex-col sm:flex-row gap-3">
-        <div className="flex-1">
+      {/* 2. OnChange Filter Bar */}
+      <div className="flex-none flex flex-col sm:flex-row sm:items-start gap-2.5">
+        <div className="flex-1 min-w-0">
           <SearchInput
             value={search}
             onChange={setSearch}
             placeholder="Search by customer name, phone, or email..."
+            maxLength={60}
+            showCount
           />
         </div>
-        <Select
-          value={draftPurpose}
-          onChange={setDraftPurpose}
-          options={purposeOptions}
-          className="w-full sm:w-48"
-        />
-        <Select
-          value={draftStatus}
-          onChange={setDraftStatus}
-          options={[
-            { value: "", label: "All Status" },
-            { value: "new", label: "New" },
-            { value: "in_progress", label: "In Progress" },
-            { value: "resolved", label: "Resolved" },
-          ]}
-          className="w-full sm:w-40"
-        />
-        <Button variant="secondary" onClick={handleApplyFilters}>
-          Apply
-        </Button>
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto shrink-0">
+          <Select
+            value={purposeFilter}
+            onChange={setPurposeFilter}
+            options={purposeOptions}
+            className="flex-1 min-w-[8.5rem] sm:flex-none sm:w-44"
+          />
+          <Select
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { value: "", label: "All Status" },
+              { value: "new", label: "New" },
+              { value: "in_progress", label: "In Progress" },
+              { value: "resolved", label: "Resolved" },
+            ]}
+            className="flex-1 min-w-[7.5rem] sm:flex-none sm:w-40"
+          />
+        </div>
       </div>
 
-      {hasFilters && (
-        <div className="flex-none flex items-center justify-between text-xs px-1">
-          <span className="text-secondary">
-            Filtered: <strong className="text-theme">{filteredInquiries.length}</strong> inquiries found
-          </span>
-          <button
-            onClick={clearFilters}
-            className="text-primary hover:underline font-semibold cursor-pointer"
-          >
-            Clear filters
-          </button>
-        </div>
-      )}
-
       {/* 3. Table & Content */}
-      {!inquiries.length ? (
+      {inquiriesLoaded && !inquiries.length && !hasFilters ? (
         <div className="flex-1 min-h-0 flex items-center justify-center bg-surface border border-theme rounded-xl p-8">
           <EmptyState
             title="No customer inquiries yet"
@@ -315,7 +291,7 @@ export default function InquiryList() {
           </div>
 
           {/* Mobile Card List View */}
-          <div className="md:hidden flex-1 min-h-0 overflow-y-auto divide-y divide-theme">
+          <div className="md:hidden lg:flex-1 lg:min-h-0 lg:overflow-y-auto divide-y divide-theme-faded">
             {filteredInquiries.length === 0 ? (
               <div className="p-8 text-center text-secondary text-sm">
                 No inquiries match your filters.

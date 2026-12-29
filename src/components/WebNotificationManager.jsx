@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Bell, BellRing, X, Check, ShieldCheck } from "lucide-react";
 import { onNewNotification } from "../services/socket";
 import { useNotificationStore } from "../store/notificationStore";
+import { useWebsiteStore } from "../store/websiteStore";
 import { 
   getBrowserNotificationPermission, 
   requestBrowserNotificationPermission, 
@@ -38,6 +39,9 @@ export default function WebNotificationManager() {
       const inserted = addNotification(newNotif);
       if (inserted) {
         triggerWebPopupAlert(newNotif, navigateRef.current);
+        if (newNotif?.category === "inquiry") {
+          useWebsiteStore.getState().loadInquiryStats();
+        }
       }
     };
 

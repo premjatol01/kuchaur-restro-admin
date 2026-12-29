@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, X, Star } from "lucide-react";
+import { Check, X, Star, Loader2 } from "lucide-react";
 import Button from "../../../components/ui/Button";
 import StarRating from "./StarRating";
 import ReviewStatusBadge from "./ReviewStatusBadge";
@@ -62,7 +62,38 @@ function Actions({ review, onAccept, onReject }) {
   );
 }
 
-function ReviewTable({ reviews, onAccept, onReject, onTogglePortfolio }) {
+function PortfolioFeatureButton({ review, isToggling, onTogglePortfolio }) {
+  const isSelected = Boolean(review.selectedForPortfolio);
+  return (
+    <button
+      type="button"
+      disabled={isToggling}
+      onClick={() => onTogglePortfolio && onTogglePortfolio(review)}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+        isSelected
+          ? "bg-primary-light text-primary border border-primary/20"
+          : "bg-surface text-secondary hover:text-theme border border-theme hover:bg-surface-raised"
+      }`}
+      title={
+        isSelected
+          ? "Click to remove from top 5 portfolio reviews"
+          : "Select to feature in top 5 reviews on your portfolio page"
+      }
+    >
+      {isToggling ? (
+        <Loader2 size={13} className="animate-spin text-primary shrink-0" />
+      ) : (
+        <Star
+          size={13}
+          className={isSelected ? "fill-current text-primary shrink-0" : "text-muted shrink-0"}
+        />
+      )}
+      <span>{isToggling ? "Updating..." : isSelected ? "On portfolio" : "Feature"}</span>
+    </button>
+  );
+}
+
+function ReviewTable({ reviews, togglingPortfolioId, onAccept, onReject, onTogglePortfolio }) {
   return (
     <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
       <table className="w-full text-sm border-collapse text-left">
@@ -79,11 +110,12 @@ function ReviewTable({ reviews, onAccept, onReject, onTogglePortfolio }) {
         </thead>
         <tbody>
           {reviews.map((review) => {
+            const reviewId = String(review.id || review._id);
             const isAccepted = review.status === "accepted";
-            const isSelected = Boolean(review.selectedForPortfolio);
+            const isToggling = String(togglingPortfolioId || "") === reviewId;
 
             return (
-              <tr key={review.id || review._id} className="border-b border-theme last:border-0 hover:bg-surface-raised/60 align-top transition-colors">
+              <tr key={reviewId} className="border-b border-theme last:border-0 hover:bg-surface-raised/60 align-top transition-colors">
                 <td className="px-5 py-3.5"><CustomerName name={review.customerName} mobile={review.customerMobile} tableName={review.tableName} /></td>
                 <td className="px-4 py-3.5"><StarRating rating={review.rating} /></td>
                 <td className="px-4 py-3.5 max-w-md"><Comment text={review.comment} /></td>
@@ -94,26 +126,11 @@ function ReviewTable({ reviews, onAccept, onReject, onTogglePortfolio }) {
                 <td className="px-4 py-3.5"><ReviewStatusBadge status={review.status} /></td>
                 <td className="px-4 py-3.5 text-center whitespace-nowrap">
                   {isAccepted ? (
-                    <button
-                      type="button"
-                      onClick={() => onTogglePortfolio && onTogglePortfolio(review)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                        isSelected
-                          ? "bg-primary-light text-primary border border-primary/20"
-                          : "bg-surface text-secondary hover:text-theme border border-theme hover:bg-surface-raised"
-                      }`}
-                      title={
-                        isSelected
-                          ? "Click to remove from top 5 portfolio reviews"
-                          : "Select to feature in top 5 reviews on your portfolio page"
-                      }
-                    >
-                      <Star
-                        size={13}
-                        className={isSelected ? "fill-current text-primary" : "text-muted"}
-                      />
-                      <span>{isSelected ? "On portfolio" : "Feature"}</span>
-                    </button>
+                    <PortfolioFeatureButton
+                      review={review}
+                      isToggling={isToggling}
+                      onTogglePortfolio={onTogglePortfolio}
+                    />
                   ) : (
                     <span
                       className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] text-muted border border-theme bg-surface-raised/50 cursor-not-allowed"
@@ -134,9 +151,9 @@ function ReviewTable({ reviews, onAccept, onReject, onTogglePortfolio }) {
   );
 }
 
-function ReviewCard({ review, onAccept, onReject, onTogglePortfolio }) {
+function ReviewCard({ review, togglingPortfolioId, onAccept, onReject, onTogglePortfolio }) {
   const isAccepted = review.status === "accepted";
-  const isSelected = Boolean(review.selectedForPortfolio);
+  const isToggling = String(togglingPortfolioId || "") === String(review.id || review._id);
 
   return (
     <div className="bg-surface rounded-2xl border border-theme p-4 space-y-3">
@@ -147,18 +164,11 @@ function ReviewCard({ review, onAccept, onReject, onTogglePortfolio }) {
       <div className="flex items-center justify-between gap-2">
         <StarRating rating={review.rating} />
         {isAccepted && (
-          <button
-            type="button"
-            onClick={() => onTogglePortfolio && onTogglePortfolio(review)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-              isSelected
-                ? "bg-primary-light text-primary border border-primary/20"
-                : "bg-surface text-secondary border border-theme hover:bg-surface-raised"
-            }`}
-          >
-            <Star size={12} className={isSelected ? "fill-current text-primary" : "text-muted"} />
-            <span>{isSelected ? "On portfolio" : "Feature"}</span>
-          </button>
+          <PortfolioFeatureButton
+            review={review}
+            isToggling={isToggling}
+            onTogglePortfolio={onTogglePortfolio}
+          />
         )}
       </div>
       {review.comment && <Comment text={review.comment} />}
@@ -171,15 +181,28 @@ function ReviewCard({ review, onAccept, onReject, onTogglePortfolio }) {
 }
 
 // Table on medium screens and up, cards below.
-export default function ReviewList({ reviews, onAccept, onReject, onTogglePortfolio }) {
+export default function ReviewList({ reviews, togglingPortfolioId, onAccept, onReject, onTogglePortfolio }) {
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
       <div className="hidden md:flex flex-1 min-h-0 flex-col overflow-hidden">
-        <ReviewTable reviews={reviews} onAccept={onAccept} onReject={onReject} onTogglePortfolio={onTogglePortfolio} />
+        <ReviewTable
+          reviews={reviews}
+          togglingPortfolioId={togglingPortfolioId}
+          onAccept={onAccept}
+          onReject={onReject}
+          onTogglePortfolio={onTogglePortfolio}
+        />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:hidden overflow-y-auto p-3">
         {reviews.map((review) => (
-          <ReviewCard key={review.id || review._id} review={review} onAccept={onAccept} onReject={onReject} onTogglePortfolio={onTogglePortfolio} />
+          <ReviewCard
+            key={review.id || review._id}
+            review={review}
+            togglingPortfolioId={togglingPortfolioId}
+            onAccept={onAccept}
+            onReject={onReject}
+            onTogglePortfolio={onTogglePortfolio}
+          />
         ))}
       </div>
     </div>

@@ -104,6 +104,7 @@ export default function ReviewsPage() {
   const [confirm, setConfirm] = useState(null); // { review, action }
   const [submitting, setSubmitting] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
+  const [togglingPortfolioId, setTogglingPortfolioId] = useState(null);
 
   useEffect(() => { fetchReviews(); }, [fetchReviews]);
 
@@ -129,12 +130,18 @@ export default function ReviewsPage() {
   };
 
   const handleTogglePortfolio = async (review) => {
-    const reviewId = review.id || review._id;
-    const result = await togglePortfolio(reviewId);
-    if (result.success) {
-      toast.success(result.message);
-    } else {
-      toast.error(result.message);
+    const reviewId = String(review.id || review._id);
+    if (togglingPortfolioId) return;
+    setTogglingPortfolioId(reviewId);
+    try {
+      const result = await togglePortfolio(review.id || review._id);
+      if (result.success) {
+        toast.success(result.message);
+      } else {
+        toast.error(result.message);
+      }
+    } finally {
+      setTogglingPortfolioId(null);
     }
   };
 
@@ -169,6 +176,7 @@ export default function ReviewsPage() {
       <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-2xl overflow-hidden">
         <ReviewList
           reviews={reviews}
+          togglingPortfolioId={togglingPortfolioId}
           onAccept={(review) => setConfirm({ review, action: "accepted" })}
           onReject={(review) => setConfirm({ review, action: "rejected" })}
           onTogglePortfolio={handleTogglePortfolio}

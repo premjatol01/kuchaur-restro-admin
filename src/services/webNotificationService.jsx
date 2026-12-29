@@ -6,6 +6,7 @@ import {
   UtensilsCrossed, 
   UserCheck, 
   Star, 
+  MessageSquare,
   X, 
   ExternalLink,
   Volume2
@@ -108,6 +109,16 @@ function getCategoryInfo(category = "") {
       borderColor: "border-emerald-500/30",
       defaultRoute: "/reviews",
       actionLabel: "View Review",
+    };
+  }
+  if (cat === "inquiry" || cat.includes("inquiry")) {
+    return {
+      icon: MessageSquare,
+      bgColor: "bg-primary/10",
+      textColor: "text-primary",
+      borderColor: "border-primary/30",
+      defaultRoute: "/website?tab=inquiries",
+      actionLabel: "View Inquiry",
     };
   }
   return {

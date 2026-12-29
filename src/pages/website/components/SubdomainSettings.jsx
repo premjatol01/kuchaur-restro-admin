@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CircleCheck, CircleX, LoaderCircle } from "lucide-react";
+import { CircleCheck, CircleX, LoaderCircle, Copy, Check, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { useWebsiteStore } from "../../../store/websiteStore";
 import Button from "../../../components/ui/Button";
@@ -16,12 +16,13 @@ import { useProfileStore } from "../../../store/profileStore";
 const toUrl = (slug) => getRestaurantUrl(slug);
 
 export default function SubdomainSettings() {
-  const { restaurantSlug, websiteStatus, updateSubdomain, unpublishWebsite } = useWebsiteStore();
+  const { restaurantSlug, websiteStatus, hasDraft, updateSubdomain, unpublishWebsite } = useWebsiteStore();
   const [slug, setSlug] = useState(restaurantSlug || "");
   const [touched, setTouched] = useState(false);
   const [availability, setAvailability] = useState("idle"); // idle | checking | available | taken
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     setSlug(restaurantSlug || "");
@@ -116,11 +117,44 @@ export default function SubdomainSettings() {
     }
   };
 
+  const handleCopyUrl = () => {
+    if (!restaurantSlug) return;
+    navigator.clipboard.writeText(toUrl(restaurantSlug));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   return (
-    <div className="bg-surface border border-theme rounded-2xl p-5 space-y-4">
-      <div>
-        <h2 className="text-[15px] font-semibold text-theme">Website address</h2>
-        <p className="text-xs text-secondary">Choose the subdomain visitors use to open your restaurant website</p>
+    <div className="bg-surface border border-theme rounded-2xl p-4 sm:p-5 space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+        <div>
+          <h2 className="text-[15px] font-semibold text-theme">Website address</h2>
+          <p className="text-xs text-secondary">Choose the subdomain visitors use to open your restaurant website</p>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap shrink-0">
+          <span className="text-xs text-secondary">Status:</span>
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium whitespace-nowrap ${
+              websiteStatus === "published"
+                ? "bg-emerald-500/10 text-[#16a34a]"
+                : "bg-amber-500/10 text-[#c27803]"
+            }`}
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                websiteStatus === "published" ? "bg-[#16a34a]" : "bg-[#c27803]"
+              }`}
+            />
+            {websiteStatus === "published" ? "Published" : "Draft"}
+          </span>
+          {hasDraft && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-primary-light text-primary whitespace-nowrap">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+              Unpublished changes
+            </span>
+          )}
+        </div>
       </div>
 
       <div>
@@ -182,14 +216,35 @@ export default function SubdomainSettings() {
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="text-xs text-secondary">
-          Your website address
-          <code className="block sm:inline sm:ml-2 text-xs font-mono-tabular text-theme bg-surface-raised border border-theme px-2 py-1 rounded-lg break-all">
-            {toUrl(slug)}
+        <div className="flex items-center gap-2 flex-wrap text-xs text-secondary min-w-0">
+          <span className="shrink-0">Website URL</span>
+          <code className="text-xs font-mono-tabular text-theme bg-surface-raised border border-theme px-2.5 py-1 rounded-lg break-all max-w-full">
+            {restaurantSlug ? toUrl(slug || restaurantSlug) : "(no subdomain set)"}
           </code>
+          {restaurantSlug && (
+            <>
+              <button
+                type="button"
+                onClick={handleCopyUrl}
+                className="p-1.5 text-secondary hover:text-theme hover:bg-surface-raised rounded-lg transition-colors cursor-pointer shrink-0"
+                title="Copy URL"
+              >
+                {copied ? <Check size={14} className="text-[#16a34a]" /> : <Copy size={14} />}
+              </button>
+              <a
+                href={toUrl(restaurantSlug)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-1.5 text-secondary hover:text-theme hover:bg-surface-raised rounded-lg transition-colors shrink-0"
+                title="Open live website"
+              >
+                <ExternalLink size={14} />
+              </a>
+            </>
+          )}
         </div>
-        <div className="flex justify-end gap-2">
-          <Button onClick={handleSave} disabled={!isChanged || checking} loading={checking}>
+        <div className="flex justify-end gap-2 shrink-0">
+          <Button onClick={handleSave} disabled={!isChanged || checking} loading={checking} className="w-full sm:w-auto">
             Save address
           </Button>
         </div>

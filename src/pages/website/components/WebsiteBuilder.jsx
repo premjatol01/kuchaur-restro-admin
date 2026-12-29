@@ -61,11 +61,15 @@ export default function WebsiteBuilder() {
     });
   };
 
-  const handleSaveSection = (content, extra) => {
+  const handleSaveSection = async (content, extra) => {
     if (!editingSection) return;
-    updateSection(editingSection.id, content, extra);
-    toast.success(`${editingSection.title} saved`);
-    // Keep user on the section editor (do not reset editingId)
+    try {
+      await updateSection(editingSection.id, content, extra);
+      toast.success(`${editingSection.title} saved`);
+      handleCancelEdit();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || `Failed to save ${editingSection.title}. Please try again.`);
+    }
   };
 
   // Editing a section takes over the builder; Back or Cancel returns to the list.

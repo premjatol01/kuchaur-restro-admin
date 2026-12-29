@@ -11,6 +11,7 @@ const eventListeners = {
   "order:status_updated": new Set(),
   "session:updated": new Set(),
   "session:completed": new Set(),
+  "inquiry:created": new Set(),
 };
 
 const CALLBACK_EVENT_MAP = {
@@ -19,6 +20,7 @@ const CALLBACK_EVENT_MAP = {
   onOrderStatusUpdated: "order:status_updated",
   onSessionUpdated: "session:updated",
   onSessionCompleted: "session:completed",
+  onInquiryCreated: "inquiry:created",
 };
 
 function attachCoreDispatchers(sock) {

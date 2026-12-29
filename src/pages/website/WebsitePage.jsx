@@ -1,8 +1,11 @@
 import { useState, useEffect } from "react";
-import { Globe, MessageSquare, Copy, Check, Eye, ExternalLink, AlertCircle } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { Globe, MessageSquare, Eye, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useWebsiteStore } from "../../store/websiteStore";
 import { useMenuStore } from "../../store/menuStore";
+import { useProfileStore } from "../../store/profileStore";
+import { connectAdminSocket } from "../../services/socket";
 import Button from "../../components/ui/Button";
 import PublishConfirmModal from "./modals/PublishConfirmModal";
 import { MAIN_WEBSITE_DOMAIN, getRestaurantUrl } from "./utils/constants";
@@ -13,6 +16,91 @@ import { useSubscriptionPlan } from "../../hooks/useSubscriptionPlan";
 
 export default function WebsitePage() {
   const { hasFeature, isInitialLoading } = useSubscriptionPlan();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const {
+    websiteStatus,
+    hasDraft,
+    restaurantSlug,
+    publishWebsite,
+    unpublishWebsite,
+    loadProfile,
+    loadInquiryStats,
+    receiveInquiry,
+    inquiryStats,
+    loading,
+    error,
+    restaurantId,
+  } = useWebsiteStore();
+  const showInquiryDot = (inquiryStats?.new || 0) > 0;
+  const [showPublishConfirm, setShowPublishConfirm] = useState(false);
+
+  const tabParam = searchParams.get("tab");
+  const activeTab = tabParam === "inquiries" ? "inquiries" : "builder";
+  const websiteEnabled = hasFeature("website");
+
+  useEffect(() => {
+    if (!tabParam) {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set("tab", "builder");
+          return next;
+        },
+        { replace: true }
+      );
+    }
+  }, [tabParam, setSearchParams]);
+
+  useEffect(() => {
+    if (!isInitialLoading && websiteEnabled) {
+      loadProfile();
+      loadInquiryStats();
+      useMenuStore.getState().fetchMenuData();
+    }
+  }, [activeTab, loadProfile, loadInquiryStats, isInitialLoading, websiteEnabled]);
+
+  useEffect(() => {
+    if (isInitialLoading || !websiteEnabled) return undefined;
+    let isMounted = true;
+    let cleanupSocket = null;
+
+    const setupSocket = async () => {
+      let rId = useProfileStore.getState().profile?._id || restaurantId;
+      if (!rId) {
+        await useProfileStore.getState().fetchProfile();
+        rId = useProfileStore.getState().profile?._id;
+      }
+      if (!isMounted || !rId) return;
+
+      cleanupSocket = connectAdminSocket(rId, {
+        onInquiryCreated: (data) => {
+          if (data?.inquiry) {
+            receiveInquiry(data.inquiry);
+          } else {
+            loadInquiryStats();
+          }
+        },
+      });
+    };
+
+    setupSocket();
+    return () => {
+      isMounted = false;
+      if (cleanupSocket) cleanupSocket();
+    };
+  }, [isInitialLoading, websiteEnabled, restaurantId, receiveInquiry, loadInquiryStats]);
+
+  const handleTabChange = (nextTab) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("tab", nextTab);
+      if (nextTab === "inquiries") {
+        next.delete("section");
+        next.delete("edit");
+      }
+      return next;
+    });
+  };
 
   if (isInitialLoading) {
     return (
@@ -22,7 +110,7 @@ export default function WebsitePage() {
     );
   }
 
-  if (!hasFeature("website")) {
+  if (!websiteEnabled) {
     return (
       <FeatureLockedScreen
         featureKey="website"
@@ -31,19 +119,9 @@ export default function WebsitePage() {
     );
   }
 
-  const [activeTab, setActiveTab] = useState("builder");
-  const { websiteStatus, hasDraft, restaurantSlug, publishWebsite, unpublishWebsite, loadProfile, loading, error, restaurantId } = useWebsiteStore();
-  const [copied, setCopied] = useState(false);
-  const [showPublishConfirm, setShowPublishConfirm] = useState(false);
-
-  useEffect(() => {
-    loadProfile();
-    useMenuStore.getState().fetchMenuData();
-  }, [activeTab, loadProfile]);
-
   if (loading && !restaurantId) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-12 text-center h-[calc(100vh-7rem)]">
+      <div className="flex-1 flex flex-col items-center justify-center p-12 text-center min-h-[calc(100dvh-8.25rem)] lg:h-[calc(100dvh-8.25rem)]">
         <div className="inline-block w-7 h-7 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
         <p className="text-sm text-secondary">Loading website settings...</p>
       </div>
@@ -70,13 +148,6 @@ export default function WebsitePage() {
   const websiteUrl = restaurantSlug
     ? getRestaurantUrl(restaurantSlug)
     : "(no subdomain set)";
-
-  const handleCopyUrl = () => {
-    if (!restaurantSlug) return;
-    navigator.clipboard.writeText(websiteUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   const handlePreview = () => {
     if (!restaurantSlug) {
@@ -115,57 +186,53 @@ export default function WebsitePage() {
     <div
       className={
         activeTab === "inquiries"
-          ? "flex flex-col min-h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-7rem)] space-y-3.5 lg:overflow-hidden"
+          ? "flex flex-col min-h-[calc(100dvh-8.25rem)] lg:h-[calc(100dvh-8.25rem)] space-y-3.5 lg:overflow-hidden"
           : "space-y-4"
       }
     >
-      {/* Status Card */}
-      <div className="flex-none bg-surface border border-theme rounded-2xl p-4 sm:p-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-medium text-secondary">Website status</span>
-              <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium ${websiteStatus === "published"
-                ? "bg-emerald-500/10 text-[#16a34a]"
-                : "bg-amber-500/10 text-[#c27803]"
-                }`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${websiteStatus === "published" ? "bg-[#16a34a]" : "bg-[#c27803]"
-                  }`} />
-                {websiteStatus === "published" ? "Published" : "Draft"}
-              </span>
-              {hasDraft && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-primary-light text-primary">
-                  <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                  Unpublished changes
-                </span>
-              )}
-            </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs text-secondary">Website URL</span>
-              <code className="text-xs font-mono-tabular text-theme bg-surface-raised border border-theme px-2.5 py-1 rounded-lg break-all max-w-full">{websiteUrl}</code>
-              {restaurantSlug && (
-                <>
-                  <button
-                    onClick={handleCopyUrl}
-                    className="p-1.5 text-secondary hover:text-theme hover:bg-surface-raised rounded-lg transition-colors cursor-pointer"
-                    title="Copy URL"
-                  >
-                    {copied ? <Check size={14} className="text-[#16a34a]" /> : <Copy size={14} />}
-                  </button>
-                  <a
-                    href={websiteUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-1.5 text-secondary hover:text-theme hover:bg-surface-raised rounded-lg transition-colors"
-                    title="Open live website"
-                  >
-                    <ExternalLink size={14} />
-                  </a>
-                </>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center flex-wrap gap-2">
+      {/* Top Row: Builder / Inquiries Tabs (Left) + Preview / Publish Actions (Right on Builder) */}
+      <div className="flex-none flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="flex overflow-x-auto scrollbar-none gap-2" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "builder"}
+            onClick={() => handleTabChange("builder")}
+            className={`inline-flex items-center gap-2 h-9 px-3.5 text-xs sm:text-sm font-medium rounded-xl border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              activeTab === "builder"
+                ? "bg-primary text-white border-primary"
+                : "bg-surface text-secondary border-theme hover:text-theme hover:bg-surface-raised"
+            }`}
+          >
+            <Globe size={15} strokeWidth={1.5} />
+            <span>Builder</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "inquiries"}
+            onClick={() => handleTabChange("inquiries")}
+            className={`inline-flex items-center gap-2 h-9 px-3.5 text-xs sm:text-sm font-medium rounded-xl border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              activeTab === "inquiries"
+                ? "bg-primary text-white border-primary"
+                : "bg-surface text-secondary border-theme hover:text-theme hover:bg-surface-raised"
+            }`}
+          >
+            <MessageSquare size={15} strokeWidth={1.5} />
+            <span>Inquiries</span>
+            {showInquiryDot && (
+              <span
+                aria-label="New inquiries"
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  activeTab === "inquiries" ? "bg-[#ef4444] ring-1 ring-white" : "bg-[#dc2626]"
+                }`}
+              />
+            )}
+          </button>
+        </div>
+
+        {activeTab === "builder" && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Button
               variant="secondary"
               size="sm"
@@ -173,8 +240,8 @@ export default function WebsitePage() {
               disabled={!restaurantSlug}
               title={!restaurantSlug ? "Set a subdomain first" : "Preview your draft changes"}
             >
-              <Eye size={14} />
-              Preview
+              <Eye size={14} strokeWidth={1.5} />
+              <span>Preview</span>
             </Button>
             {websiteStatus === "published" && !hasDraft ? (
               <Button variant="secondary" size="sm" onClick={handleUnpublish}>
@@ -200,31 +267,7 @@ export default function WebsitePage() {
               </Button>
             )}
           </div>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex-none flex overflow-x-auto scrollbar-none gap-1 bg-surface-raised border border-theme p-1 rounded-xl w-full sm:w-fit">
-        <button
-          onClick={() => setActiveTab("builder")}
-          className={`flex items-center gap-2 px-3.5 py-1.5 text-[13px] font-medium rounded-lg transition-colors cursor-pointer ${activeTab === "builder"
-            ? "bg-surface text-theme border border-theme"
-            : "text-secondary hover:text-theme"
-            }`}
-        >
-          <Globe size={15} strokeWidth={1.5} />
-          Builder
-        </button>
-        <button
-          onClick={() => setActiveTab("inquiries")}
-          className={`flex items-center gap-2 px-3.5 py-1.5 text-[13px] font-medium rounded-lg transition-colors cursor-pointer ${activeTab === "inquiries"
-            ? "bg-surface text-theme border border-theme"
-            : "text-secondary hover:text-theme"
-            }`}
-        >
-          <MessageSquare size={15} strokeWidth={1.5} />
-          Inquiries
-        </button>
+        )}
       </div>
 
       {/* Content */}
