@@ -77,10 +77,15 @@ export default function ExportControls() {
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Select value={month} onChange={setMonth} options={MONTH_OPTIONS} className="w-36" />
-      <Select value={year} onChange={setYear} options={yearOptions} className="w-24" />
-      <Button onClick={handleExport} disabled={exporting} title={!canExport ? "Requires Enterprise Plan" : undefined}>
+    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full lg:w-auto">
+      <Select value={month} onChange={setMonth} options={MONTH_OPTIONS} className="flex-1 min-w-[8.5rem] sm:flex-none sm:w-36" />
+      <Select value={year} onChange={setYear} options={yearOptions} className="w-24 shrink-0" />
+      <Button
+        onClick={handleExport}
+        disabled={exporting}
+        className="w-full sm:w-auto justify-center shrink-0"
+        title={!canExport ? "Requires Enterprise Plan" : undefined}
+      >
         <FileSpreadsheet size={16} /> {exporting ? "Exporting..." : "Export Excel"}
         {!canExport && <Lock size={12} className="ml-1 text-amber-500" />}
       </Button>

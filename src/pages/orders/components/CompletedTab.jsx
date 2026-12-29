@@ -76,8 +76,8 @@ export default function CompletedTab() {
   const uniqueTables = [...new Set(completedSessions.map((s) => s.tableId))];
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col h-full">
-      <div className="flex-none mb-3 flex flex-col sm:flex-row gap-3 items-start">
+    <div className="flex-1 min-h-0 flex flex-col">
+      <div className="flex-none mb-3 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-start">
         <div className="flex-1 w-full">
           <SearchInput
             value={search}
@@ -87,28 +87,30 @@ export default function CompletedTab() {
             showCount
           />
         </div>
-        <Select
-          value={draftDate}
-          onChange={setDraftDate}
-          options={[
-            { value: "", label: "All Dates" },
-            { value: "today", label: "Today" },
-            { value: "yesterday", label: "Yesterday" }
-          ]}
-          className="w-full sm:w-36"
-        />
-        <Select
-          value={draftTable}
-          onChange={setDraftTable}
-          options={[
-            { value: "", label: "All Tables" },
-            ...uniqueTables.map((t) => ({ value: t, label: getTableName(t) }))
-          ]}
-          className="w-full sm:w-36"
-        />
-        <Button variant="secondary" onClick={handleApplyFilters}>
-          Apply
-        </Button>
+        <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap sm:flex-nowrap">
+          <Select
+            value={draftDate}
+            onChange={setDraftDate}
+            options={[
+              { value: "", label: "All Dates" },
+              { value: "today", label: "Today" },
+              { value: "yesterday", label: "Yesterday" }
+            ]}
+            className="flex-1 min-w-[7.5rem] sm:flex-none sm:w-36"
+          />
+          <Select
+            value={draftTable}
+            onChange={setDraftTable}
+            options={[
+              { value: "", label: "All Tables" },
+              ...uniqueTables.map((t) => ({ value: t, label: getTableName(t) }))
+            ]}
+            className="flex-1 min-w-[7.5rem] sm:flex-none sm:w-36"
+          />
+          <Button variant="secondary" onClick={handleApplyFilters} className="w-full sm:w-auto justify-center shrink-0">
+            Apply
+          </Button>
+        </div>
       </div>
 
       {hasFilters && (
@@ -127,9 +129,9 @@ export default function CompletedTab() {
           />
         </div>
       ) : (
-        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-xl overflow-hidden">
           {/* Mobile Completed Sessions List */}
-          <div className="md:hidden divide-y divide-theme-faded flex-1 overflow-y-auto">
+          <div className="md:hidden divide-y divide-theme-faded lg:flex-1 lg:overflow-y-auto">
             {filteredSessions.length === 0 ? (
               <div className="p-8 text-center text-sm text-muted">
                 No sessions match your filters

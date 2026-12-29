@@ -2,7 +2,7 @@ import { apiClient } from "./client";
 
 export const tablesApi = {
   // Table Routes
-  getTables: () => apiClient.get("/restaurant/tables"),
+  getTables: (params) => apiClient.get("/restaurant/tables", { params }),
   createTable: (data) => apiClient.post("/restaurant/tables", data),
   updateTable: (id, data) => apiClient.put(`/restaurant/tables/${id}`, data),
   deleteTable: (id) => apiClient.delete(`/restaurant/tables/${id}`),

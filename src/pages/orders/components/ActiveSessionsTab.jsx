@@ -71,8 +71,8 @@ export default function ActiveSessionsTab({ onViewOrder, onCancelOrder }) {
   const hasFilters = search || filter;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row gap-3 items-start">
+    <div className="flex-1 min-h-0 flex flex-col">
+      <div className="flex-none mb-3 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-start">
         <div className="flex-1 w-full">
           <SearchInput
             value={search}
@@ -82,40 +82,48 @@ export default function ActiveSessionsTab({ onViewOrder, onCancelOrder }) {
             showCount
           />
         </div>
-        <div className="flex items-center gap-2">
-          <Select value={draftFilter} onChange={setDraftFilter} options={FILTER_OPTIONS} className="w-full sm:w-48" />
-          <Button variant="secondary" onClick={handleApplyFilter}>
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <Select value={draftFilter} onChange={setDraftFilter} options={FILTER_OPTIONS} className="flex-1 sm:w-48" />
+          <Button variant="secondary" onClick={handleApplyFilter} className="shrink-0">
             Apply
           </Button>
         </div>
       </div>
 
       {hasFilters && (
-        <button onClick={clearFilters} className="text-sm text-[color:var(--color-primary)] hover:underline cursor-pointer">
-          Clear filters
-        </button>
+        <div className="flex-none mb-2.5">
+          <button onClick={clearFilters} className="text-xs text-[color:var(--color-primary)] hover:underline cursor-pointer">
+            Clear filters
+          </button>
+        </div>
       )}
 
       {rows.length === 0 ? (
-        <EmptyState
-          title="No active table sessions"
-          description="A session starts when a table places its first order and ends when the bill is paid."
-        />
+        <div className="flex-1 min-h-0 flex items-center justify-center bg-surface border border-theme rounded-xl p-6 overflow-hidden">
+          <EmptyState
+            title="No active table sessions"
+            description="A session starts when a table places its first order and ends when the bill is paid."
+          />
+        </div>
       ) : filteredRows.length === 0 ? (
-        <div className="p-8 text-center text-secondary">No sessions match your filters.</div>
+        <div className="flex-1 min-h-0 flex items-center justify-center bg-surface border border-theme rounded-xl p-8 text-center text-sm text-secondary">
+          No sessions match your filters.
+        </div>
       ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
-          {filteredRows.map(({ session, orders: sessionOrders }) => (
-            <SessionCard
-              key={session.id}
-              session={session}
-              orders={sessionOrders}
-              onMarkPaid={setPayTarget}
-              onRemoveItem={setRemoveTarget}
-              onViewOrder={onViewOrder}
-              onCancelOrder={onCancelOrder}
-            />
-          ))}
+        <div className="flex-1 min-h-0 lg:overflow-y-auto">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
+            {filteredRows.map(({ session, orders: sessionOrders }) => (
+              <SessionCard
+                key={session.id}
+                session={session}
+                orders={sessionOrders}
+                onMarkPaid={setPayTarget}
+                onRemoveItem={setRemoveTarget}
+                onViewOrder={onViewOrder}
+                onCancelOrder={onCancelOrder}
+              />
+            ))}
+          </div>
         </div>
       )}
 

@@ -54,7 +54,7 @@ export default function FloorMapPage() {
 
   if (loading && !loaded) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 sm:p-12 text-center min-h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-7rem)]">
+      <div className="flex-1 flex flex-col items-center justify-center p-6 sm:p-12 text-center min-h-[calc(100dvh-8.25rem)] lg:h-[calc(100dvh-8.25rem)]">
         <div className="inline-block w-7 h-7 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
         <p className="text-sm text-secondary">Loading floor map...</p>
       </div>
@@ -77,7 +77,7 @@ export default function FloorMapPage() {
   }
 
   return (
-    <div className="flex flex-col min-h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-7rem)]">
+    <div className="flex flex-col min-h-[calc(100dvh-8.25rem)] lg:h-[calc(100dvh-8.25rem)]">
       <FloorMapTab />
     </div>
   );

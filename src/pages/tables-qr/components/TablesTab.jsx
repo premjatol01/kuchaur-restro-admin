@@ -21,15 +21,24 @@ import { buildTableQRUrl } from "../utils/qrLink";
 import { downloadQRCode, downloadAllQRCodes } from "../utils/qrDownload";
 
   export default function TablesTab() {
-    const { tables, qrCodes, updateTable, maxTables: storeMaxTables, planName: storePlanName } = useTablesQRStore();
+    const {
+      tables,
+      filteredTables: storeFilteredTables,
+      totalTables,
+      fetchFilteredTables,
+      qrCodes,
+      updateTable,
+      maxTables: storeMaxTables,
+      planName: storePlanName,
+    } = useTablesQRStore();
     const { maxTables: subMaxTables, planName: subPlanName, isTrial } = useSubscriptionPlan();
 
     const maxTables = subMaxTables || storeMaxTables || 15;
     const planName = subPlanName || storePlanName || "Starter Plan";
+    const totalCount = totalTables || tables.length;
 
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("");
-    const [draftStatus, setDraftStatus] = useState("");
     const [showForm, setShowForm] = useState(false);
     const [editTable, setEditTable] = useState(null);
     const [deleteTable, setDeleteTable] = useState(null);
@@ -37,9 +46,10 @@ import { downloadQRCode, downloadAllQRCodes } from "../utils/qrDownload";
     const [showBulkModal, setShowBulkModal] = useState(false);
     const [downloadingAll, setDownloadingAll] = useState(false);
     const [downloadingId, setDownloadingId] = useState(null);
+    const didInitFilterRef = useRef(false);
 
     const handleOpenAddTable = () => {
-      if (tables.length >= maxTables) {
+      if (totalCount >= maxTables) {
         toast.error(`You have reached the limit of ${maxTables} tables for your ${planName}. Please upgrade your subscription to add more tables.`);
         return;
       }
@@ -48,7 +58,7 @@ import { downloadQRCode, downloadAllQRCodes } from "../utils/qrDownload";
     };
 
     const handleOpenBulkAdd = () => {
-      if (tables.length >= maxTables) {
+      if (totalCount >= maxTables) {
         toast.error(`You have reached the limit of ${maxTables} tables for your ${planName}. Please upgrade your subscription to add more tables.`);
         return;
       }
@@ -58,17 +68,23 @@ import { downloadQRCode, downloadAllQRCodes } from "../utils/qrDownload";
     // Pagination State
     const [pagination, setPagination] = useState({ page: 1, limit: 10 });
 
+    const hasFilters = Boolean(search.trim() || statusFilter);
+
+    // Trigger filter API whenever search or statusFilter changes after mount
+    useEffect(() => {
+      if (!didInitFilterRef.current) {
+        didInitFilterRef.current = true;
+        return;
+      }
+      fetchFilteredTables({ search, status: statusFilter });
+    }, [search, statusFilter, fetchFilteredTables]);
+
     const filteredTables = useMemo(() => {
-      return tables.filter((table) => {
-        const formatted = formatTableName(table.tableNo || table.tableId || "").toLowerCase();
-        const label = (table.tableNo || table.tableId || "").toLowerCase();
-        const id = (table.tableId || "").toLowerCase();
-        const q = search.toLowerCase();
-        const matchSearch = !search || formatted.includes(q) || label.includes(q) || id.includes(q);
-        const matchStatus = !statusFilter || table.status === statusFilter;
-        return matchSearch && matchStatus;
-      });
-    }, [tables, search, statusFilter]);
+      if (hasFilters && Array.isArray(storeFilteredTables)) {
+        return storeFilteredTables;
+      }
+      return tables;
+    }, [hasFilters, storeFilteredTables, tables]);
 
     // Reset page when filters change
     useEffect(() => {
@@ -132,73 +148,63 @@ import { downloadQRCode, downloadAllQRCodes } from "../utils/qrDownload";
       }
     };
 
-    const handleApplyFilter = () => {
-      setStatusFilter(draftStatus);
-    };
-
-    const clearFilters = () => {
-      setSearch("");
-      setDraftStatus("");
-      setStatusFilter("");
-    };
-
-    const hasFilters = search || statusFilter;
-
     return (
-      <div className="flex-1 min-h-0 flex flex-col h-full">
-        {/* Top Filter Bar - Row 1: Search & Filter */}
-        <div className="flex-none mb-3 flex flex-col sm:flex-row items-stretch sm:items-start gap-3">
-          <div className="flex-1">
+      <div className="flex-1 min-h-0 flex flex-col lg:h-full">
+        {/* Top Toolbar: Search, Filter & Table Actions in single row on desktop */}
+        <div className="flex-none mb-3 flex flex-col lg:flex-row lg:flex-wrap xl:flex-nowrap items-stretch lg:items-start gap-2.5">
+          <div className="flex-1 min-w-0 lg:min-w-[200px]">
             <SearchInput value={search} onChange={setSearch} placeholder="Search tables..." maxLength={60} showCount />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap items-stretch sm:items-center gap-2 shrink-0">
             <Select
-              value={draftStatus}
-              onChange={setDraftStatus}
+              value={statusFilter}
+              onChange={setStatusFilter}
               options={[
                 { value: "", label: "All Status" },
                 { value: "active", label: "Active" },
                 { value: "inactive", label: "Inactive" },
               ]}
-              className="w-full sm:w-40"
+              className="w-full sm:w-36"
             />
-            <Button variant="secondary" onClick={handleApplyFilter}>
-              Apply
-            </Button>
-          </div>
-        </div>
 
-        {/* Action Bar - Row 2: Table Actions */}
-        <div className="flex-none mb-4 flex flex-wrap items-center justify-start sm:justify-end gap-2 sm:gap-3">
-          {/* Action buttons */}
-          <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
-            <Button variant="secondary" className="flex-1 sm:flex-initial" disabled={!assignedPairs.length || downloadingAll} onClick={handleDownloadAll}>
-              {downloadingAll ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-              {downloadingAll ? "Preparing ZIP..." : "Download QR ZIP"}
-            </Button>
-            <Button variant="secondary" className="flex-1 sm:flex-initial" onClick={handleOpenBulkAdd}>
-              <Layers size={16} /> Bulk Add
-            </Button>
-            <Button className="w-full sm:w-auto" onClick={handleOpenAddTable}>
-              <Plus size={16} /> Add Table
-            </Button>
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
+              <Button
+                variant="secondary"
+                className="flex-1 sm:flex-initial justify-center whitespace-nowrap"
+                disabled={!assignedPairs.length || downloadingAll}
+                onClick={handleDownloadAll}
+              >
+                {downloadingAll ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+                {downloadingAll ? "Preparing ZIP..." : "Download QR ZIP"}
+              </Button>
+              <Button
+                variant="secondary"
+                className="flex-1 sm:flex-initial justify-center whitespace-nowrap"
+                onClick={handleOpenBulkAdd}
+              >
+                <Layers size={16} /> Bulk Add
+              </Button>
+              <Button className="w-full sm:w-auto justify-center whitespace-nowrap" onClick={handleOpenAddTable}>
+                <Plus size={16} /> Add Table
+              </Button>
+            </div>
           </div>
         </div>
 
           {/* Table Capacity Banner */}
-          <div className={`flex-none mb-3 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl border text-xs ${tables.length >= maxTables
+          <div className={`flex-none mb-3 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl border text-xs ${totalCount >= maxTables
               ? "bg-amber-500/10 border-amber-500/25 text-[#c27803]"
               : "bg-surface border-theme text-theme"
             }`}>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-medium text-secondary">Table capacity:</span>
               <span className="font-medium font-mono-tabular">
-                {tables.length} / {maxTables} tables used
+                {totalCount} / {maxTables} tables used
               </span>
               <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-surface-raised text-secondary border border-theme">
                 {planName}
               </span>
-              {tables.length >= maxTables && (
+              {totalCount >= maxTables && (
                 <span className="text-[#dc2626] font-medium text-[11px]">
                   Limit reached
                 </span>
@@ -206,9 +212,9 @@ import { downloadQRCode, downloadAllQRCodes } from "../utils/qrDownload";
             </div>
             <div className="flex items-center gap-3">
               <span className="text-secondary font-mono-tabular">
-                <strong className="font-medium text-theme">{Math.max(0, maxTables - tables.length)}</strong> slots available
+                <strong className="font-medium text-theme">{Math.max(0, maxTables - totalCount)}</strong> slots available
               </span>
-              {tables.length >= maxTables && (
+              {totalCount >= maxTables && (
                 <Link
                   to="/subscription"
                   className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
@@ -218,13 +224,6 @@ import { downloadQRCode, downloadAllQRCodes } from "../utils/qrDownload";
               )}
             </div>
           </div>
-
-          {hasFilters && (
-            <div className="flex-none flex items-center gap-2 mb-3">
-              <span className="text-xs text-secondary">Filtered: {filteredTables.length} tables found</span>
-              <button onClick={clearFilters} className="text-xs text-primary hover:underline cursor-pointer">Clear filters</button>
-            </div>
-          )}
 
           {/* Main Full-Height Table Card */}
           {!tables.length ? (

@@ -11,6 +11,10 @@ const norm = (doc) => {
 
 export const useTablesQRStore = create((set, get) => ({
   tables: [],
+  filteredTables: null,
+  totalTables: 0,
+  tableFilters: { search: "", status: "" },
+  filteringTables: false,
   qrCodes: [],
   qrTemplates: [],
   maxTables: 50,
@@ -35,8 +39,10 @@ export const useTablesQRStore = create((set, get) => ({
         tablesApi.getTables(),
         tablesApi.getQRCodes()
       ]);
+      const mappedTables = (tablesRes.data?.data || []).map(norm);
       set({ 
-        tables: (tablesRes.data?.data || []).map(norm),
+        tables: mappedTables,
+        totalTables: tablesRes.data?.totalTables ?? mappedTables.length,
         qrCodes: (qrsRes.data?.data || []).map(norm),
         maxTables: tablesRes.data?.maxTables || 50,
         planName: tablesRes.data?.planName || "Standard",
@@ -49,6 +55,36 @@ export const useTablesQRStore = create((set, get) => ({
         loading: false,
         error: err?.response?.data?.message || err?.message || "Failed to load tables data",
       });
+    }
+  },
+
+  fetchFilteredTables: async ({ search = "", status = "" } = {}) => {
+    const cleanSearch = typeof search === "string" ? search.trim() : "";
+    const cleanStatus = status || "";
+    const filters = { search: cleanSearch, status: cleanStatus };
+    set({ tableFilters: filters, filteringTables: true });
+
+    if (!cleanSearch && !cleanStatus) {
+      set({ filteredTables: null, filteringTables: false });
+      return;
+    }
+
+    try {
+      const params = {};
+      if (cleanSearch) params.search = cleanSearch;
+      if (cleanStatus) params.status = cleanStatus;
+      const res = await tablesApi.getTables(params);
+      const mapped = (res.data?.data || []).map(norm);
+      set({
+        filteredTables: mapped,
+        totalTables: res.data?.totalTables ?? get().totalTables,
+        maxTables: res.data?.maxTables || get().maxTables,
+        planName: res.data?.planName || get().planName,
+        filteringTables: false,
+      });
+    } catch (err) {
+      console.error("Failed to filter tables", err);
+      set({ filteringTables: false });
     }
   },
 
@@ -184,12 +220,24 @@ export const useTablesQRStore = create((set, get) => ({
 
   refreshData: async () => {
     try {
-      const [tablesRes, qrsRes] = await Promise.all([
+      const { tableFilters } = get();
+      const hasActiveFilter = Boolean(tableFilters?.search || tableFilters?.status);
+      const filterParams = {};
+      if (tableFilters?.search) filterParams.search = tableFilters.search;
+      if (tableFilters?.status) filterParams.status = tableFilters.status;
+
+      const requests = [
         tablesApi.getTables(),
-        tablesApi.getQRCodes()
-      ]);
+        tablesApi.getQRCodes(),
+        ...(hasActiveFilter ? [tablesApi.getTables(filterParams)] : []),
+      ];
+
+      const [tablesRes, qrsRes, filteredRes] = await Promise.all(requests);
+      const mappedTables = (tablesRes.data?.data || []).map(norm);
       set({ 
-        tables: (tablesRes.data?.data || []).map(norm),
+        tables: mappedTables,
+        totalTables: tablesRes.data?.totalTables ?? mappedTables.length,
+        filteredTables: hasActiveFilter && filteredRes ? (filteredRes.data?.data || []).map(norm) : null,
         qrCodes: (qrsRes.data?.data || []).map(norm),
         maxTables: tablesRes.data?.maxTables || 50,
         planName: tablesRes.data?.planName || "Standard",

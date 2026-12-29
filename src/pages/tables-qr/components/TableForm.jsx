@@ -7,7 +7,6 @@ import { useProfileStore } from "../../../store/profileStore";
 import Drawer from "../../../components/ui/Drawer";
 import Input from "../../../components/ui/Input";
 import Button from "../../../components/ui/Button";
-import FormSection from "../../../components/ui/FormSection";
 import { getImageUrl } from "../../../utils/getImageUrl";
 
 export default function TableForm({ isOpen, onClose, editTable }) {
@@ -232,7 +231,11 @@ export default function TableForm({ isOpen, onClose, editTable }) {
   return (
     <Drawer isOpen={isOpen} onClose={onClose} title={editTable ? "Edit Table" : "Add Table"} size="sm">
       <div className="space-y-6">
-        <FormSection title="Table Details">
+        <div className="space-y-4">
+          <div className="pb-2 border-b border-theme-faded">
+            <h3 className="text-sm font-semibold text-theme">Table Details</h3>
+          </div>
+
           <div className="space-y-4">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
@@ -285,7 +288,7 @@ export default function TableForm({ isOpen, onClose, editTable }) {
               {tableIdError && <p className="text-xs text-red-500 mt-1">{tableIdError}</p>}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-theme block">Capacity (Seats)</label>
                 <input
@@ -364,55 +367,58 @@ export default function TableForm({ isOpen, onClose, editTable }) {
               </div>
             </div>
           </div>
-        </FormSection>
+        </div>
 
-        <FormSection title="QR Assignment">
-          <div className="mb-3">
-            <p className="text-sm font-medium text-theme mb-2">
-              {editTable ? "QR Template" : "Generate & Assign QR (Optional)"}
+        <div className="pt-5 border-t border-theme space-y-3">
+          <div className="pb-2 border-b border-theme-faded">
+            <h3 className="text-sm font-semibold text-theme">QR Assignment</h3>
+            <p className="text-xs text-secondary mt-0.5">
+              {editTable ? "Select a QR template for this table." : "Generate and assign a QR code now (optional)."}
             </p>
+          </div>
 
-            <div className="grid grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1">
+          <div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1">
               {/* None / No QR option */}
               <button
                 type="button"
                 onClick={() => setForm({ ...form, selectedTemplateId: null })}
-                className={`relative border-2 rounded-lg p-2 text-center transition-all cursor-pointer ${
+                className={`relative border rounded-lg p-2 text-center transition-colors cursor-pointer ${
                   form.selectedTemplateId === null
-                    ? "border-[var(--color-primary)] bg-[var(--color-primary-light)]/20 ring-2 ring-[var(--color-primary)]/20 shadow-sm"
+                    ? "border-[var(--color-primary)] bg-[var(--color-primary-light)]/20"
                     : "border-theme hover:border-[var(--color-primary)]/50"
                 }`}
               >
                 {form.selectedTemplateId === null && (
-                  <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[var(--color-primary)] text-white flex items-center justify-center text-[10px] font-bold shadow-sm z-10 pointer-events-none">
+                  <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[var(--color-primary)] text-white flex items-center justify-center text-[10px] font-bold z-10 pointer-events-none">
                     <Check size={10} strokeWidth={3} />
                   </span>
                 )}
-                <div className="w-full aspect-square bg-surface border border-theme border-dashed rounded mb-1 flex items-center justify-center text-[11px] text-secondary font-medium">
+                <div className="w-full aspect-square bg-surface-raised border border-theme border-dashed rounded mb-1 flex items-center justify-center text-[11px] text-secondary font-medium">
                   {editTable ? (currentQR ? "Remove QR" : "None") : "Skip"}
                 </div>
-                <p className="text-[10px] font-medium text-theme leading-tight">None</p>
+                <p className="text-[11px] font-medium text-theme leading-tight">None</p>
               </button>
 
               {/* Plain QR option */}
               <button
                 type="button"
                 onClick={() => setForm({ ...form, selectedTemplateId: "plain" })}
-                className={`relative border-2 rounded-lg p-2 text-center transition-all cursor-pointer ${
+                className={`relative border rounded-lg p-2 text-center transition-colors cursor-pointer ${
                   form.selectedTemplateId === "plain"
-                    ? "border-[var(--color-primary)] bg-[var(--color-primary-light)]/20 ring-2 ring-[var(--color-primary)]/20 shadow-sm"
+                    ? "border-[var(--color-primary)] bg-[var(--color-primary-light)]/20"
                     : "border-theme hover:border-[var(--color-primary)]/50"
                 }`}
               >
                 {form.selectedTemplateId === "plain" && (
-                  <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[var(--color-primary)] text-white flex items-center justify-center text-[10px] font-bold shadow-sm z-10 pointer-events-none">
+                  <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[var(--color-primary)] text-white flex items-center justify-center text-[10px] font-bold z-10 pointer-events-none">
                     <Check size={10} strokeWidth={3} />
                   </span>
                 )}
-                <div className="w-full aspect-square bg-gray-100 dark:bg-gray-800 rounded mb-1 flex items-center justify-center border border-theme/30">
+                <div className="w-full aspect-square bg-surface-raised rounded mb-1 flex items-center justify-center">
                   <QrCode size={24} className="text-secondary" />
                 </div>
-                <p className="text-[10px] font-medium text-theme leading-tight">Plain QR</p>
+                <p className="text-[11px] font-medium text-theme leading-tight">Plain QR</p>
               </button>
 
               {/* API Templates */}
@@ -424,23 +430,23 @@ export default function TableForm({ isOpen, onClose, editTable }) {
                     key={tpl.id || tpl._id}
                     type="button"
                     onClick={() => setForm({ ...form, selectedTemplateId: tpl.id || tpl._id })}
-                    className={`relative border-2 rounded-lg p-2 text-center transition-all cursor-pointer ${
+                    className={`relative border rounded-lg p-2 text-center transition-colors cursor-pointer ${
                       isSelected
-                        ? "border-[var(--color-primary)] bg-[var(--color-primary-light)]/20 ring-2 ring-[var(--color-primary)]/20 shadow-sm"
+                        ? "border-[var(--color-primary)] bg-[var(--color-primary-light)]/20"
                         : "border-theme hover:border-[var(--color-primary)]/50"
                     }`}
                   >
                     {isSelected && (
-                      <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[var(--color-primary)] text-white flex items-center justify-center text-[10px] font-bold shadow-sm z-10 pointer-events-none">
+                      <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[var(--color-primary)] text-white flex items-center justify-center text-[10px] font-bold z-10 pointer-events-none">
                         <Check size={10} strokeWidth={3} />
                       </span>
                     )}
                     <img
                       src={getImageUrl(tpl.imagePath)}
                       alt={tpl.name}
-                      className="w-full aspect-square object-cover rounded mb-1 bg-white border border-gray-100"
+                      className="w-full aspect-square object-cover rounded mb-1 bg-white"
                     />
-                    <p className="text-[10px] font-medium text-theme leading-tight truncate" title={tpl.name}>
+                    <p className="text-[11px] font-medium text-theme leading-tight truncate" title={tpl.name}>
                       {tpl.name}
                     </p>
                   </button>
@@ -449,7 +455,7 @@ export default function TableForm({ isOpen, onClose, editTable }) {
             </div>
 
             {editTable && (
-              <div className="mt-3 p-2.5 bg-surface border border-theme rounded-lg text-xs space-y-1.5">
+              <div className="mt-3 pt-3 border-t border-theme-faded text-xs space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-secondary">Assigned QR:</span>
                   <span className="font-semibold text-theme">
@@ -461,7 +467,7 @@ export default function TableForm({ isOpen, onClose, editTable }) {
                   </span>
                 </div>
                 {form.selectedTemplateId !== initialTemplateId && (
-                  <div className="flex items-center justify-between pt-1.5 border-t border-theme/40 text-[var(--color-primary)]">
+                  <div className="flex items-center justify-between text-[var(--color-primary)]">
                     <span className="font-medium">Change to:</span>
                     <span className="font-semibold">
                       {form.selectedTemplateId === null
@@ -475,7 +481,7 @@ export default function TableForm({ isOpen, onClose, editTable }) {
               </div>
             )}
           </div>
-        </FormSection>
+        </div>
 
         <div className="flex gap-3 pt-4 border-t border-theme">
           <Button variant="secondary" className="flex-1" onClick={onClose} disabled={isSubmitting}>

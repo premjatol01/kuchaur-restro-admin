@@ -137,7 +137,7 @@ export default function OrdersPage() {
   }, []);
 
   return (
-    <div className="flex flex-col min-h-[calc(100vh-8rem)] lg:h-[calc(100vh-8rem)] pb-2">
+    <div className="flex flex-col min-h-[calc(100dvh-8.25rem)] lg:h-[calc(100dvh-8.25rem)]">
       {ordersError && (
         <div className="flex-none mb-3 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-400 text-xs flex items-center justify-between gap-3">
           <span className="font-medium">{ordersError}</span>
@@ -150,49 +150,57 @@ export default function OrdersPage() {
           </button>
         </div>
       )}
-      <div className="flex-none mb-3 flex flex-col lg:flex-row lg:items-end lg:justify-end gap-4">
-        <ExportControls />
-      </div>
 
       <div className="flex-none mb-4">
         <SummaryCards />
       </div>
 
-      <div className="flex-1 min-h-0 flex flex-col bg-surface rounded-2xl border border-theme shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
-        <div className="flex-none flex border-b border-theme bg-surface sticky top-0 z-10 overflow-x-auto" role="tablist">
-          {TABS.map((tab) => (
-            <button
-              key={tab.id}
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 -mb-px ${
-                activeTab === tab.id ? "border-primary text-theme" : "border-transparent text-secondary hover:text-theme"
-              }`}
-            >
-              {tab.label}
-              {tab.id === "pending" && <AnimatedCount variant="badge" value={pendingCount} />}
-            </button>
-          ))}
+      {/* Left: 3 view buttons · Right: 3 export controls */}
+      <div className="flex-none mb-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div
+          className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5 lg:pb-0"
+          role="tablist"
+        >
+          {TABS.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex items-center gap-2 h-9 px-3.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer shrink-0 border ${
+                  isActive
+                    ? "bg-primary text-white border-primary"
+                    : "bg-surface text-secondary border-theme hover:text-theme hover:bg-surface-raised"
+                }`}
+              >
+                <span>{tab.label}</span>
+                {tab.id === "pending" && (
+                  <AnimatedCount
+                    variant="badge"
+                    value={pendingCount}
+                    className={
+                      isActive
+                        ? "!bg-white/25 !text-white !ring-0 !min-w-5 !h-5 text-[11px]"
+                        : "!min-w-5 !h-5 !ring-0 text-[11px]"
+                    }
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
 
-        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          {activeTab === "pending" && (
-            <div className="flex-1 overflow-y-auto p-4">
-              <PendingOrdersTab onViewOrder={handleViewOrder} onCancelOrder={handleCancelOrder} />
-            </div>
-          )}
-          {activeTab === "sessions" && (
-            <div className="flex-1 overflow-y-auto p-4">
-              <ActiveSessionsTab onViewOrder={handleViewOrder} onCancelOrder={handleCancelOrder} />
-            </div>
-          )}
-          {activeTab === "completed" && (
-            <div className="flex-1 min-h-0 flex flex-col h-full p-4">
-              <CompletedTab />
-            </div>
-          )}
-        </div>
+        <ExportControls />
+      </div>
+
+      {/* Direct filter bar & content without extra outer container */}
+      <div className="flex-1 min-h-0 flex flex-col">
+        {activeTab === "pending" && <PendingOrdersTab onViewOrder={handleViewOrder} onCancelOrder={handleCancelOrder} />}
+        {activeTab === "sessions" && <ActiveSessionsTab onViewOrder={handleViewOrder} onCancelOrder={handleCancelOrder} />}
+        {activeTab === "completed" && <CompletedTab />}
       </div>
 
       {viewOrder && (
