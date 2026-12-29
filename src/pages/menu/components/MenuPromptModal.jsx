@@ -7,18 +7,56 @@ import { useMenuStore } from "../../../store/menuStore";
 import { useProfileStore } from "../../../store/profileStore";
 
 const SCOPE_OPTIONS = [
-  { id: "all", label: "All menu entries" },
-  { id: "missing", label: "Missing images only" },
+  { id: "available", label: "Available menu" },
+  { id: "all", label: "All entries" },
 ];
 
-const PER_PAGE_OPTIONS = [
-  { value: 6, label: "6 / A4 page (2×3)" },
-  { value: 9, label: "9 / A4 page (3×3)" },
-  { value: 12, label: "12 / A4 page (3×4)" },
+const PAGE_COUNT_OPTIONS = [
+  { value: "auto", label: "Auto-fill complete A4 pages" },
+  { value: "1", label: "Fit on 1 full A4 page" },
+  { value: "2", label: "Split across 2 full A4 pages" },
+  { value: "3", label: "Split across 3 full A4 pages" },
 ];
 
-function hasImage(entry) {
-  return Boolean(entry?.image || entry?.imageUrl);
+const formatRupees = (val) => `₹${Number(val || 0).toLocaleString("en-IN")}`;
+
+function formatItemPricing(item) {
+  if (item?.hasVariants && Array.isArray(item.variants) && item.variants.length > 0) {
+    const valid = item.variants.filter((v) => Number(v?.price) > 0);
+    if (valid.length > 0) {
+      return {
+        isVariant: true,
+        variantNames: valid.map((v) => v.name),
+        text: valid.map((v) => `${v.name} ${formatRupees(v.price)}`).join(" | "),
+      };
+    }
+  }
+  return {
+    isVariant: false,
+    variantNames: [],
+    text: formatRupees(item?.price || 0),
+  };
+}
+
+// Balance category blocks across pages so each A4 poster feels evenly filled.
+function distributeSectionsAcrossPages(sections, targetPages) {
+  if (sections.length === 0) return [];
+  const pageCount = Math.min(Math.max(1, targetPages), sections.length);
+  const pages = Array.from({ length: pageCount }, () => ({ sections: [], weight: 0 }));
+
+  sections.forEach((sec) => {
+    const secWeight = 3 + sec.items.length; // header + dish photo weight + row lines
+    let lightestIdx = 0;
+    for (let i = 1; i < pages.length; i += 1) {
+      if (pages[i].weight < pages[lightestIdx].weight) {
+        lightestIdx = i;
+      }
+    }
+    pages[lightestIdx].sections.push(sec);
+    pages[lightestIdx].weight += secWeight;
+  });
+
+  return pages.filter((p) => p.sections.length > 0);
 }
 
 export default function MenuPromptModal({ isOpen, onClose }) {
@@ -26,8 +64,8 @@ export default function MenuPromptModal({ isOpen, onClose }) {
   const profile = useProfileStore((state) => state.profile);
   const fetchProfile = useProfileStore((state) => state.fetchProfile);
 
-  const [scope, setScope] = useState("all");
-  const [perPage, setPerPage] = useState(9);
+  const [scope, setScope] = useState("available");
+  const [pageMode, setPageMode] = useState("auto");
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -40,99 +78,163 @@ export default function MenuPromptModal({ isOpen, onClose }) {
   }, [isOpen, profile?.name, fetchProfile]);
 
   const restaurantName = (profile?.name || "Your Restaurant").trim();
+  const restaurantTagline = (profile?.tagline || "").trim();
+  const restaurantPhone = (profile?.contact?.primaryPhone || "").trim();
+  const restaurantCity = (profile?.address?.city || "").trim();
 
-  const { targetCategories, targetItems, targetCombos } = useMemo(() => {
-    const filterFn = (entry) => (scope === "missing" ? !hasImage(entry) : true);
+  const { activeCategories, groupedSections, totalDishes, totalCombos } = useMemo(() => {
+    const filterActive = (entry, availableKey = "status", availableVal = "available") =>
+      scope === "all" ? true : (entry?.[availableKey] || availableVal) === availableVal;
+
+    const visibleCats = categories.filter((c) =>
+      scope === "all" ? true : (c?.status || "active") === "active"
+    );
+    const visibleItems = menuItems.filter((i) => filterActive(i, "status", "available"));
+    const visibleCombos = combos.filter((c) => filterActive(c, "status", "available"));
+
+    const itemById = new Map(menuItems.map((i) => [i.id, i]));
+    const catById = new Map(visibleCats.map((c) => [c.id, c]));
+
+    const sections = [];
+
+    visibleCats.forEach((cat) => {
+      const itemsInCat = visibleItems.filter((i) => i.categoryId === cat.id);
+      if (itemsInCat.length > 0 || scope === "all") {
+        sections.push({
+          title: cat.name,
+          subtitle: cat.description?.trim() ? cat.description.trim().slice(0, 80) : "",
+          items: itemsInCat.map((item) => ({
+            name: item.name,
+            pricing: formatItemPricing(item),
+          })),
+        });
+      }
+    });
+
+    const uncategorized = visibleItems.filter((i) => !i.categoryId || !catById.has(i.categoryId));
+    if (uncategorized.length > 0) {
+      sections.push({
+        title: "House Specials",
+        subtitle: "",
+        items: uncategorized.map((item) => ({
+          name: item.name,
+          pricing: formatItemPricing(item),
+        })),
+      });
+    }
+
+    if (visibleCombos.length > 0) {
+      sections.push({
+        title: "Combos & Value Meals",
+        subtitle: "Curated multi-dish platters",
+        items: visibleCombos.map((combo) => {
+          const included = (combo.itemIds || [])
+            .map((id) => itemById.get(id)?.name)
+            .filter(Boolean)
+            .join(" + ");
+          return {
+            name: included ? `${combo.name} (${included})` : combo.name,
+            pricing: {
+              isVariant: false,
+              variantNames: [],
+              text: formatRupees(combo.price || 0),
+            },
+          };
+        }),
+      });
+    }
+
     return {
-      targetCategories: categories.filter(filterFn),
-      targetItems: menuItems.filter(filterFn),
-      targetCombos: combos.filter(filterFn),
+      activeCategories: visibleCats,
+      groupedSections: sections,
+      totalDishes: visibleItems.length,
+      totalCombos: visibleCombos.length,
     };
   }, [categories, menuItems, combos, scope]);
 
-  const totalImages = targetCategories.length + targetItems.length + targetCombos.length;
-  const totalPages = totalImages > 0 ? Math.ceil(totalImages / perPage) : 1;
+  const totalEntries = totalDishes + totalCombos;
+  const computedPages = useMemo(() => {
+    if (groupedSections.length === 0) return 1;
+    if (pageMode !== "auto") {
+      return Math.min(Number(pageMode), Math.max(1, groupedSections.length));
+    }
+    // Aim for ~26-30 menu lines per complete A4 poster page so every page looks full
+    const totalWeight = groupedSections.reduce((sum, s) => sum + 3 + s.items.length, 0);
+    return Math.max(1, Math.ceil(totalWeight / 28));
+  }, [groupedSections, pageMode]);
 
   const promptText = useMemo(() => {
-    const categoryNameById = new Map(categories.map((c) => [c.id, c.name]));
-    const itemNameById = new Map(menuItems.map((i) => [i.id, i.name]));
-
-    const orderedEntries = [
-      ...targetCategories.map((c) => ({
-        section: "Category",
-        label: c.name,
-        detail: c.description?.trim() ? c.description.trim().slice(0, 90) : "Category showcase photo",
-      })),
-      ...targetItems.map((item) => {
-        const catName = categoryNameById.get(item.categoryId);
-        const parts = [];
-        if (catName) parts.push(`Category: ${catName}`);
-        if (item.description?.trim()) parts.push(item.description.trim().slice(0, 90));
-        return {
-          section: "Menu Item",
-          label: item.name,
-          detail: parts.join(" · ") || "Signature plated dish photo",
-        };
-      }),
-      ...targetCombos.map((combo) => {
-        const included = (combo.itemIds || [])
-          .map((id) => itemNameById.get(id))
-          .filter(Boolean)
-          .join(" + ");
-        return {
-          section: "Combo",
-          label: combo.name,
-          detail: included ? `Includes: ${included}` : "Combo meal spread photo",
-        };
-      }),
-    ];
-
-    if (orderedEntries.length === 0) {
-      return `No ${scope === "missing" ? "missing-image " : ""}categories, menu items, or combos were found for "${restaurantName}". Add items or switch to "All menu entries".`;
+    if (groupedSections.length === 0 || (totalDishes === 0 && totalCombos === 0)) {
+      return `No ${scope === "available" ? "available " : ""}menu items or combos were found for "${restaurantName}". Add items or switch to "All entries".`;
     }
 
-    const cols = perPage === 6 ? 2 : 3;
-    const rows = perPage / cols;
-    const pageBlocks = [];
-    for (let p = 0; p < totalPages; p += 1) {
-      const slice = orderedEntries.slice(p * perPage, (p + 1) * perPage);
-      const isFirst = p === 0;
-      const pageLines = slice.map((entry, idx) => {
-        const globalIndex = p * perPage + idx + 1;
-        return `  ${globalIndex}. [${entry.section}] ${entry.label} — ${entry.detail}`;
-      });
-      pageBlocks.push(
-        `A4 Page ${p + 1} of ${totalPages}${isFirst ? ` (Header banner at top: "${restaurantName}")` : ""}:\n${pageLines.join("\n")}`
-      );
-    }
+    const pages = distributeSectionsAcrossPages(groupedSections, computedPages);
+    const totalPages = pages.length;
+
+    const headerMetaParts = [restaurantTagline, restaurantCity, restaurantPhone ? `Order / Call: +91 ${restaurantPhone}` : ""]
+      .filter(Boolean)
+      .join(" | ");
+
+    const pageBlocks = pages.map((page, idx) => {
+      const pageNum = idx + 1;
+      const isFirst = pageNum === 1;
+      const isLast = pageNum === totalPages;
+
+      const sectionText = page.sections
+        .map((sec) => {
+          const hasVariants = sec.items.some((i) => i.pricing.isVariant);
+          const sampleVariants = sec.items.find((i) => i.pricing.isVariant)?.pricing.variantNames || [];
+          const sizeNote = hasVariants
+            ? ` (Multi-size columns: ${sampleVariants.join(" / ")})`
+            : "";
+
+          const itemLines = sec.items.map(
+            (i) => `    - ${i.name} ...... ${i.pricing.text}`
+          );
+          return `  [${sec.title.toUpperCase()}]${sizeNote}\n  * Include one appetizing plated dish photo beside this category section.\n${itemLines.join("\n")}`;
+        })
+        .join("\n\n");
+
+      return [
+        `--- A4 MENU PAGE ${pageNum} OF ${totalPages} ---`,
+        isFirst
+          ? `TOP HEADER BANNER: "${restaurantName}"${headerMetaParts ? ` (${headerMetaParts})` : ""} + subtitle "FOOD MENU"`
+          : `TOP MINI HEADER: "${restaurantName} — Menu (Page ${pageNum})"`,
+        `2-COLUMN POSTER SECTIONS (Distribute left and right columns evenly to fill the complete page edge-to-edge):`,
+        sectionText,
+        isLast && (restaurantPhone || restaurantCity)
+          ? `BOTTOM FOOTER STRIP: Full-width footer band with "${restaurantName}"${restaurantCity ? ` · ${restaurantCity}` : ""}${restaurantPhone ? ` · +91 ${restaurantPhone}` : ""} to anchor the bottom edge.`
+          : `BOTTOM EDGE: Extend category cards/columns down to the safe bottom margin so no blank space remains.`,
+      ].join("\n");
+    });
 
     return [
-      `Create print-ready A4 sheets (210 × 297 mm, vertical A4 portrait, 300 DPI) of realistic commercial food photography tiles for "${restaurantName}".`,
+      `Design ${totalPages} print-ready A4 vertical restaurant menu card poster(s) (210 × 297 mm portrait, 300 DPI) for "${restaurantName}", styled after a classic commercial special food menu poster that fills the complete page with balanced visual density.`,
       ``,
-      `IMAGE SUMMARY & A4 SHEET COUNT:`,
-      `- Restaurant Name on First Page (Page 1): "${restaurantName}"`,
-      `- Total Images to Generate: ${totalImages} images (${targetCategories.length} Categories + ${targetItems.length} Menu Items + ${targetCombos.length} Combos)`,
-      `- Layout: ${perPage} equal square food photo tiles per A4 page (${cols} columns × ${rows} rows), across ${totalPages} A4 page(s).`,
+      `DESIGN & POSTER LAYOUT DIRECTION:`,
+      `- Canvas Fill: Fill the entire A4 page cleanly from top banner to bottom footer (balanced 2-column grid, zero big empty whitespace gaps). Adjust spacing slightly if needed so every category section and dish price fits comfortably on the page without crowding or clipping.`,
+      `- Color & Typography: Warm rich charcoal/deep slate or warm dark parchment backdrop with appetizing saffron-orange (#EA6513 / #D9480F) and golden amber highlights, crisp white/cream legible dish names on the left, and right-aligned tabular ₹ prices.`,
+      `- Category Headers & Food Photography: Give every category a bold ribbon or pill header paired with an appetizing circular/cutout top-angle food photograph of a signature dish from that category (like a modern printed restaurant food menu poster).`,
+      `- Portion Size Columns (Small / Half / Large): For items with multiple sizes (Quarter / Small / Half / Medium / Large / Full), align clean mini column headers above the right-side prices so diners can compare each size price at a glance.`,
+      `- Print Accuracy: Spell every dish name, category title, and exact ₹ price cleanly and accurately with no garbled characters, no watermarks, and crisp contrast.`,
       ``,
-      `VISUAL & LAYOUT RULES:`,
-      `- On Page 1 ONLY, place a clean, balanced title header at the top showing "${restaurantName}" before the first row of tiles.`,
-      `- Use consistent 45-degree editorial food photography, soft natural studio lighting, warm appetizing styling, clean ceramic tableware, and subtle neutral backgrounds so every tile looks cohesive.`,
-      `- Keep clean white cut margins between tiles and show only the exact item title neatly below each tile (no watermarks, no random text, no distorted typography).`,
+      `MENU COVERAGE SUMMARY:`,
+      `- Restaurant Name on Page 1 Header: "${restaurantName}"`,
+      `- Total Categories: ${activeCategories.length} | Total Dishes: ${totalDishes} | Combos: ${totalCombos} | Target A4 Pages: ${totalPages}`,
       ``,
-      `ITEMIZED A4 PAGE BREAKDOWN:`,
+      `EXACT CONTENT PER A4 PAGE:`,
       ...pageBlocks,
     ].join("\n");
   }, [
-    categories,
-    menuItems,
-    combos,
-    targetCategories,
-    targetItems,
-    targetCombos,
-    totalImages,
-    totalPages,
-    perPage,
+    groupedSections,
+    activeCategories.length,
+    totalDishes,
+    totalCombos,
+    computedPages,
     restaurantName,
+    restaurantTagline,
+    restaurantPhone,
+    restaurantCity,
     scope,
   ]);
 
@@ -140,7 +242,7 @@ export default function MenuPromptModal({ isOpen, onClose }) {
     try {
       await navigator.clipboard.writeText(promptText);
       setCopied(true);
-      toast.success("AI image prompt copied to clipboard.");
+      toast.success("Menu card prompt copied to clipboard.");
       setTimeout(() => setCopied(false), 2000);
     } catch {
       toast.error("Unable to copy prompt. Please select and copy manually.");
@@ -148,8 +250,8 @@ export default function MenuPromptModal({ isOpen, onClose }) {
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="AI Menu Image Prompt" size="lg">
-      <div className="space-y-5">
+    <Modal isOpen={isOpen} onClose={onClose} title="AI Menu Card Prompt" size="lg">
+      <div className="space-y-4">
         {/* Restaurant + Summary Counts */}
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -157,32 +259,32 @@ export default function MenuPromptModal({ isOpen, onClose }) {
               Page 1 title: <strong className="font-medium text-theme">{restaurantName}</strong>
             </span>
             <span className="font-mono-tabular text-secondary">
-              A4 Portrait (210 × 297 mm) · <strong className="font-medium text-theme">{totalPages}</strong> {totalPages === 1 ? "page" : "pages"}
+              A4 Poster (210 × 297 mm) · <strong className="font-medium text-theme">{computedPages}</strong> {computedPages === 1 ? "page" : "pages"}
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 border border-theme rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-theme bg-surface">
+          <div className="grid grid-cols-2 sm:grid-cols-4 border border-theme rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-theme-faded bg-surface">
             <div className="p-3">
-              <p className="text-[11px] text-secondary">Total images</p>
-              <p className="text-lg font-medium font-mono-tabular text-theme mt-0.5">{totalImages}</p>
-            </div>
-            <div className="p-3">
-              <p className="text-[11px] text-secondary">Menu items</p>
-              <p className="text-lg font-medium font-mono-tabular text-theme mt-0.5">{targetItems.length}</p>
+              <p className="text-[11px] text-secondary">Menu entries</p>
+              <p className="text-lg font-medium font-mono-tabular text-theme mt-0.5">{totalEntries}</p>
             </div>
             <div className="p-3">
               <p className="text-[11px] text-secondary">Categories</p>
-              <p className="text-lg font-medium font-mono-tabular text-theme mt-0.5">{targetCategories.length}</p>
+              <p className="text-lg font-medium font-mono-tabular text-theme mt-0.5">{activeCategories.length}</p>
+            </div>
+            <div className="p-3">
+              <p className="text-[11px] text-secondary">Dishes</p>
+              <p className="text-lg font-medium font-mono-tabular text-theme mt-0.5">{totalDishes}</p>
             </div>
             <div className="p-3">
               <p className="text-[11px] text-secondary">Combos</p>
-              <p className="text-lg font-medium font-mono-tabular text-theme mt-0.5">{targetCombos.length}</p>
+              <p className="text-lg font-medium font-mono-tabular text-theme mt-0.5">{totalCombos}</p>
             </div>
           </div>
         </div>
 
-        {/* Scope & Per-Page A4 Density */}
-        <div className="pt-4 border-t border-theme flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        {/* Scope & Full-Page Layout Controls */}
+        <div className="pt-4 border-t border-theme-faded flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-1.5 flex-wrap">
             {SCOPE_OPTIONS.map((opt) => (
               <button
@@ -201,16 +303,16 @@ export default function MenuPromptModal({ isOpen, onClose }) {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <label htmlFor="a4-density-select" className="text-xs text-secondary whitespace-nowrap">
-              A4 layout:
+            <label htmlFor="a4-pages-select" className="text-xs text-secondary whitespace-nowrap">
+              Page fill:
             </label>
             <select
-              id="a4-density-select"
-              value={perPage}
-              onChange={(e) => setPerPage(Number(e.target.value))}
+              id="a4-pages-select"
+              value={pageMode}
+              onChange={(e) => setPageMode(e.target.value)}
               className="h-8 px-2.5 text-xs rounded-lg border border-theme bg-surface text-theme focus:outline-none focus:border-primary"
             >
-              {PER_PAGE_OPTIONS.map((opt) => (
+              {PAGE_COUNT_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
@@ -224,7 +326,7 @@ export default function MenuPromptModal({ isOpen, onClose }) {
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="ai-menu-prompt-textarea" className="text-xs font-medium text-theme flex items-center gap-1.5">
               <FileText size={14} strokeWidth={1.5} className="text-primary shrink-0" />
-              <span>Ready-to-use prompt</span>
+              <span>Ready-to-use menu poster prompt</span>
             </label>
             <span className="text-[11px] font-mono-tabular text-muted">
               {promptText.length} chars
@@ -240,11 +342,11 @@ export default function MenuPromptModal({ isOpen, onClose }) {
         </div>
 
         {/* Actions */}
-        <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-2 border-t border-theme">
-          <Button variant="secondary" onClick={onClose} className="w-full sm:w-auto">
+        <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-2 border-t border-theme-faded">
+          <Button variant="secondary" onClick={onClose} className="w-full sm:w-auto whitespace-nowrap">
             Close
           </Button>
-          <Button onClick={handleCopy} disabled={totalImages === 0} className="w-full sm:w-auto">
+          <Button onClick={handleCopy} disabled={totalEntries === 0} className="w-full sm:w-auto whitespace-nowrap">
             {copied ? <Check size={15} strokeWidth={1.5} /> : <Copy size={15} strokeWidth={1.5} />}
             <span>{copied ? "Copied prompt" : "Copy prompt"}</span>
           </Button>
