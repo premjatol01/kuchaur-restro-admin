@@ -362,8 +362,8 @@ export default function TableGamesTab() {
                   }}
                   onBlur={() => setTriviaTouched((prev) => ({ ...prev, question: true }))}
                   placeholder="e.g. Which country is the birthplace of croissants?"
-                  className={`w-full h-9 px-3 text-xs rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
-                    questionError ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
+                  className={`w-full px-3 py-2 text-sm rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none focus:ring-2 ${
+                    questionError ? "border-red-400 focus:border-red-500 focus:ring-red-100" : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
                   }`}
                 />
                 {questionError && <p className="text-xs text-red-500 mt-1">{questionError}</p>}
@@ -393,12 +393,12 @@ export default function TableGamesTab() {
                           setNewOptions(copy);
                         }}
                         placeholder={`Option ${idx + 1}${newCorrectIndex === idx ? " (Correct answer)" : ""}`}
-                        className={`flex-1 min-w-0 h-8 px-3 text-xs rounded-lg border text-theme focus:outline-none ${
+                        className={`flex-1 min-w-0 px-3 py-2 text-sm rounded-lg border text-theme focus:outline-none focus:ring-2 ${
                           optionErrors[idx]
-                            ? "border-red-400 bg-surface"
+                            ? "border-red-400 bg-surface focus:ring-red-100"
                             : newCorrectIndex === idx
-                            ? "border-[#16a34a] bg-emerald-500/5"
-                            : "border-theme bg-surface"
+                            ? "border-[#16a34a] bg-emerald-500/5 focus:ring-emerald-100"
+                            : "border-theme bg-surface focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
                         }`}
                       />
                       <span className="text-[11px] font-mono-tabular text-muted shrink-0">
@@ -432,8 +432,8 @@ export default function TableGamesTab() {
                       setNewExplanation(e.target.value.slice(0, PORTAL_LIMITS.TRIVIA_EXPLANATION));
                     }}
                     placeholder="Shown after answering..."
-                    className={`flex-1 h-9 px-3 text-xs rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
-                      explanationError ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
+                    className={`flex-1 px-3 py-2 text-sm rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none focus:ring-2 ${
+                      explanationError ? "border-red-400 focus:border-red-500 focus:ring-red-100" : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
                     }`}
                   />
                   <Button variant="primary" size="md" type="submit" className="w-full sm:w-auto">
@@ -579,8 +579,8 @@ export default function TableGamesTab() {
                   }}
                   onBlur={() => setDareTouched(true)}
                   placeholder="e.g. Compliment the chef or share your favorite food memory..."
-                  className={`flex-1 h-9 px-3 text-xs rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
-                    dareError ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
+                  className={`flex-1 px-3 py-2 text-sm rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none focus:ring-2 ${
+                    dareError ? "border-red-400 focus:border-red-500 focus:ring-red-100" : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
                   }`}
                 />
 

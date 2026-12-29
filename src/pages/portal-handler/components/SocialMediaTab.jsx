@@ -55,10 +55,10 @@ function SafeCounterInput({
         value={str}
         onChange={(e) => onChange(max ? e.target.value.slice(0, max) : e.target.value)}
         placeholder={placeholder}
-        className={`w-full px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none ${
+        className={`w-full px-3 py-2 text-sm rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none focus:ring-2 ${
           error
-            ? "border-red-400 focus:border-red-500"
-            : "border-theme focus:border-primary"
+            ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+            : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
         } ${className}`}
       />
       {error && <p className="text-[11px] text-red-500 mt-1">{error}</p>}
@@ -140,10 +140,10 @@ export default function SocialMediaTab() {
         </div>
       </div>
 
-      {/* Channels Grid (flat hairline dividers inside single parent card) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      {/* Channels Grid (flat hairline dividers on mobile, subtle cards on lg+) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 divide-y divide-theme-faded lg:divide-y-0 lg:gap-5">
         {/* Instagram Profile */}
-        <div className="p-4 rounded-xl border border-theme bg-surface space-y-3.5">
+        <div className="pb-5 lg:p-4 lg:rounded-xl lg:border lg:border-theme bg-surface space-y-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-surface-raised border border-theme text-primary flex items-center justify-center shrink-0">
@@ -196,15 +196,17 @@ export default function SocialMediaTab() {
                     updateSocialField("instagram", "url", e.target.value.slice(0, PORTAL_LIMITS.SOCIAL_URL))
                   }
                   placeholder="https://instagram.com/yourbrand"
-                  className={`flex-1 min-w-0 px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
-                    igUrlErr ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
+                  className={`flex-1 min-w-0 px-3 py-2 text-sm rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none focus:ring-2 ${
+                    igUrlErr
+                      ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                      : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
                   }`}
                 />
                 <button
                   type="button"
                   disabled={Boolean(igUrlErr) || !socialMedia.instagram.url}
                   onClick={() => window.open(socialMedia.instagram.url, "_blank")}
-                  className="p-2 rounded-lg border border-theme text-secondary hover:text-primary hover:bg-surface-raised shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  className="px-3 py-2 rounded-lg border border-theme text-secondary hover:text-primary hover:bg-surface-raised shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
                   <ExternalLink size={15} strokeWidth={1.5} />
                 </button>
@@ -225,7 +227,7 @@ export default function SocialMediaTab() {
         </div>
 
         {/* Google Reviews */}
-        <div className="p-4 rounded-xl border border-theme bg-surface space-y-3.5">
+        <div className="py-5 lg:p-4 lg:rounded-xl lg:border lg:border-theme bg-surface space-y-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-surface-raised border border-theme text-amber-500 flex items-center justify-center shrink-0">
@@ -278,15 +280,17 @@ export default function SocialMediaTab() {
                     updateSocialField("googleReview", "reviewUrl", e.target.value.slice(0, PORTAL_LIMITS.SOCIAL_URL))
                   }
                   placeholder="https://g.page/r/your-restaurant/review"
-                  className={`flex-1 min-w-0 px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
-                    gUrlErr ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
+                  className={`flex-1 min-w-0 px-3 py-2 text-sm rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none focus:ring-2 ${
+                    gUrlErr
+                      ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                      : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
                   }`}
                 />
                 <button
                   type="button"
                   disabled={Boolean(gUrlErr) || !socialMedia.googleReview.reviewUrl}
                   onClick={() => window.open(socialMedia.googleReview.reviewUrl, "_blank")}
-                  className="p-2 rounded-lg border border-theme text-secondary hover:text-primary hover:bg-surface-raised shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  className="px-3 py-2 rounded-lg border border-theme text-secondary hover:text-primary hover:bg-surface-raised shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
                   <ExternalLink size={15} strokeWidth={1.5} />
                 </button>
@@ -294,7 +298,7 @@ export default function SocialMediaTab() {
               {gUrlErr && <p className="text-[11px] text-red-500 mt-1">{gUrlErr}</p>}
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label htmlFor="google-star-rating" className="block text-xs font-medium text-theme mb-1">
                   Average Rating
@@ -308,8 +312,10 @@ export default function SocialMediaTab() {
                     updateSocialField("googleReview", "starRating", e.target.value.slice(0, 4))
                   }
                   placeholder="4.9"
-                  className={`w-full px-3 py-2 text-xs font-mono-tabular rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
-                    gRatingErr ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
+                  className={`w-full px-3 py-2 text-sm font-mono-tabular rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none focus:ring-2 ${
+                    gRatingErr
+                      ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                      : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
                   }`}
                 />
                 {gRatingErr && <p className="text-[11px] text-red-500 mt-1">{gRatingErr}</p>}
@@ -331,8 +337,10 @@ export default function SocialMediaTab() {
                       e.target.value === "" ? "" : Number(e.target.value)
                     )
                   }
-                  className={`w-full px-3 py-2 text-xs font-mono-tabular rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
-                    gCountErr ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
+                  className={`w-full px-3 py-2 text-sm font-mono-tabular rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none focus:ring-2 ${
+                    gCountErr
+                      ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                      : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
                   }`}
                 />
                 {gCountErr && <p className="text-[11px] text-red-500 mt-1">{gCountErr}</p>}
@@ -342,7 +350,7 @@ export default function SocialMediaTab() {
         </div>
 
         {/* WhatsApp Helpline */}
-        <div className="p-4 rounded-xl border border-theme bg-surface space-y-3.5">
+        <div className="py-5 lg:p-4 lg:rounded-xl lg:border lg:border-theme bg-surface space-y-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-surface-raised border border-theme text-[#16a34a] flex items-center justify-center shrink-0">
@@ -390,7 +398,7 @@ export default function SocialMediaTab() {
         </div>
 
         {/* Facebook Page */}
-        <div className="p-4 rounded-xl border border-theme bg-surface space-y-3.5">
+        <div className="pt-5 lg:p-4 lg:rounded-xl lg:border lg:border-theme bg-surface space-y-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-surface-raised border border-theme text-[#2563eb] flex items-center justify-center shrink-0">
@@ -502,7 +510,7 @@ export default function SocialMediaTab() {
             <select
               value={socialMedia.wifiSharing.security}
               onChange={(e) => updateWifiSettings({ security: e.target.value })}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-theme bg-surface text-theme focus:outline-none focus:border-primary"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-theme bg-surface text-theme focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-light)] focus:border-[var(--color-primary)]"
             >
               <option value="WPA2">WPA2 Personal</option>
               <option value="WPA3">WPA3</option>

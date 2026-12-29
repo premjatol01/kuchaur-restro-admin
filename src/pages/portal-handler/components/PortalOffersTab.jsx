@@ -105,10 +105,10 @@ export default function PortalOffersTab() {
               value={portalOffers.title || ""}
               onChange={(e) => updateOffersContent({ title: e.target.value.slice(0, PORTAL_LIMITS.OFFER_TITLE) })}
               placeholder="e.g. Special Table Offers & Promos"
-              className={`w-full h-9 px-3 text-xs rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
+              className={`w-full px-3 py-2 text-sm rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none focus:ring-2 ${
                 validatePortalText(portalOffers.title, { label: "Section Title", min: 3, max: PORTAL_LIMITS.OFFER_TITLE })
-                  ? "border-red-400 focus:border-red-500"
-                  : "border-theme focus:border-primary"
+                  ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                  : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
               }`}
             />
             {validatePortalText(portalOffers.title, { label: "Section Title", min: 3, max: PORTAL_LIMITS.OFFER_TITLE }) && (
@@ -133,10 +133,10 @@ export default function PortalOffersTab() {
               value={portalOffers.subtitle || ""}
               onChange={(e) => updateOffersContent({ subtitle: e.target.value.slice(0, PORTAL_LIMITS.OFFER_SUBTITLE) })}
               placeholder="e.g. Applicable directly to your dine-in table order at checkout"
-              className={`w-full h-9 px-3 text-xs rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
+              className={`w-full px-3 py-2 text-sm rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none focus:ring-2 ${
                 validatePortalText(portalOffers.subtitle, { label: "Section Subtitle", min: 3, max: PORTAL_LIMITS.OFFER_SUBTITLE })
-                  ? "border-red-400 focus:border-red-500"
-                  : "border-theme focus:border-primary"
+                  ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                  : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
               }`}
             />
             {validatePortalText(portalOffers.subtitle, { label: "Section Subtitle", min: 3, max: PORTAL_LIMITS.OFFER_SUBTITLE }) && (
@@ -164,10 +164,10 @@ export default function PortalOffersTab() {
               updateOffersContent({ bannerAnnouncement: e.target.value.slice(0, PORTAL_LIMITS.OFFER_ANNOUNCEMENT) })
             }
             placeholder="e.g. Show active coupon code to your server or apply directly in table session"
-            className={`w-full h-9 px-3 text-xs rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
+            className={`w-full px-3 py-2 text-sm rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none focus:ring-2 ${
               validatePortalText(portalOffers.bannerAnnouncement, { label: "Announcement Note", min: 3, max: PORTAL_LIMITS.OFFER_ANNOUNCEMENT })
-                ? "border-red-400 focus:border-red-500"
-                : "border-theme focus:border-primary"
+                ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
             }`}
           />
           {validatePortalText(portalOffers.bannerAnnouncement, { label: "Announcement Note", min: 3, max: PORTAL_LIMITS.OFFER_ANNOUNCEMENT }) && (

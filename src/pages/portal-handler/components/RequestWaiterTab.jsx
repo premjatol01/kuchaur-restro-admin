@@ -115,10 +115,10 @@ export default function RequestWaiterTab() {
               }}
               onBlur={() => setOptionTouched(true)}
               placeholder="e.g. Water Refill, Extra Cutlery..."
-              className={`flex-1 h-9 px-3 text-xs rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
+              className={`flex-1 px-3 py-2 text-sm rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none focus:ring-2 ${
                 optionError
-                  ? "border-red-400 focus:border-red-500"
-                  : "border-theme focus:border-primary"
+                  ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                  : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
               }`}
             />
             <Button variant="primary" size="md" type="submit" className="w-full sm:w-auto">
@@ -180,10 +180,10 @@ export default function RequestWaiterTab() {
             value={instructionsText}
             onChange={(e) => updateWaiterText(e.target.value.slice(0, PORTAL_LIMITS.WAITER_INSTRUCTIONS))}
             placeholder="e.g. A service captain has been notified and is heading to your table."
-            className={`w-full h-9 px-3 text-xs rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
+            className={`w-full px-3 py-2 text-sm rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none focus:ring-2 ${
               instructionsError
-                ? "border-red-400 focus:border-red-500"
-                : "border-theme focus:border-primary"
+                ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
             }`}
           />
           {instructionsError ? (
@@ -204,7 +204,7 @@ export default function RequestWaiterTab() {
           <select
             value={waiterRequest.cooldownMinutes || 2}
             onChange={(e) => updateWaiterTime(Number(e.target.value))}
-            className="w-full h-9 px-3 text-xs font-medium rounded-lg border border-theme bg-surface text-theme focus:outline-none focus:border-primary"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-theme bg-surface text-theme focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-light)] focus:border-[var(--color-primary)]"
           >
             <option value={1}>1 Minute between requests</option>
             <option value={2}>2 Minutes between requests</option>

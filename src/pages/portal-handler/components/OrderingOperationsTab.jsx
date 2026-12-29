@@ -278,8 +278,10 @@ export default function OrderingOperationsTab() {
                   max={PORTAL_LIMITS.GEOFENCE_MAX}
                   value={radiusInput}
                   onChange={(e) => handleGeofenceRadius(e.target.value)}
-                  className={`w-28 h-8 px-2.5 text-xs font-mono-tabular bg-surface border rounded-lg text-theme focus:outline-none ${
-                    radiusError ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
+                  className={`w-32 px-3 py-2 text-sm font-mono-tabular bg-surface border rounded-lg text-theme focus:outline-none focus:ring-2 ${
+                    radiusError
+                      ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                      : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
                   }`}
                 />
                 <span className="text-xs text-secondary">meters (10 – 5,000)</span>
@@ -377,10 +379,10 @@ export default function OrderingOperationsTab() {
               value={sessionEndRedirect.googleReviewUrl || ""}
               onChange={(e) => handleGoogleReviewUrl(e.target.value.slice(0, PORTAL_LIMITS.SOCIAL_URL))}
               placeholder="https://g.page/r/your-restaurant/review or https://maps.app.goo.gl/..."
-              className={`w-full h-9 px-3 text-xs bg-surface border rounded-lg text-theme placeholder:text-muted focus:outline-none ${
+              className={`w-full px-3 py-2 text-sm bg-surface border rounded-lg text-theme placeholder:text-secondary focus:outline-none focus:ring-2 ${
                 googleReviewUrlError
-                  ? "border-red-400 focus:border-red-500"
-                  : "border-theme focus:border-primary"
+                  ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                  : "border-theme focus:border-[var(--color-primary)] focus:ring-[var(--color-primary-light)]"
               }`}
             />
             {googleReviewUrlError ? (

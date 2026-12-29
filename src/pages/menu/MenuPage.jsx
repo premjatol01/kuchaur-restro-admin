@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
+import { Sparkles } from "lucide-react";
 import MenuItemsTab from "./components/MenuItemsTab";
 import CategoriesTab from "./components/CategoriesTab";
 import CombosTab from "./components/CombosTab";
+import MenuPromptModal from "./components/MenuPromptModal";
 import { useMenuStore } from "../../store/menuStore";
 
 const TABS = [
@@ -12,6 +14,7 @@ const TABS = [
 
 export default function MenuPage() {
   const [activeTab, setActiveTab] = useState("items");
+  const [showPromptModal, setShowPromptModal] = useState(false);
 
   const { fetchMenuData, loading, error } = useMenuStore();
 
@@ -67,6 +70,15 @@ export default function MenuPage() {
           </button>
         );
       })}
+      <button
+        type="button"
+        onClick={() => setShowPromptModal(true)}
+        title="Generate AI image prompt"
+        aria-label="Generate AI image prompt"
+        className="inline-flex items-center justify-center h-9 w-9 rounded-xl border border-theme bg-surface text-secondary hover:text-primary hover:bg-surface-raised transition-colors duration-150 cursor-pointer shrink-0"
+      >
+        <Sparkles size={16} strokeWidth={1.5} />
+      </button>
     </div>
   );
 
@@ -75,6 +87,8 @@ export default function MenuPage() {
       {activeTab === "items" && <MenuItemsTab tabBar={tabBar} />}
       {activeTab === "categories" && <CategoriesTab tabBar={tabBar} />}
       {activeTab === "combos" && <CombosTab tabBar={tabBar} />}
+
+      <MenuPromptModal isOpen={showPromptModal} onClose={() => setShowPromptModal(false)} />
     </div>
   );
 }

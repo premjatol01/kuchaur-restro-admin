@@ -179,17 +179,17 @@ export default function ReviewsPage() {
   };
 
   return (
-    <div className="flex flex-col min-h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-7rem)]">
+    <div className="flex flex-col min-h-[calc(100dvh-8.25rem)] lg:h-[calc(100dvh-8.25rem)]">
       {/* Top Header Row: Info Line & Filter Button */}
       <div className="flex-none mb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-surface border border-theme rounded-xl text-[13px] text-secondary flex-1">
-          <div className="flex items-center gap-2 min-w-0">
-            <Eye size={15} strokeWidth={1.5} className="flex-shrink-0 text-primary" />
-            <p className="truncate sm:whitespace-normal">
+        <div className="flex items-center justify-between gap-3 text-[13px] text-secondary flex-1 min-w-0">
+          <div className="flex items-start sm:items-center gap-2 min-w-0">
+            <Eye size={15} strokeWidth={1.5} className="flex-shrink-0 text-primary mt-0.5 sm:mt-0" />
+            <p className="leading-relaxed">
               Accepted reviews appear on your website. Pick your top 5 reviews below to feature on your portfolio page.
             </p>
           </div>
-          <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-raised text-theme border border-theme text-xs font-medium font-mono-tabular shrink-0">
+          <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface text-theme border border-theme text-xs font-medium font-mono-tabular shrink-0">
             <Star size={12} className="text-[#c27803]" />
             <span>{stats.portfolioSelected || 0}/5 portfolio</span>
           </span>
