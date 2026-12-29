@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Tag, CheckCircle, XCircle, Trash2, Eye, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useOffersStore } from "../../store/offersStore";
@@ -252,16 +252,15 @@ export default function OffersPromosPage() {
     );
   }
 
-  const { offers, fetchOffers, deleteOffer, loading, error, loaded } = useOffersStore();
+  const { offers, filteredOffers: storeFilteredOffers, fetchOffers, fetchFilteredOffers, deleteOffer, loading, error, loaded } = useOffersStore();
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
-  const [draftType, setDraftType] = useState("");
-  const [draftStatus, setDraftStatus] = useState("");
   const [selectedOffer, setSelectedOffer] = useState(null);
   const [showCreate, setShowCreate] = useState(false);
   const [offerToDelete, setOfferToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const didInitFilterRef = useRef(false);
 
   // Pagination state
   const [pagination, setPagination] = useState({ page: 1, limit: 10 });
@@ -270,14 +269,22 @@ export default function OffersPromosPage() {
     fetchOffers();
   }, [fetchOffers]);
 
+  const hasFilters = Boolean(search.trim() || typeFilter || statusFilter);
+
+  useEffect(() => {
+    if (!didInitFilterRef.current) {
+      didInitFilterRef.current = true;
+      return;
+    }
+    fetchFilteredOffers({ search, type: typeFilter, status: statusFilter });
+  }, [search, typeFilter, statusFilter, fetchFilteredOffers]);
+
   const filteredOffers = useMemo(() => {
-    return offers.filter((offer) => {
-      const matchSearch = !search || offer.name.toLowerCase().includes(search.toLowerCase());
-      const matchType = !typeFilter || offer.type === typeFilter;
-      const matchStatus = !statusFilter || offer.status === statusFilter;
-      return matchSearch && matchType && matchStatus;
-    });
-  }, [offers, search, typeFilter, statusFilter]);
+    if (hasFilters && Array.isArray(storeFilteredOffers)) {
+      return storeFilteredOffers;
+    }
+    return offers;
+  }, [hasFilters, storeFilteredOffers, offers]);
 
   useEffect(() => {
     setPagination((prev) => ({ ...prev, page: 1 }));
@@ -287,19 +294,6 @@ export default function OffersPromosPage() {
     const start = (pagination.page - 1) * pagination.limit;
     return filteredOffers.slice(start, start + pagination.limit);
   }, [filteredOffers, pagination]);
-
-  const handleApplyFilters = () => {
-    setTypeFilter(draftType);
-    setStatusFilter(draftStatus);
-  };
-
-  const clearFilters = () => {
-    setSearch("");
-    setDraftType("");
-    setDraftStatus("");
-    setTypeFilter("");
-    setStatusFilter("");
-  };
 
   const handleDeleteConfirmed = async () => {
     if (!offerToDelete) return;
@@ -318,96 +312,67 @@ export default function OffersPromosPage() {
     }
   };
 
-  const hasFilters = search || typeFilter || statusFilter;
-
   if (loading && !loaded) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-8 sm:p-16 space-y-3 min-h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-7rem)]">
-        <div className="inline-block w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3" />
+      <div className="flex-1 flex flex-col items-center justify-center p-8 sm:p-16 space-y-3 min-h-[calc(100dvh-8.25rem)] lg:h-[calc(100dvh-8.25rem)]">
+        <div className="inline-block w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
         <p className="text-sm text-secondary">Loading offers from server...</p>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col min-h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-7rem)]">
-      {/* Top Filter Bar */}
-      <div className="flex-none mb-3">
-        <div className="flex flex-col sm:flex-row items-start gap-3">
-          <div className="flex-1 w-full">
-            <SearchInput value={search} onChange={setSearch} placeholder="Search offers by name..." maxLength={60} showCount />
-          </div>
+    <div className="flex flex-col min-h-[calc(100dvh-8.25rem)] lg:h-[calc(100dvh-8.25rem)]">
+      {error && (
+        <div className="flex-none mb-3 flex items-center justify-between gap-3 text-xs text-red-500 bg-red-500/10 border border-red-500/20 px-3 py-2 rounded-xl">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => fetchOffers(true)}
+            className="underline font-medium cursor-pointer shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* Single Row Toolbar: Search + OnChange Filters + Create Offer */}
+      <div className="flex-none mb-3 flex flex-col lg:flex-row lg:items-start gap-2.5">
+        <div className="flex-1 min-w-0">
+          <SearchInput value={search} onChange={setSearch} placeholder="Search offers by name..." maxLength={60} showCount />
+        </div>
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full lg:w-auto shrink-0">
           <Select
-            value={draftType}
-            onChange={setDraftType}
+            value={typeFilter}
+            onChange={setTypeFilter}
             options={[
               { value: "", label: "All Types" },
               { value: "repeat_order", label: "Repeat Order" },
               { value: "order_value", label: "Order Value" },
               { value: "low_traffic", label: "Low Traffic" }
             ]}
-            className="w-full sm:w-40"
+            className="flex-1 min-w-[7.5rem] sm:flex-none sm:w-36"
           />
           <Select
-            value={draftStatus}
-            onChange={setDraftStatus}
+            value={statusFilter}
+            onChange={setStatusFilter}
             options={[
               { value: "", label: "All Status" },
               { value: "active", label: "Active" },
               { value: "inactive", label: "Inactive" }
             ]}
-            className="w-full sm:w-36"
+            className="flex-1 min-w-[7rem] sm:flex-none sm:w-32"
           />
-          <Button variant="secondary" onClick={handleApplyFilters}>
-            Apply
+          <Button className="w-full sm:w-auto justify-center whitespace-nowrap" onClick={() => setShowCreate(true)}>
+            <Plus size={16} strokeWidth={1.5} />
+            <span>Create Offer</span>
           </Button>
         </div>
-
-        {hasFilters && (
-          <div className="flex items-center gap-2 mt-2">
-            <span className="text-xs text-secondary">Active filters</span>
-            <button onClick={clearFilters} className="text-xs text-primary hover:underline cursor-pointer">
-              Clear filters
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Summary KPI Cards */}
       <div className="flex-none mb-3">
         <SummaryCards />
-      </div>
-
-      {/* Table Section Header with Action Buttons */}
-      <div className="flex-none mb-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-theme">
-            Offers List
-            {filteredOffers.length > 0 && (
-              <span className="ml-2 text-xs font-normal text-secondary">
-                ({filteredOffers.length} {filteredOffers.length === 1 ? "offer" : "offers"})
-              </span>
-            )}
-          </h2>
-          {error && (
-            <div className="flex items-center gap-2 text-xs text-red-500 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 px-2.5 py-1 rounded-md mt-1">
-              <span>{error}</span>
-              <button
-                type="button"
-                onClick={() => fetchOffers(true)}
-                className="underline font-semibold cursor-pointer hover:text-red-700"
-              >
-                Retry
-              </button>
-            </div>
-          )}
-        </div>
-        <div className="flex items-center gap-2.5">
-          <Button onClick={() => setShowCreate(true)}>
-            <Plus size={16} className="mr-1.5" />
-            Create Offer
-          </Button>
-        </div>
       </div>
 
       {/* Main Full-Height Table Card */}
@@ -421,16 +386,11 @@ export default function OffersPromosPage() {
           />
         </div>
       ) : filteredOffers.length === 0 ? (
-        <div className="flex-1 min-h-0 flex items-center justify-center p-8 text-center text-secondary bg-surface rounded-xl border border-theme">
-          <div>
-            <p>No offers found matching your filters.</p>
-            <button onClick={clearFilters} className="text-primary hover:underline mt-2 text-sm cursor-pointer">
-              Clear filters
-            </button>
-          </div>
+        <div className="flex-1 min-h-0 flex items-center justify-center p-8 text-center text-sm text-secondary bg-surface rounded-xl border border-theme">
+          No offers found matching your filters.
         </div>
       ) : (
-        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-2xl overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-xl overflow-hidden">
           <div className="hidden md:flex flex-1 min-h-0 flex-col overflow-hidden">
             <OfferTable
               offers={paginatedOffers}
@@ -438,7 +398,7 @@ export default function OffersPromosPage() {
               onRequestDelete={setOfferToDelete}
             />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:hidden overflow-y-auto p-4 flex-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:hidden p-3 sm:p-4">
             {paginatedOffers.map((offer) => (
               <OfferCard
                 key={offer.id}

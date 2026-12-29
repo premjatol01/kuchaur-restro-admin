@@ -1,7 +1,7 @@
 import { apiClient } from "./client";
 
 export const offersApi = {
-  getOffers: () => apiClient.get("/offers"),
+  getOffers: (params) => apiClient.get("/offers", { params }),
   getOffer: (id) => apiClient.get(`/offers/${id}`),
   createOffer: (data) => apiClient.post("/offers", data),
   updateOffer: (id, data) => apiClient.put(`/offers/${id}`, data),

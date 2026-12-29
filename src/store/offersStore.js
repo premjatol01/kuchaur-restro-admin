@@ -16,6 +16,9 @@ const designerContact = {
 
 export const useOffersStore = create((set, get) => ({
   offers: [],
+  filteredOffers: null,
+  offerFilters: { search: "", type: "", status: "" },
+  stats: null,
   loading: false,
   error: null,
   loaded: false,
@@ -33,6 +36,7 @@ export const useOffersStore = create((set, get) => ({
       const serverOffers = (res.data?.data || []).map(norm);
       set({
         offers: serverOffers,
+        stats: res.data?.stats || null,
         loading: false,
         loaded: true,
         error: null
@@ -45,11 +49,41 @@ export const useOffersStore = create((set, get) => ({
     }
   },
 
+  fetchFilteredOffers: async ({ search = "", type = "", status = "" } = {}) => {
+    const cleanSearch = typeof search === "string" ? search.trim() : "";
+    const cleanType = type || "";
+    const cleanStatus = status || "";
+    set({ offerFilters: { search: cleanSearch, type: cleanType, status: cleanStatus } });
+
+    if (!cleanSearch && !cleanType && !cleanStatus) {
+      set({ filteredOffers: null });
+      return;
+    }
+
+    try {
+      const params = {};
+      if (cleanSearch) params.search = cleanSearch;
+      if (cleanType) params.type = cleanType;
+      if (cleanStatus) params.status = cleanStatus;
+      const res = await offersApi.getOffers(params);
+      set({
+        filteredOffers: (res.data?.data || []).map(norm),
+        stats: res.data?.stats || get().stats,
+      });
+    } catch (err) {
+      console.error("Failed to filter offers", err);
+    }
+  },
+
   addOffer: async (offerData) => {
     try {
       const res = await offersApi.createOffer(offerData);
       const newOffer = norm(res.data?.data);
-      set((state) => ({ offers: [newOffer, ...state.offers] }));
+      set((state) => ({ offers: [newOffer, ...state.offers], stats: null }));
+      const { offerFilters } = get();
+      if (offerFilters.search || offerFilters.type || offerFilters.status) {
+        await get().fetchFilteredOffers(offerFilters);
+      }
       return newOffer;
     } catch (err) {
       const message = err.response?.data?.message || err.message || "Failed to create offer";
@@ -62,8 +96,13 @@ export const useOffersStore = create((set, get) => ({
       const res = await offersApi.updateOffer(id, data);
       const updated = norm(res.data?.data);
       set((state) => ({
-        offers: state.offers.map((o) => (o.id === id ? { ...o, ...updated } : o))
+        offers: state.offers.map((o) => (o.id === id ? { ...o, ...updated } : o)),
+        stats: null,
       }));
+      const { offerFilters } = get();
+      if (offerFilters.search || offerFilters.type || offerFilters.status) {
+        await get().fetchFilteredOffers(offerFilters);
+      }
       return updated;
     } catch (err) {
       const message = err.response?.data?.message || err.message || "Failed to update offer";
@@ -76,8 +115,13 @@ export const useOffersStore = create((set, get) => ({
       const res = await offersApi.updateOfferStatus(id, status);
       const updated = norm(res.data?.data);
       set((state) => ({
-        offers: state.offers.map((o) => (o.id === id ? { ...o, status: updated?.status || status } : o))
+        offers: state.offers.map((o) => (o.id === id ? { ...o, status: updated?.status || status } : o)),
+        stats: null,
       }));
+      const { offerFilters } = get();
+      if (offerFilters.search || offerFilters.type || offerFilters.status) {
+        await get().fetchFilteredOffers(offerFilters);
+      }
       return updated;
     } catch (err) {
       const message = err.response?.data?.message || err.message || "Failed to update offer status";
@@ -89,7 +133,11 @@ export const useOffersStore = create((set, get) => ({
     try {
       await offersApi.deleteOffer(id);
       set((state) => ({
-        offers: state.offers.filter((o) => o.id !== id)
+        offers: state.offers.filter((o) => o.id !== id),
+        filteredOffers: Array.isArray(state.filteredOffers)
+          ? state.filteredOffers.filter((o) => o.id !== id)
+          : null,
+        stats: null,
       }));
     } catch (err) {
       const message = err.response?.data?.message || err.message || "Failed to delete offer";
@@ -100,7 +148,8 @@ export const useOffersStore = create((set, get) => ({
   getOfferById: (id) => get().offers.find((o) => o.id === id),
 
   getStats: () => {
-    const { offers } = get();
+    const { offers, stats } = get();
+    if (stats) return stats;
     const total = offers.length;
     const active = offers.filter((o) => o.status === "active").length;
     const inactive = offers.filter((o) => o.status === "inactive").length;
