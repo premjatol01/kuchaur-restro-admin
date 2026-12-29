@@ -124,47 +124,43 @@ export default function SocialMediaTab() {
   });
 
   return (
-    <div className="space-y-6">
-      {/* Overview Banner */}
-      <div className="bg-surface rounded-xl border border-theme p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-pink-100 text-pink-600 flex items-center justify-center shrink-0 mt-0.5">
-            <Globe size={20} />
-          </div>
-          <div>
-            <h3 className="text-base font-bold text-theme">
-              Social Media & Table Connectivity Handler
-            </h3>
-            <p className="text-xs text-secondary mt-0.5">
-              Connect your official social channels, Google Reviews link, WhatsApp support, and guest Wi-Fi credentials shown on the mobile portal.
-            </p>
-          </div>
+    <div className="bg-surface rounded-2xl border border-theme p-4 sm:p-6 space-y-6">
+      {/* Header */}
+      <div className="flex items-start gap-3 pb-4 border-b border-theme">
+        <div className="w-9 h-9 rounded-xl bg-surface-raised border border-theme text-primary flex items-center justify-center shrink-0">
+          <Globe size={18} strokeWidth={1.5} />
+        </div>
+        <div className="min-w-0">
+          <h3 className="text-base font-semibold text-theme">
+            Social media &amp; guest connectivity
+          </h3>
+          <p className="text-xs text-secondary mt-0.5">
+            Connect social channels, Google Reviews, WhatsApp concierge, and guest Wi-Fi shown on your ordering portal.
+          </p>
         </div>
       </div>
 
-      {/* Grid of Social Channels */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* Channels Grid (flat hairline dividers inside single parent card) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Instagram Profile */}
-        <div className="bg-surface rounded-xl border border-theme p-4 space-y-3.5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 via-pink-600 to-purple-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                <InstagramIcon size={18} />
+        <div className="p-4 rounded-xl border border-theme bg-surface space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-surface-raised border border-theme text-primary flex items-center justify-center shrink-0">
+                <InstagramIcon size={16} />
               </div>
-              <div>
-                <h4 className="text-sm font-bold text-theme">Instagram</h4>
-                <p className="text-[11px] text-secondary">
-                  Display feed handle & follow prompts
-                </p>
+              <div className="min-w-0">
+                <h4 className="text-sm font-semibold text-theme">Instagram</h4>
+                <p className="text-[11px] text-secondary truncate">Feed handle &amp; follow prompt</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => toggleSocialChannel("instagram")}
-              className={`px-3 py-1 text-xs font-semibold rounded-lg border transition-colors ${
+              className={`h-7 px-2.5 text-xs font-medium whitespace-nowrap rounded-lg border transition-colors cursor-pointer shrink-0 ${
                 socialMedia.instagram.enabled
-                  ? "bg-green-100 border-green-300 text-green-700"
-                  : "bg-gray-100 border-gray-300 text-gray-600"
+                  ? "bg-[#16a34a] border-[#15803d] text-white"
+                  : "bg-surface border-theme text-secondary hover:text-theme"
               }`}
             >
               {socialMedia.instagram.enabled ? "Active" : "Disabled"}
@@ -200,7 +196,7 @@ export default function SocialMediaTab() {
                     updateSocialField("instagram", "url", e.target.value.slice(0, PORTAL_LIMITS.SOCIAL_URL))
                   }
                   placeholder="https://instagram.com/yourbrand"
-                  className={`w-full px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none ${
+                  className={`flex-1 min-w-0 px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
                     igUrlErr ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
                   }`}
                 />
@@ -208,9 +204,9 @@ export default function SocialMediaTab() {
                   type="button"
                   disabled={Boolean(igUrlErr) || !socialMedia.instagram.url}
                   onClick={() => window.open(socialMedia.instagram.url, "_blank")}
-                  className="p-2 rounded-lg border border-theme text-secondary hover:text-primary hover:bg-surface-soft shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="p-2 rounded-lg border border-theme text-secondary hover:text-primary hover:bg-surface-raised shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
-                  <ExternalLink size={16} />
+                  <ExternalLink size={15} strokeWidth={1.5} />
                 </button>
               </div>
               {igUrlErr && <p className="text-[11px] text-red-500 mt-1">{igUrlErr}</p>}
@@ -229,26 +225,24 @@ export default function SocialMediaTab() {
         </div>
 
         {/* Google Reviews */}
-        <div className="bg-surface rounded-xl border border-theme p-4 space-y-3.5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
-                <Star size={18} className="fill-white" />
+        <div className="p-4 rounded-xl border border-theme bg-surface space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-surface-raised border border-theme text-amber-500 flex items-center justify-center shrink-0">
+                <Star size={16} className="fill-amber-500" />
               </div>
-              <div>
-                <h4 className="text-sm font-bold text-theme">Google Reviews & Maps</h4>
-                <p className="text-[11px] text-secondary">
-                  Prompt happy guests to rate your restaurant
-                </p>
+              <div className="min-w-0">
+                <h4 className="text-sm font-semibold text-theme">Google Reviews</h4>
+                <p className="text-[11px] text-secondary truncate">Prompt diners to rate you</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => toggleSocialChannel("googleReview")}
-              className={`px-3 py-1 text-xs font-semibold rounded-lg border transition-colors ${
+              className={`h-7 px-2.5 text-xs font-medium whitespace-nowrap rounded-lg border transition-colors cursor-pointer shrink-0 ${
                 socialMedia.googleReview.enabled
-                  ? "bg-green-100 border-green-300 text-green-700"
-                  : "bg-gray-100 border-gray-300 text-gray-600"
+                  ? "bg-[#16a34a] border-[#15803d] text-white"
+                  : "bg-surface border-theme text-secondary hover:text-theme"
               }`}
             >
               {socialMedia.googleReview.enabled ? "Active" : "Disabled"}
@@ -284,7 +278,7 @@ export default function SocialMediaTab() {
                     updateSocialField("googleReview", "reviewUrl", e.target.value.slice(0, PORTAL_LIMITS.SOCIAL_URL))
                   }
                   placeholder="https://g.page/r/your-restaurant/review"
-                  className={`w-full px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none ${
+                  className={`flex-1 min-w-0 px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
                     gUrlErr ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
                   }`}
                 />
@@ -292,9 +286,9 @@ export default function SocialMediaTab() {
                   type="button"
                   disabled={Boolean(gUrlErr) || !socialMedia.googleReview.reviewUrl}
                   onClick={() => window.open(socialMedia.googleReview.reviewUrl, "_blank")}
-                  className="p-2 rounded-lg border border-theme text-secondary hover:text-primary hover:bg-surface-soft shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="p-2 rounded-lg border border-theme text-secondary hover:text-primary hover:bg-surface-raised shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
-                  <ExternalLink size={16} />
+                  <ExternalLink size={15} strokeWidth={1.5} />
                 </button>
               </div>
               {gUrlErr && <p className="text-[11px] text-red-500 mt-1">{gUrlErr}</p>}
@@ -302,7 +296,7 @@ export default function SocialMediaTab() {
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label htmlFor="google-star-rating" className="block text-xs font-semibold text-theme mb-1">
+                <label htmlFor="google-star-rating" className="block text-xs font-medium text-theme mb-1">
                   Average Rating
                 </label>
                 <input
@@ -314,14 +308,14 @@ export default function SocialMediaTab() {
                     updateSocialField("googleReview", "starRating", e.target.value.slice(0, 4))
                   }
                   placeholder="4.9"
-                  className={`w-full px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none ${
+                  className={`w-full px-3 py-2 text-xs font-mono-tabular rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
                     gRatingErr ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
                   }`}
                 />
                 {gRatingErr && <p className="text-[11px] text-red-500 mt-1">{gRatingErr}</p>}
               </div>
               <div>
-                <label htmlFor="google-review-count" className="block text-xs font-semibold text-theme mb-1">
+                <label htmlFor="google-review-count" className="block text-xs font-medium text-theme mb-1">
                   Total Reviews Count
                 </label>
                 <input
@@ -337,7 +331,7 @@ export default function SocialMediaTab() {
                       e.target.value === "" ? "" : Number(e.target.value)
                     )
                   }
-                  className={`w-full px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none ${
+                  className={`w-full px-3 py-2 text-xs font-mono-tabular rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
                     gCountErr ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
                   }`}
                 />
@@ -348,26 +342,24 @@ export default function SocialMediaTab() {
         </div>
 
         {/* WhatsApp Helpline */}
-        <div className="bg-surface rounded-xl border border-theme p-4 space-y-3.5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                <MessageCircle size={18} />
+        <div className="p-4 rounded-xl border border-theme bg-surface space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-surface-raised border border-theme text-[#16a34a] flex items-center justify-center shrink-0">
+                <MessageCircle size={16} strokeWidth={1.5} />
               </div>
-              <div>
-                <h4 className="text-sm font-bold text-theme">WhatsApp Concierge</h4>
-                <p className="text-[11px] text-secondary">
-                  Instant table concierge & manager chat
-                </p>
+              <div className="min-w-0">
+                <h4 className="text-sm font-semibold text-theme">WhatsApp concierge</h4>
+                <p className="text-[11px] text-secondary truncate">Instant table concierge chat</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => toggleSocialChannel("whatsapp")}
-              className={`px-3 py-1 text-xs font-semibold rounded-lg border transition-colors ${
+              className={`h-7 px-2.5 text-xs font-medium whitespace-nowrap rounded-lg border transition-colors cursor-pointer shrink-0 ${
                 socialMedia.whatsapp.enabled
-                  ? "bg-green-100 border-green-300 text-green-700"
-                  : "bg-gray-100 border-gray-300 text-gray-600"
+                  ? "bg-[#16a34a] border-[#15803d] text-white"
+                  : "bg-surface border-theme text-secondary hover:text-theme"
               }`}
             >
               {socialMedia.whatsapp.enabled ? "Active" : "Disabled"}
@@ -398,26 +390,24 @@ export default function SocialMediaTab() {
         </div>
 
         {/* Facebook Page */}
-        <div className="bg-surface rounded-xl border border-theme p-4 space-y-3.5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                <FacebookIcon size={18} />
+        <div className="p-4 rounded-xl border border-theme bg-surface space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-surface-raised border border-theme text-[#2563eb] flex items-center justify-center shrink-0">
+                <FacebookIcon size={16} />
               </div>
-              <div>
-                <h4 className="text-sm font-bold text-theme">Facebook Page</h4>
-                <p className="text-[11px] text-secondary">
-                  Official community page
-                </p>
+              <div className="min-w-0">
+                <h4 className="text-sm font-semibold text-theme">Facebook page</h4>
+                <p className="text-[11px] text-secondary truncate">Official community page</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => toggleSocialChannel("facebook")}
-              className={`px-3 py-1 text-xs font-semibold rounded-lg border transition-colors ${
+              className={`h-7 px-2.5 text-xs font-medium whitespace-nowrap rounded-lg border transition-colors cursor-pointer shrink-0 ${
                 socialMedia.facebook.enabled
-                  ? "bg-green-100 border-green-300 text-green-700"
-                  : "bg-gray-100 border-gray-300 text-gray-600"
+                  ? "bg-[#16a34a] border-[#15803d] text-white"
+                  : "bg-surface border-theme text-secondary hover:text-theme"
               }`}
             >
               {socialMedia.facebook.enabled ? "Active" : "Disabled"}
@@ -448,19 +438,19 @@ export default function SocialMediaTab() {
         </div>
       </div>
 
-      {/* Guest Wi-Fi Sharing Card */}
-      <div className="bg-surface rounded-xl border border-theme p-4 space-y-4 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center shrink-0">
-              <Wifi size={20} />
+      {/* Guest Wi-Fi Sharing Section */}
+      <div className="pt-5 border-t border-theme space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-surface-raised border border-theme text-primary flex items-center justify-center shrink-0">
+              <Wifi size={16} strokeWidth={1.5} />
             </div>
-            <div>
-              <h4 className="text-sm font-bold text-theme">
-                Guest Wi-Fi Sharing Card
+            <div className="min-w-0">
+              <h4 className="text-sm font-semibold text-theme">
+                Guest Wi-Fi credentials
               </h4>
               <p className="text-xs text-secondary mt-0.5">
-                Automatically displays Wi-Fi network credentials to seated customers inside the order portal.
+                Displays Wi-Fi credentials to seated guests inside the portal.
               </p>
             </div>
           </div>
@@ -470,17 +460,17 @@ export default function SocialMediaTab() {
             onClick={() =>
               updateWifiSettings({ enabled: !socialMedia.wifiSharing.enabled })
             }
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
+            className={`h-8 px-3 text-xs font-medium whitespace-nowrap rounded-lg border transition-colors cursor-pointer shrink-0 self-start sm:self-auto ${
               socialMedia.wifiSharing.enabled
-                ? "bg-green-100 border-green-300 text-green-700"
-                : "bg-gray-100 border-gray-300 text-gray-600"
+                ? "bg-[#16a34a] border-[#15803d] text-white"
+                : "bg-surface border-theme text-secondary hover:text-theme"
             }`}
           >
-            {socialMedia.wifiSharing.enabled ? "Wi-Fi Card Visible" : "Card Hidden"}
+            {socialMedia.wifiSharing.enabled ? "Card visible" : "Card hidden"}
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <SafeCounterInput
             id="wifi-ssid"
             label="Wi-Fi Network Name (SSID)"
@@ -490,7 +480,7 @@ export default function SocialMediaTab() {
             placeholder="Restaurant_Guest_WiFi"
             max={PORTAL_LIMITS.WIFI_SSID}
             error={wifiSsidErr}
-            className="font-mono"
+            className="font-mono-tabular"
           />
 
           <SafeCounterInput
@@ -502,11 +492,11 @@ export default function SocialMediaTab() {
             placeholder={socialMedia.wifiSharing.security === "Open" ? "No password needed" : "Min 8 characters"}
             max={PORTAL_LIMITS.WIFI_PASSWORD}
             error={wifiPassErr}
-            className="font-mono font-bold"
+            className="font-mono-tabular"
           />
 
           <div>
-            <label className="block text-xs font-semibold text-theme mb-1.5">
+            <label className="block text-xs font-medium text-theme mb-1.5">
               Security Protocol
             </label>
             <select
@@ -524,18 +514,18 @@ export default function SocialMediaTab() {
       </div>
 
       {/* Follow & Win Social Incentive Campaign */}
-      <div className="bg-surface rounded-xl border border-theme p-4 space-y-3.5 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-              <Sparkles size={20} />
+      <div className="pt-5 border-t border-theme space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-surface-raised border border-theme text-primary flex items-center justify-center shrink-0">
+              <Sparkles size={16} strokeWidth={1.5} />
             </div>
-            <div>
-              <h4 className="text-sm font-bold text-theme">
-                "Follow & Win" Table Campaign Banner
+            <div className="min-w-0">
+              <h4 className="text-sm font-semibold text-theme">
+                Follow &amp; Win campaign banner
               </h4>
               <p className="text-xs text-secondary mt-0.5">
-                Incentivize diners to follow your social handle by offering a complimentary dessert, shot, or discount.
+                Encourage guests to follow your handle for a dessert or discount perk.
               </p>
             </div>
           </div>
@@ -547,17 +537,17 @@ export default function SocialMediaTab() {
                 enabled: !socialMedia.followIncentive.enabled,
               })
             }
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
+            className={`h-8 px-3 text-xs font-medium whitespace-nowrap rounded-lg border transition-colors cursor-pointer shrink-0 self-start sm:self-auto ${
               socialMedia.followIncentive.enabled
-                ? "bg-green-100 border-green-300 text-green-700"
-                : "bg-gray-100 border-gray-300 text-gray-600"
+                ? "bg-[#16a34a] border-[#15803d] text-white"
+                : "bg-surface border-theme text-secondary hover:text-theme"
             }`}
           >
-            {socialMedia.followIncentive.enabled ? "Campaign Active" : "Campaign Paused"}
+            {socialMedia.followIncentive.enabled ? "Campaign active" : "Campaign paused"}
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <SafeCounterInput
             id="campaign-title"
             label="Campaign Title Headline"

@@ -119,8 +119,8 @@ export default function PortalHandlerPage() {
           </button>
         </div>
       )}
-      {/* Single Row Top Bar: Portal Preview URL + Action Buttons (Preview Portal, Publish Changes) */}
-      <div className="bg-surface rounded-2xl border border-theme px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      {/* Single Row Top Bar: Portal Preview URL + Action Buttons */}
+      <div className="bg-surface rounded-2xl border border-theme px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         {/* Left: Website / Portal URL */}
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div className="w-8 h-8 rounded-lg bg-surface-raised border border-theme text-secondary flex items-center justify-center shrink-0">
@@ -128,9 +128,9 @@ export default function PortalHandlerPage() {
           </div>
           <div className="flex items-center gap-2 min-w-0 bg-surface-raised border border-theme px-3 py-1.5 rounded-lg flex-1 max-w-xl">
             <span className="text-[11px] font-medium text-secondary shrink-0">
-              Portal preview
+              Preview URL
             </span>
-            <span className="text-xs font-mono-tabular font-medium text-theme truncate">
+            <span className="text-xs font-mono-tabular font-medium text-theme truncate min-w-0">
               {previewPortalUrl}
             </span>
             <button
@@ -146,33 +146,35 @@ export default function PortalHandlerPage() {
               )}
             </button>
           </div>
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-500/10 text-[#16a34a] shrink-0">
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-500/10 text-[#16a34a] shrink-0 whitespace-nowrap">
             <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
-            Portal live
+            Live
           </span>
         </div>
 
-        {/* Right: Single Row Action Buttons (Preview Portal, Publish Changes) */}
-        <div className="flex items-center gap-2 self-end md:self-auto shrink-0">
+        {/* Right: Single Row Action Buttons */}
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full lg:w-auto shrink-0">
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
-            icon={ExternalLink}
+            className="flex-1 sm:flex-initial"
             onClick={handlePreviewPortal}
             title="Preview live customer menu portal with dummy table"
           >
-            Preview portal
+            <ExternalLink size={14} strokeWidth={1.5} />
+            <span>Preview portal</span>
           </Button>
 
           <Button
             variant="primary"
             size="sm"
-            icon={isDirty ? UploadCloud : Check}
+            className="flex-1 sm:flex-initial"
             loading={saving}
             disabled={saving}
             onClick={handlePublish}
           >
-            {isDirty ? "Publish changes" : "Changes live"}
+            {!saving && (isDirty ? <UploadCloud size={14} strokeWidth={1.5} /> : <Check size={14} strokeWidth={1.5} />)}
+            <span>{isDirty ? "Publish changes" : "Published"}</span>
           </Button>
         </div>
       </div>
@@ -202,12 +204,12 @@ export default function PortalHandlerPage() {
                     <span className="truncate">{label}</span>
                   </div>
                   {isLocked ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded bg-amber-500/10 text-[#c27803]">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded bg-amber-500/10 text-[#c27803] shrink-0">
                       <Lock size={10} /> Pro
                     </span>
                   ) : badge ? (
                     <span
-                      className={`text-[11px] font-medium font-mono-tabular px-1.5 py-0.5 rounded-md ${
+                      className={`text-[11px] font-medium font-mono-tabular px-1.5 py-0.5 rounded-md shrink-0 ${
                         isCurrent
                           ? "bg-surface border border-theme text-theme"
                           : "bg-surface-raised text-secondary"

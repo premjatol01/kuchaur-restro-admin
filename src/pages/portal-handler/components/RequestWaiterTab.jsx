@@ -58,19 +58,19 @@ export default function RequestWaiterTab() {
   };
 
   return (
-    <div className="bg-surface rounded-xl border border-theme p-5 space-y-6">
+    <div className="bg-surface rounded-2xl border border-theme p-4 sm:p-6 space-y-6">
       {/* Header & Feature Toggle */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-theme">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-            <Bell size={18} />
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-surface-raised border border-theme text-primary flex items-center justify-center shrink-0">
+            <Bell size={18} strokeWidth={1.5} />
           </div>
-          <div>
-            <h3 className="text-base font-bold text-theme">
-              Request Waiter Handler
+          <div className="min-w-0">
+            <h3 className="text-base font-semibold text-theme">
+              Request waiter handler
             </h3>
             <p className="text-xs text-secondary mt-0.5">
-              Configure table assistance options, customer message, and cooldown time.
+              Configure table assistance options, guest reassurance text, and request cooldown.
             </p>
           </div>
         </div>
@@ -78,32 +78,32 @@ export default function RequestWaiterTab() {
         <button
           type="button"
           onClick={() => toggleWaiterMaster()}
-          className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer border ${
+          className={`h-8 px-3.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer border shrink-0 self-start sm:self-auto ${
             waiterRequest.enabled
-              ? "bg-green-600 border-green-700 text-white hover:bg-green-700"
-              : "bg-surface-soft border-theme text-theme hover:bg-gray-200"
+              ? "bg-[#16a34a] border-[#15803d] text-white hover:bg-[#15803d]"
+              : "bg-surface border-theme text-secondary hover:bg-surface-raised hover:text-theme"
           }`}
         >
-          {waiterRequest.enabled ? "Feature Enabled" : "Feature Disabled"}
+          {waiterRequest.enabled ? "Feature enabled" : "Feature disabled"}
         </button>
       </div>
 
       {/* 1. Request Options (Add Options & List Options) */}
       <div className="space-y-4">
         <h4 className="text-sm font-semibold text-theme">
-          Service Request Options ({(waiterRequest.options || []).length})
+          Service request options ({(waiterRequest.options || []).length})
         </h4>
 
         {/* Add Option Input */}
-        <form onSubmit={handleAddOption} className="max-w-lg space-y-1">
+        <form onSubmit={handleAddOption} className="max-w-lg space-y-1.5">
           <FieldCounterLabel
             htmlFor="new-waiter-option"
-            label="New Option"
+            label="New option"
             count={newOptionLabel.length}
             max={PORTAL_LIMITS.WAITER_OPTION}
             hasError={Boolean(optionError)}
           />
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <input
               id="new-waiter-option"
               type="text"
@@ -114,18 +114,19 @@ export default function RequestWaiterTab() {
                 setNewOptionLabel(e.target.value.slice(0, PORTAL_LIMITS.WAITER_OPTION));
               }}
               onBlur={() => setOptionTouched(true)}
-              placeholder="Type option name (e.g. Water Refill, Extra Cutlery)..."
-              className={`flex-1 px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none ${
+              placeholder="e.g. Water Refill, Extra Cutlery..."
+              className={`flex-1 h-9 px-3 text-xs rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
                 optionError
                   ? "border-red-400 focus:border-red-500"
                   : "border-theme focus:border-primary"
               }`}
             />
-            <Button variant="primary" size="sm" icon={Plus} type="submit">
-              Add Option
+            <Button variant="primary" size="md" type="submit" className="w-full sm:w-auto">
+              <Plus size={14} strokeWidth={1.5} />
+              <span>Add option</span>
             </Button>
           </div>
-          {optionError && <p className="text-[11px] text-red-500">{optionError}</p>}
+          {optionError && <p className="text-xs text-red-500">{optionError}</p>}
         </form>
 
         {/* Options List */}
@@ -133,18 +134,18 @@ export default function RequestWaiterTab() {
           {(waiterRequest.options || []).map((option) => (
             <div
               key={option.id}
-              className="p-3 rounded-xl border border-theme bg-surface-soft flex items-center justify-between gap-2 shadow-2xs"
+              className="px-3.5 py-2.5 rounded-xl border border-theme bg-surface flex items-center justify-between gap-2"
             >
-              <span className="text-xs font-semibold text-theme truncate">
+              <span className="text-xs font-medium text-theme truncate">
                 {option.label}
               </span>
               <button
                 type="button"
                 onClick={() => removeWaiterOption(option.id)}
                 title="Remove option"
-                className="p-1 rounded text-secondary hover:text-red-500 hover:bg-red-50 transition-colors shrink-0 cursor-pointer"
+                className="p-1 rounded text-secondary hover:text-[#dc2626] hover:bg-red-500/10 transition-colors shrink-0 cursor-pointer"
               >
-                <Trash2 size={14} />
+                <Trash2 size={14} strokeWidth={1.5} />
               </button>
             </div>
           ))}
@@ -152,16 +153,16 @@ export default function RequestWaiterTab() {
       </div>
 
       {/* 2. Customer Notification Text & 3. Cooldown Time */}
-      <div className="pt-4 border-t border-theme grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="pt-5 border-t border-theme grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Customer Text */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor="waiter-instructions-text" className="text-xs font-semibold text-theme flex items-center gap-1.5">
-              <MessageSquare size={14} className="text-primary" />
-              <span>Customer Instruction / Reassurance Text</span>
+            <label htmlFor="waiter-instructions-text" className="text-xs font-medium text-theme flex items-center gap-1.5">
+              <MessageSquare size={14} strokeWidth={1.5} className="text-primary shrink-0" />
+              <span>Customer reassurance message</span>
             </label>
             <span
-              className={`text-[11px] font-mono-tabular ${
+              className={`text-[11px] font-mono-tabular shrink-0 ${
                 instructionsError || instructionsText.length >= PORTAL_LIMITS.WAITER_INSTRUCTIONS
                   ? "text-red-500 font-medium"
                   : instructionsText.length >= Math.floor(PORTAL_LIMITS.WAITER_INSTRUCTIONS * 0.85)
@@ -179,31 +180,31 @@ export default function RequestWaiterTab() {
             value={instructionsText}
             onChange={(e) => updateWaiterText(e.target.value.slice(0, PORTAL_LIMITS.WAITER_INSTRUCTIONS))}
             placeholder="e.g. A service captain has been notified and is heading to your table."
-            className={`w-full px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none ${
+            className={`w-full h-9 px-3 text-xs rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
               instructionsError
                 ? "border-red-400 focus:border-red-500"
                 : "border-theme focus:border-primary"
             }`}
           />
           {instructionsError ? (
-            <p className="text-[11px] text-red-500">{instructionsError}</p>
+            <p className="text-xs text-red-500">{instructionsError}</p>
           ) : (
             <p className="text-[11px] text-secondary">
-              Message displayed to customer after they request assistance.
+              Displayed to guests right after requesting table assistance.
             </p>
           )}
         </div>
 
         {/* Cooldown Time */}
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-theme flex items-center gap-1.5">
-            <Clock size={14} className="text-primary" />
-            <span>Spam Cooldown Interval</span>
+          <label className="text-xs font-medium text-theme flex items-center gap-1.5">
+            <Clock size={14} strokeWidth={1.5} className="text-primary shrink-0" />
+            <span>Cooldown interval</span>
           </label>
           <select
             value={waiterRequest.cooldownMinutes || 2}
             onChange={(e) => updateWaiterTime(Number(e.target.value))}
-            className="w-full px-3 py-2 text-xs font-medium rounded-lg border border-theme bg-surface text-theme focus:outline-none focus:border-primary"
+            className="w-full h-9 px-3 text-xs font-medium rounded-lg border border-theme bg-surface text-theme focus:outline-none focus:border-primary"
           >
             <option value={1}>1 Minute between requests</option>
             <option value={2}>2 Minutes between requests</option>
@@ -211,7 +212,7 @@ export default function RequestWaiterTab() {
             <option value={5}>5 Minutes between requests</option>
           </select>
           <p className="text-[11px] text-secondary">
-            Minimum waiting period before the same table can call staff again.
+            Minimum wait before the same table can send another request.
           </p>
         </div>
       </div>

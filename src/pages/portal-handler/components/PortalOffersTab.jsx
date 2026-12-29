@@ -53,43 +53,40 @@ export default function PortalOffersTab() {
         ];
 
   return (
-    <div className="bg-surface rounded-xl border border-theme p-5 space-y-6">
+    <div className="bg-surface rounded-2xl border border-theme p-4 sm:p-6 space-y-6">
       {/* Header & Section Enable/Disable Switch */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-theme">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-            <Tag size={18} />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-theme">
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-surface-raised border border-theme text-primary flex items-center justify-center shrink-0">
+            <Tag size={18} strokeWidth={1.5} />
           </div>
-          <div>
-            <h3 className="text-base font-bold text-theme">
-              Offers & Promos on Portal
+          <div className="min-w-0">
+            <h3 className="text-base font-semibold text-theme">
+              Offers &amp; promos on portal
             </h3>
             <p className="text-xs text-secondary mt-0.5">
-              Control the offers section visibility and promotional headline on the customer ordering portal.
+              Control offers visibility and headline copy shown on the ordering portal.
             </p>
           </div>
         </div>
 
-        {/* Section Enable/Disable Toggle */}
-        <div className="flex items-center gap-3 self-start sm:self-auto">
-          <button
-            type="button"
-            onClick={() => toggleOffersSection()}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer border ${
-              portalOffers.enabled
-                ? "bg-green-600 border-green-700 text-white hover:bg-green-700"
-                : "bg-surface-soft border-theme text-theme hover:bg-gray-200"
-            }`}
-          >
-            {portalOffers.enabled ? "Section Enabled" : "Section Disabled"}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => toggleOffersSection()}
+          className={`h-8 px-3.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer border shrink-0 self-start sm:self-auto ${
+            portalOffers.enabled
+              ? "bg-[#16a34a] border-[#15803d] text-white hover:bg-[#15803d]"
+              : "bg-surface border-theme text-secondary hover:bg-surface-raised hover:text-theme"
+          }`}
+        >
+          {portalOffers.enabled ? "Section enabled" : "Section disabled"}
+        </button>
       </div>
 
-      {/* Update Only Content Form */}
+      {/* Portal Display Content Form */}
       <div className="space-y-4">
         <h4 className="text-sm font-semibold text-theme">
-          Portal Display Content
+          Portal display content
         </h4>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -108,14 +105,14 @@ export default function PortalOffersTab() {
               value={portalOffers.title || ""}
               onChange={(e) => updateOffersContent({ title: e.target.value.slice(0, PORTAL_LIMITS.OFFER_TITLE) })}
               placeholder="e.g. Special Table Offers & Promos"
-              className={`w-full px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none ${
+              className={`w-full h-9 px-3 text-xs rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
                 validatePortalText(portalOffers.title, { label: "Section Title", min: 3, max: PORTAL_LIMITS.OFFER_TITLE })
                   ? "border-red-400 focus:border-red-500"
                   : "border-theme focus:border-primary"
               }`}
             />
             {validatePortalText(portalOffers.title, { label: "Section Title", min: 3, max: PORTAL_LIMITS.OFFER_TITLE }) && (
-              <p className="text-[11px] text-red-500 mt-1">
+              <p className="text-xs text-red-500 mt-1">
                 {validatePortalText(portalOffers.title, { label: "Section Title", min: 3, max: PORTAL_LIMITS.OFFER_TITLE })}
               </p>
             )}
@@ -136,14 +133,14 @@ export default function PortalOffersTab() {
               value={portalOffers.subtitle || ""}
               onChange={(e) => updateOffersContent({ subtitle: e.target.value.slice(0, PORTAL_LIMITS.OFFER_SUBTITLE) })}
               placeholder="e.g. Applicable directly to your dine-in table order at checkout"
-              className={`w-full px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none ${
+              className={`w-full h-9 px-3 text-xs rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
                 validatePortalText(portalOffers.subtitle, { label: "Section Subtitle", min: 3, max: PORTAL_LIMITS.OFFER_SUBTITLE })
                   ? "border-red-400 focus:border-red-500"
                   : "border-theme focus:border-primary"
               }`}
             />
             {validatePortalText(portalOffers.subtitle, { label: "Section Subtitle", min: 3, max: PORTAL_LIMITS.OFFER_SUBTITLE }) && (
-              <p className="text-[11px] text-red-500 mt-1">
+              <p className="text-xs text-red-500 mt-1">
                 {validatePortalText(portalOffers.subtitle, { label: "Section Subtitle", min: 3, max: PORTAL_LIMITS.OFFER_SUBTITLE })}
               </p>
             )}
@@ -153,7 +150,7 @@ export default function PortalOffersTab() {
         <div>
           <FieldCounterLabel
             htmlFor="portal-offers-announcement"
-            label="Announcement Note / Instructions for Diners"
+            label="Announcement Note"
             count={(portalOffers.bannerAnnouncement || "").length}
             max={PORTAL_LIMITS.OFFER_ANNOUNCEMENT}
             hasError={Boolean(validatePortalText(portalOffers.bannerAnnouncement, { label: "Announcement Note", min: 3, max: PORTAL_LIMITS.OFFER_ANNOUNCEMENT }))}
@@ -167,39 +164,40 @@ export default function PortalOffersTab() {
               updateOffersContent({ bannerAnnouncement: e.target.value.slice(0, PORTAL_LIMITS.OFFER_ANNOUNCEMENT) })
             }
             placeholder="e.g. Show active coupon code to your server or apply directly in table session"
-            className={`w-full px-3 py-2 text-xs rounded-lg border bg-surface text-theme placeholder:text-secondary focus:outline-none ${
+            className={`w-full h-9 px-3 text-xs rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
               validatePortalText(portalOffers.bannerAnnouncement, { label: "Announcement Note", min: 3, max: PORTAL_LIMITS.OFFER_ANNOUNCEMENT })
                 ? "border-red-400 focus:border-red-500"
                 : "border-theme focus:border-primary"
             }`}
           />
           {validatePortalText(portalOffers.bannerAnnouncement, { label: "Announcement Note", min: 3, max: PORTAL_LIMITS.OFFER_ANNOUNCEMENT }) && (
-            <p className="text-[11px] text-red-500 mt-1">
+            <p className="text-xs text-red-500 mt-1">
               {validatePortalText(portalOffers.bannerAnnouncement, { label: "Announcement Note", min: 3, max: PORTAL_LIMITS.OFFER_ANNOUNCEMENT })}
             </p>
           )}
         </div>
       </div>
 
-      {/* Synced Offers List from Offers & Promos Module */}
-      <div className="space-y-3 pt-4 border-t border-theme">
+      {/* Synced Offers List */}
+      <div className="space-y-3 pt-5 border-t border-theme">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <h4 className="text-sm font-semibold text-theme">
-              Live Offers Synced from Offers & Promos ({activeOffers.length})
+              Live synced offers ({activeOffers.length})
             </h4>
-            <p className="text-[11px] text-secondary">
-              Offer data, discounts, and coupon codes are managed in the Offers & Promos module.
+            <p className="text-[11px] text-secondary mt-0.5">
+              Discounts and promo codes are managed in the Offers &amp; Promos module.
             </p>
           </div>
 
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
-            icon={ArrowRight}
+            className="w-full sm:w-auto"
             onClick={() => navigate("/offers-promos")}
           >
-            Manage in Offers & Promos
+            <span>Manage offers</span>
+            <ArrowRight size={14} strokeWidth={1.5} />
           </Button>
         </div>
 
@@ -214,29 +212,29 @@ export default function PortalOffersTab() {
             return (
               <div
                 key={offer.id || offer._id || offer.code}
-                className="p-3.5 rounded-xl border border-theme bg-surface-soft space-y-2 shadow-2xs"
+                className="p-3.5 rounded-xl border border-theme bg-surface space-y-2"
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono font-bold text-xs bg-surface border border-theme px-2 py-0.5 rounded text-primary">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono-tabular font-medium text-xs bg-surface-raised border border-theme px-2 py-0.5 rounded text-primary truncate">
                     {offer.code}
                   </span>
                   <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                    className={`text-[11px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
                       isOfferActive
-                        ? "bg-green-100 text-green-700"
-                        : "bg-gray-100 text-gray-600"
+                        ? "bg-emerald-500/10 text-[#16a34a]"
+                        : "bg-surface-raised text-secondary"
                     }`}
                   >
                     {isOfferActive ? "Active" : "Inactive"}
                   </span>
                 </div>
 
-                <div>
-                  <h5 className="text-xs font-bold text-theme line-clamp-1">
+                <div className="min-w-0">
+                  <h5 className="text-xs font-medium text-theme truncate">
                     {offer.name || offer.title}
                   </h5>
-                  <p className="text-[11px] text-secondary mt-0.5">
-                    {discountLabel} • Min Order: ₹{offer.minimumOrderAmount || 0}
+                  <p className="text-[11px] font-mono-tabular text-secondary mt-0.5">
+                    {discountLabel} · Min order: ₹{offer.minimumOrderAmount || 0}
                   </p>
                 </div>
               </div>

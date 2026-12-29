@@ -22,37 +22,35 @@ export default function TopCategoriesTab() {
   const selectedCount = selectedIds.length;
 
   return (
-    <div className="bg-surface rounded-xl border border-theme p-5 space-y-5">
+    <div className="bg-surface rounded-2xl border border-theme p-4 sm:p-6 space-y-5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-theme">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-orange-100 text-[#d9480f] flex items-center justify-center shrink-0">
-            <Layers size={18} />
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-surface-raised border border-theme text-primary flex items-center justify-center shrink-0">
+            <Layers size={18} strokeWidth={1.5} />
           </div>
-          <div>
-            <h3 className="text-base font-bold text-theme">
-              Top 5 Featured Categories
+          <div className="min-w-0">
+            <h3 className="text-base font-semibold text-theme">
+              Top 5 featured categories
             </h3>
             <p className="text-xs text-secondary mt-0.5">
-              Select any 5 categories from your menu to display prominently on the customer ordering portal.
+              Select up to 5 categories from your menu to highlight on the customer ordering portal.
             </p>
           </div>
         </div>
 
         {/* Selected Count Indicator */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <span
-            className={`px-3 py-1 rounded-full text-xs font-bold border transition-colors ${
-              selectedCount === 5
-                ? "bg-green-100 border-green-300 text-green-700"
-                : selectedCount > 0
-                ? "bg-orange-100 border-orange-300 text-[#d9480f]"
-                : "bg-surface-soft border-theme text-secondary"
-            }`}
-          >
-            {selectedCount} of 5 Selected
-          </span>
-        </div>
+        <span
+          className={`px-3 py-1 rounded-full text-xs font-medium font-mono-tabular border whitespace-nowrap shrink-0 self-start sm:self-auto ${
+            selectedCount === 5
+              ? "bg-emerald-500/10 border-emerald-500/30 text-[#16a34a]"
+              : selectedCount > 0
+              ? "bg-primary-light/15 border-primary/30 text-primary"
+              : "bg-surface-raised border-theme text-secondary"
+          }`}
+        >
+          {selectedCount} / 5 selected
+        </span>
       </div>
 
       {/* Available Categories Grid */}
@@ -66,40 +64,39 @@ export default function TopCategoriesTab() {
             <div
               key={catId}
               onClick={() => toggleCategorySelection(catId)}
-              className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 select-none ${
+              className={`p-3.5 rounded-xl border transition-colors cursor-pointer flex items-center justify-between gap-3 select-none ${
                 isSelected
-                  ? "bg-primary-light/20 border-primary shadow-xs ring-1 ring-primary/40"
-                  : "bg-surface hover:bg-surface-soft border-theme hover:border-primary/40"
+                  ? "bg-primary-light/15 border-primary"
+                  : "bg-surface hover:bg-surface-raised border-theme hover:border-theme-strong"
               }`}
             >
               <div className="flex items-center gap-3 min-w-0">
-                {/* Checkbox / Badge */}
                 <div
-                  className={`w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 transition-colors ${
+                  className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-colors ${
                     isSelected
                       ? "bg-primary text-white"
-                      : "border border-theme text-secondary bg-surface"
+                      : "border border-theme bg-surface"
                   }`}
                 >
-                  {isSelected ? <Check size={14} strokeWidth={3} /> : null}
+                  {isSelected ? <Check size={13} strokeWidth={2.5} /> : null}
                 </div>
 
                 <div className="min-w-0">
                   <h4
-                    className={`text-sm font-semibold truncate ${
+                    className={`text-sm font-medium truncate ${
                       isSelected ? "text-primary" : "text-theme"
                     }`}
                   >
                     {category.name}
                   </h4>
-                  <p className="text-[11px] text-secondary mt-0.5">
+                  <p className="text-[11px] font-mono-tabular text-secondary mt-0.5">
                     {category.itemCount || 0} menu items
                   </p>
                 </div>
               </div>
 
               {isSelected && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary text-white shrink-0">
+                <span className="text-[11px] font-medium font-mono-tabular px-2 py-0.5 rounded-md bg-primary text-white whitespace-nowrap shrink-0">
                   Slot #{selectedIndex}
                 </span>
               )}

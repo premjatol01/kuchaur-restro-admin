@@ -1,9 +1,10 @@
 export default function Button({ children, variant = "primary", size = "md", loading = false, className = "", ...props }) {
-  const base = "inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed";
+  const base = "inline-flex items-center justify-center gap-2 font-medium whitespace-nowrap rounded-lg cursor-pointer transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed";
   const sizes = { sm: "h-8 px-3 text-xs", md: "h-9 px-4 text-sm", lg: "h-11 px-5 text-sm" };
   const variants = {
     primary: "bg-primary text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-[var(--color-primary-hover)]",
     secondary: "bg-surface border border-theme text-theme hover:bg-surface-raised",
+    outline: "bg-surface border border-theme text-theme hover:bg-surface-raised",
     danger: "bg-red-600 text-white hover:bg-red-700",
     ghost: "text-secondary hover:text-theme hover:bg-surface-raised",
   };

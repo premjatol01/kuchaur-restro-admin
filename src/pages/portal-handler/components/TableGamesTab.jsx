@@ -169,124 +169,135 @@ export default function TableGamesTab() {
   };
 
   return (
-    <div className="bg-surface rounded-xl border border-theme p-5 space-y-6">
+    <div className="bg-surface rounded-2xl border border-theme p-4 sm:p-6 space-y-6">
       {/* Header & Master Feature Toggle */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-theme">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-950/50 text-purple-600 flex items-center justify-center shrink-0">
-            <Gamepad2 size={22} />
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-surface-raised border border-theme text-primary flex items-center justify-center shrink-0">
+            <Gamepad2 size={18} strokeWidth={1.5} />
           </div>
-          <div>
-            <h3 className="text-base font-bold text-theme">
-              Table Games & Entertainment Handler
+          <div className="min-w-0">
+            <h3 className="text-base font-semibold text-theme">
+              Table games &amp; entertainment
             </h3>
             <p className="text-xs text-secondary mt-0.5">
-              Manage interactive multiplayer games shown to dining customers while food is prepared.
+              Manage interactive games shown to guests while their order is prepared.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-auto">
           <button
             type="button"
             onClick={resetDefaultGames}
-            className="px-3 py-2 rounded-lg text-xs font-semibold text-secondary hover:text-theme bg-surface-soft border border-theme flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="h-8 px-3 rounded-lg text-xs font-medium whitespace-nowrap text-secondary hover:text-theme bg-surface border border-theme hover:bg-surface-raised inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             title="Reset to default questions & dares"
           >
-            <RotateCcw size={13} />
-            <span>Reset Defaults</span>
+            <RotateCcw size={13} strokeWidth={1.5} />
+            <span>Reset defaults</span>
           </button>
 
           <button
             type="button"
             onClick={() => toggleTableGamesMaster()}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer border ${
+            className={`h-8 px-3.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer border ${
               games.enabled
-                ? "bg-green-600 border-green-700 text-white hover:bg-green-700"
-                : "bg-surface-soft border-theme text-secondary hover:bg-gray-200"
+                ? "bg-[#16a34a] border-[#15803d] text-white hover:bg-[#15803d]"
+                : "bg-surface border-theme text-secondary hover:bg-surface-raised hover:text-theme"
             }`}
           >
-            {games.enabled ? "Games Hub Active" : "Games Hub Paused"}
+            {games.enabled ? "Hub enabled" : "Hub paused"}
           </button>
         </div>
       </div>
 
       {/* Subtab Switcher for 3 Games */}
-      <div className="flex items-center gap-2 border-b border-theme pb-2 overflow-x-auto">
+      <div className="flex items-center gap-2 border-b border-theme pb-3 overflow-x-auto scrollbar-none">
         <button
           type="button"
           onClick={() => setActiveGameSubtab("trivia")}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+          className={`shrink-0 whitespace-nowrap inline-flex items-center gap-2 h-9 px-3.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
             activeGameSubtab === "trivia"
-              ? "bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30"
-              : "text-secondary hover:text-theme hover:bg-surface-soft"
+              ? "bg-primary text-white border-primary"
+              : "bg-surface text-secondary border-theme hover:text-theme hover:bg-surface-raised"
           }`}
         >
-          <Trophy size={15} />
-          <span>Foodie Trivia</span>
-          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/20 font-bold">
-            {(games.trivia?.questions || []).length} Qs
+          <Trophy size={14} strokeWidth={1.5} />
+          <span>Foodie trivia</span>
+          <span
+            className={`text-[11px] font-mono-tabular px-1.5 py-0.5 rounded-md ${
+              activeGameSubtab === "trivia" ? "bg-white/20 text-white" : "bg-surface-raised text-secondary"
+            }`}
+          >
+            {(games.trivia?.questions || []).length}
           </span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveGameSubtab("dareSpin")}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+          className={`shrink-0 whitespace-nowrap inline-flex items-center gap-2 h-9 px-3.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
             activeGameSubtab === "dareSpin"
-              ? "bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30"
-              : "text-secondary hover:text-theme hover:bg-surface-soft"
+              ? "bg-primary text-white border-primary"
+              : "bg-surface text-secondary border-theme hover:text-theme hover:bg-surface-raised"
           }`}
         >
-          <Flame size={15} />
-          <span>Dare & Spin Wheel</span>
-          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-rose-500/20 font-bold">
-            {(games.dareSpin?.dares || []).length} Dares
+          <Flame size={14} strokeWidth={1.5} />
+          <span>Dare &amp; spin</span>
+          <span
+            className={`text-[11px] font-mono-tabular px-1.5 py-0.5 rounded-md ${
+              activeGameSubtab === "dareSpin" ? "bg-white/20 text-white" : "bg-surface-raised text-secondary"
+            }`}
+          >
+            {(games.dareSpin?.dares || []).length}
           </span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveGameSubtab("ticTacToe")}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+          className={`shrink-0 whitespace-nowrap inline-flex items-center gap-2 h-9 px-3.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
             activeGameSubtab === "ticTacToe"
-              ? "bg-blue-500/15 text-blue-700 dark:text-blue-400 border border-blue-500/30"
-              : "text-secondary hover:text-theme hover:bg-surface-soft"
+              ? "bg-primary text-white border-primary"
+              : "bg-surface text-secondary border-theme hover:text-theme hover:bg-surface-raised"
           }`}
         >
-          <Dices size={15} />
-          <span>Table Tic-Tac-Toe</span>
-          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-blue-500/20 font-bold">
-            {games.ticTacToe?.mode === "bot" ? "vs Bot" : "Pass & Play"}
+          <Dices size={14} strokeWidth={1.5} />
+          <span>Tic-tac-toe</span>
+          <span
+            className={`text-[11px] font-medium px-1.5 py-0.5 rounded-md ${
+              activeGameSubtab === "ticTacToe" ? "bg-white/20 text-white" : "bg-surface-raised text-secondary"
+            }`}
+          >
+            {games.ticTacToe?.mode === "bot" ? "vs Bot" : "2-Player"}
           </span>
         </button>
       </div>
 
-      {/* ─── TAB 1: FOODIE TRIVIA SHOWDOWN ────────────────────────────────────────── */}
+      {/* TAB 1: FOODIE TRIVIA SHOWDOWN */}
       {activeGameSubtab === "trivia" && (
-        <div className="space-y-5">
-          {/* Controls Bar */}
-          <div className="p-4 rounded-xl border border-theme bg-surface-soft flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <h4 className="text-sm font-bold text-theme">
+        <div className="space-y-6">
+          {/* Controls Header */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h4 className="text-sm font-semibold text-theme">
                   Foodie Trivia Showdown
                 </h4>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-surface-raised border border-theme text-secondary">
                   {games.trivia?.status || "Active"}
                 </span>
               </div>
               <p className="text-xs text-secondary mt-0.5">
-                Multiplayer quiz battle covering world cuisines, ingredients, and fun culinary facts.
+                Multiplayer quiz covering world cuisines, ingredients, and culinary facts.
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
-              {/* Status Select */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <select
                 value={games.trivia?.status || "Active"}
                 onChange={(e) => updateGameField("trivia", "status", e.target.value)}
-                className="px-2.5 py-1.5 text-xs rounded-lg border border-theme bg-surface text-theme font-medium focus:outline-none"
+                className="h-8 px-2.5 text-xs rounded-lg border border-theme bg-surface text-theme font-medium focus:outline-none focus:border-primary"
               >
                 {STATUS_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
@@ -295,41 +306,39 @@ export default function TableGamesTab() {
                 ))}
               </select>
 
-              {/* Timer selector */}
-              <div className="flex items-center gap-1.5 bg-surface border border-theme px-2.5 py-1.5 rounded-lg text-xs text-theme">
-                <Clock size={13} className="text-secondary" />
+              <div className="inline-flex items-center gap-1.5 h-8 bg-surface border border-theme px-2.5 rounded-lg text-xs text-theme shrink-0">
+                <Clock size={13} strokeWidth={1.5} className="text-secondary shrink-0" />
                 <select
                   value={games.trivia?.timerSeconds || 15}
                   onChange={(e) => updateGameField("trivia", "timerSeconds", Number(e.target.value))}
-                  className="bg-transparent text-xs text-theme font-semibold focus:outline-none cursor-pointer"
+                  className="bg-transparent text-xs text-theme font-medium focus:outline-none cursor-pointer"
                 >
-                  <option value={10}>10s / Question</option>
-                  <option value={15}>15s / Question</option>
-                  <option value={20}>20s / Question</option>
-                  <option value={30}>30s / Question</option>
+                  <option value={10}>10s / question</option>
+                  <option value={15}>15s / question</option>
+                  <option value={20}>20s / question</option>
+                  <option value={30}>30s / question</option>
                 </select>
               </div>
 
-              {/* Toggle switch */}
               <button
                 type="button"
                 onClick={() => toggleGameEnabled("trivia")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                className={`h-8 px-3 rounded-lg text-xs font-medium whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
                   games.trivia?.enabled
-                    ? "bg-green-600 border-green-700 text-white"
-                    : "bg-surface border-theme text-secondary"
+                    ? "bg-[#16a34a] border-[#15803d] text-white"
+                    : "bg-surface border-theme text-secondary hover:text-theme"
                 }`}
               >
-                {games.trivia?.enabled ? "Game Enabled" : "Game Disabled"}
+                {games.trivia?.enabled ? "Enabled" : "Disabled"}
               </button>
             </div>
           </div>
 
           {/* Add Question Form */}
-          <div className="p-4 rounded-xl border border-theme bg-surface space-y-3">
-            <h5 className="text-xs font-bold text-theme uppercase tracking-wider flex items-center gap-1.5">
-              <Plus size={14} className="text-primary" />
-              Add Custom Trivia Question
+          <div className="pt-5 border-t border-theme space-y-3">
+            <h5 className="text-sm font-semibold text-theme flex items-center gap-1.5">
+              <Plus size={14} strokeWidth={1.5} className="text-primary" />
+              Add custom trivia question
             </h5>
 
             <form onSubmit={handleCreateQuestion} className="space-y-3">
@@ -352,15 +361,15 @@ export default function TableGamesTab() {
                     setNewQuestionText(e.target.value.slice(0, PORTAL_LIMITS.TRIVIA_QUESTION));
                   }}
                   onBlur={() => setTriviaTouched((prev) => ({ ...prev, question: true }))}
-                  placeholder="Question (e.g. Which country is the birthplace of Croissants?)..."
-                  className={`w-full px-3 py-2 text-xs rounded-lg border bg-surface-soft text-theme placeholder:text-secondary focus:outline-none ${
+                  placeholder="e.g. Which country is the birthplace of croissants?"
+                  className={`w-full h-9 px-3 text-xs rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
                     questionError ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
                   }`}
                 />
-                {questionError && <p className="text-[11px] text-red-500 mt-1">{questionError}</p>}
+                {questionError && <p className="text-xs text-red-500 mt-1">{questionError}</p>}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {newOptions.map((opt, idx) => (
                   <div key={idx} className="space-y-1">
                     <div className="flex items-center gap-2">
@@ -369,7 +378,8 @@ export default function TableGamesTab() {
                         name="correctOption"
                         checked={newCorrectIndex === idx}
                         onChange={() => setNewCorrectIndex(idx)}
-                        className="cursor-pointer"
+                        style={{ accentColor: "var(--color-primary)" }}
+                        className="cursor-pointer shrink-0"
                         title="Select as correct answer"
                       />
                       <input
@@ -382,36 +392,36 @@ export default function TableGamesTab() {
                           copy[idx] = e.target.value.slice(0, PORTAL_LIMITS.TRIVIA_OPTION);
                           setNewOptions(copy);
                         }}
-                        placeholder={`Option ${idx + 1}${newCorrectIndex === idx ? " (Correct Answer)" : ""}`}
-                        className={`flex-1 px-3 py-1.5 text-xs rounded-lg border text-theme focus:outline-none ${
+                        placeholder={`Option ${idx + 1}${newCorrectIndex === idx ? " (Correct answer)" : ""}`}
+                        className={`flex-1 min-w-0 h-8 px-3 text-xs rounded-lg border text-theme focus:outline-none ${
                           optionErrors[idx]
-                            ? "border-red-400 bg-surface-soft"
+                            ? "border-red-400 bg-surface"
                             : newCorrectIndex === idx
-                            ? "border-green-500 bg-green-50/30 dark:bg-green-950/20"
-                            : "border-theme bg-surface-soft"
+                            ? "border-[#16a34a] bg-emerald-500/5"
+                            : "border-theme bg-surface"
                         }`}
                       />
-                      <span className="text-[10px] font-mono-tabular text-muted shrink-0">
+                      <span className="text-[11px] font-mono-tabular text-muted shrink-0">
                         {opt.length}/{PORTAL_LIMITS.TRIVIA_OPTION}
                       </span>
                     </div>
                     {optionErrors[idx] && (
-                      <p className="text-[11px] text-red-500 pl-6">{optionErrors[idx]}</p>
+                      <p className="text-xs text-red-500 pl-6">{optionErrors[idx]}</p>
                     )}
                   </div>
                 ))}
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <FieldCounterLabel
                   htmlFor="trivia-explanation-input"
-                  label="Fun Fact / Explanation"
+                  label="Fun fact / explanation"
                   optional
                   count={newExplanation.length}
                   max={PORTAL_LIMITS.TRIVIA_EXPLANATION}
                   hasError={Boolean(explanationError)}
                 />
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <input
                     id="trivia-explanation-input"
                     type="text"
@@ -421,50 +431,51 @@ export default function TableGamesTab() {
                       setTriviaTouched((prev) => ({ ...prev, explanation: true }));
                       setNewExplanation(e.target.value.slice(0, PORTAL_LIMITS.TRIVIA_EXPLANATION));
                     }}
-                    placeholder="Fun Fact / Explanation revealed after answering..."
-                    className={`flex-1 px-3 py-2 text-xs rounded-lg border bg-surface-soft text-theme placeholder:text-secondary focus:outline-none ${
+                    placeholder="Shown after answering..."
+                    className={`flex-1 h-9 px-3 text-xs rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
                       explanationError ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
                     }`}
                   />
-                  <Button variant="primary" size="sm" icon={Plus} type="submit">
-                    Save Question
+                  <Button variant="primary" size="md" type="submit" className="w-full sm:w-auto">
+                    <Plus size={14} strokeWidth={1.5} />
+                    <span>Save question</span>
                   </Button>
                 </div>
-                {explanationError && <p className="text-[11px] text-red-500">{explanationError}</p>}
+                {explanationError && <p className="text-xs text-red-500">{explanationError}</p>}
               </div>
             </form>
           </div>
 
           {/* Questions List */}
-          <div className="space-y-2.5">
-            <h5 className="text-xs font-bold text-secondary uppercase tracking-wider">
-              Configured Trivia Questions ({(games.trivia?.questions || []).length})
+          <div className="pt-5 border-t border-theme space-y-2.5">
+            <h5 className="text-sm font-semibold text-theme">
+              Configured questions ({(games.trivia?.questions || []).length})
             </h5>
 
-            <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+            <div className="divide-y divide-theme-faded border border-theme rounded-xl overflow-hidden max-h-[400px] overflow-y-auto">
               {(games.trivia?.questions || []).map((q, idx) => (
                 <div
                   key={q.id || idx}
-                  className="p-3.5 rounded-xl border border-theme bg-surface-soft flex items-start justify-between gap-3 hover:border-theme-hover transition-colors"
+                  className="p-3.5 bg-surface flex items-start justify-between gap-3"
                 >
-                  <div className="space-y-1.5 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-bold text-primary shrink-0">
+                  <div className="space-y-2 min-w-0 flex-1">
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-xs font-mono-tabular font-medium text-primary shrink-0">
                         Q{idx + 1}.
                       </span>
-                      <p className="text-xs font-bold text-theme leading-snug">
+                      <p className="text-xs font-medium text-theme leading-snug">
                         {q.question}
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 pl-5">
+                    <div className="flex flex-wrap items-center gap-1.5 pl-6">
                       {(q.options || []).map((opt, oIdx) => (
                         <span
                           key={oIdx}
-                          className={`text-[10px] px-2 py-0.5 rounded-md font-semibold border ${
+                          className={`text-[11px] px-2 py-0.5 rounded-md font-medium border ${
                             oIdx === q.correctIndex
-                              ? "bg-green-100 dark:bg-green-950/60 text-green-800 dark:text-green-300 border-green-300"
-                              : "bg-surface border-theme text-secondary"
+                              ? "bg-emerald-500/10 text-[#16a34a] border-emerald-500/30"
+                              : "bg-surface-raised border-theme text-secondary"
                           }`}
                         >
                           {opt} {oIdx === q.correctIndex && "✓"}
@@ -473,8 +484,8 @@ export default function TableGamesTab() {
                     </div>
 
                     {q.explanation && (
-                      <p className="text-[11px] text-secondary pl-5 italic">
-                        💡 {q.explanation}
+                      <p className="text-[11px] text-secondary pl-6">
+                        Note: {q.explanation}
                       </p>
                     )}
                   </div>
@@ -482,10 +493,10 @@ export default function TableGamesTab() {
                   <button
                     type="button"
                     onClick={() => deleteTriviaQuestion(q.id)}
-                    className="p-1.5 text-secondary hover:text-red-500 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors shrink-0 cursor-pointer"
+                    className="p-1.5 text-secondary hover:text-[#dc2626] rounded-lg hover:bg-red-500/10 transition-colors shrink-0 cursor-pointer"
                     title="Delete question"
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={14} strokeWidth={1.5} />
                   </button>
                 </div>
               ))}
@@ -494,31 +505,30 @@ export default function TableGamesTab() {
         </div>
       )}
 
-      {/* ─── TAB 2: TABLE DARE & SPIN ────────────────────────────────────────────── */}
+      {/* TAB 2: TABLE DARE & SPIN */}
       {activeGameSubtab === "dareSpin" && (
-        <div className="space-y-5">
-          {/* Controls Bar */}
-          <div className="p-4 rounded-xl border border-theme bg-surface-soft flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <h4 className="text-sm font-bold text-theme">
-                  Table Dare & Spin Wheel
+        <div className="space-y-6">
+          {/* Controls Header */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h4 className="text-sm font-semibold text-theme">
+                  Table Dare &amp; Spin Wheel
                 </h4>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-surface-raised border border-theme text-secondary">
                   {games.dareSpin?.status || "Active"}
                 </span>
               </div>
               <p className="text-xs text-secondary mt-0.5">
-                Interactive spinning wheel for lighthearted table dares, food critic challenges, and photo prompts.
+                Spinning wheel for table dares, critic challenges, and photo prompts.
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
-              {/* Status Select */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <select
                 value={games.dareSpin?.status || "Active"}
                 onChange={(e) => updateGameField("dareSpin", "status", e.target.value)}
-                className="px-2.5 py-1.5 text-xs rounded-lg border border-theme bg-surface text-theme font-medium focus:outline-none"
+                className="h-8 px-2.5 text-xs rounded-lg border border-theme bg-surface text-theme font-medium focus:outline-none focus:border-primary"
               >
                 {STATUS_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
@@ -527,38 +537,37 @@ export default function TableGamesTab() {
                 ))}
               </select>
 
-              {/* Toggle switch */}
               <button
                 type="button"
                 onClick={() => toggleGameEnabled("dareSpin")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                className={`h-8 px-3 rounded-lg text-xs font-medium whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
                   games.dareSpin?.enabled
-                    ? "bg-green-600 border-green-700 text-white"
-                    : "bg-surface border-theme text-secondary"
+                    ? "bg-[#16a34a] border-[#15803d] text-white"
+                    : "bg-surface border-theme text-secondary hover:text-theme"
                 }`}
               >
-                {games.dareSpin?.enabled ? "Game Enabled" : "Game Disabled"}
+                {games.dareSpin?.enabled ? "Enabled" : "Disabled"}
               </button>
             </div>
           </div>
 
           {/* Add Dare Form */}
-          <div className="p-4 rounded-xl border border-theme bg-surface space-y-3">
-            <h5 className="text-xs font-bold text-theme uppercase tracking-wider flex items-center gap-1.5">
-              <Plus size={14} className="text-primary" />
-              Add Custom Dinner Dare
+          <div className="pt-5 border-t border-theme space-y-3">
+            <h5 className="text-sm font-semibold text-theme flex items-center gap-1.5">
+              <Plus size={14} strokeWidth={1.5} className="text-primary" />
+              Add dinner dare
             </h5>
 
-            <form onSubmit={handleCreateDare} className="space-y-1.5">
+            <form onSubmit={handleCreateDare} className="space-y-2">
               <FieldCounterLabel
                 htmlFor="new-dare-input"
-                label="Dare Challenge"
+                label="Dare challenge"
                 required
                 count={newDareText.length}
                 max={PORTAL_LIMITS.DARE_TEXT}
                 hasError={Boolean(dareError)}
               />
-              <div className="flex flex-col sm:flex-row gap-2">
+              <div className="flex flex-col lg:flex-row gap-2">
                 <input
                   id="new-dare-input"
                   type="text"
@@ -569,51 +578,53 @@ export default function TableGamesTab() {
                     setNewDareText(e.target.value.slice(0, PORTAL_LIMITS.DARE_TEXT));
                   }}
                   onBlur={() => setDareTouched(true)}
-                  placeholder="Type challenge (e.g. Compliment the chef, tell your favorite food memory)..."
-                  className={`flex-1 px-3 py-2 text-xs rounded-lg border bg-surface-soft text-theme placeholder:text-secondary focus:outline-none ${
+                  placeholder="e.g. Compliment the chef or share your favorite food memory..."
+                  className={`flex-1 h-9 px-3 text-xs rounded-lg border bg-surface text-theme placeholder:text-muted focus:outline-none ${
                     dareError ? "border-red-400 focus:border-red-500" : "border-theme focus:border-primary"
                   }`}
                 />
 
-                {/* Color Presets */}
-                <div className="flex items-center gap-1.5 px-2 bg-surface-soft rounded-lg border border-theme py-1.5">
-                  <Palette size={14} className="text-secondary" />
-                  {COLOR_PRESETS.map((col) => (
-                    <button
-                      key={col}
-                      type="button"
-                      onClick={() => setNewDareColor(col)}
-                      className={`w-4 h-4 rounded-full transition-transform cursor-pointer ${
-                        newDareColor === col ? "scale-125 ring-2 ring-primary ring-offset-1" : "opacity-80 hover:opacity-100"
-                      }`}
-                      style={{ backgroundColor: col }}
-                    />
-                  ))}
-                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+                  <div className="inline-flex items-center gap-1.5 h-9 px-2.5 bg-surface-raised rounded-lg border border-theme">
+                    <Palette size={14} strokeWidth={1.5} className="text-secondary shrink-0" />
+                    {COLOR_PRESETS.map((col) => (
+                      <button
+                        key={col}
+                        type="button"
+                        onClick={() => setNewDareColor(col)}
+                        className={`w-4 h-4 rounded-full transition-transform cursor-pointer shrink-0 ${
+                          newDareColor === col ? "scale-125 ring-2 ring-primary ring-offset-1" : "opacity-80 hover:opacity-100"
+                        }`}
+                        style={{ backgroundColor: col }}
+                      />
+                    ))}
+                  </div>
 
-                <Button variant="primary" size="sm" icon={Plus} type="submit">
-                  Add to Wheel
-                </Button>
+                  <Button variant="primary" size="md" type="submit" className="flex-1 sm:flex-initial">
+                    <Plus size={14} strokeWidth={1.5} />
+                    <span>Add to wheel</span>
+                  </Button>
+                </div>
               </div>
-              {dareError && <p className="text-[11px] text-red-500">{dareError}</p>}
+              {dareError && <p className="text-xs text-red-500">{dareError}</p>}
             </form>
           </div>
 
           {/* Dares List */}
-          <div className="space-y-2.5">
-            <h5 className="text-xs font-bold text-secondary uppercase tracking-wider">
-              Wheel Challenge Segments ({(games.dareSpin?.dares || []).length})
+          <div className="pt-5 border-t border-theme space-y-2.5">
+            <h5 className="text-sm font-semibold text-theme">
+              Wheel segments ({(games.dareSpin?.dares || []).length})
             </h5>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-[380px] overflow-y-auto pr-1">
               {(games.dareSpin?.dares || []).map((dare, idx) => (
                 <div
                   key={dare.id || idx}
-                  className="p-3 rounded-xl border border-theme bg-surface-soft flex items-center justify-between gap-3"
+                  className="px-3.5 py-2.5 rounded-xl border border-theme bg-surface flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span
-                      className="w-3.5 h-3.5 rounded-full shrink-0 shadow-xs"
+                      className="w-3 h-3 rounded-full shrink-0"
                       style={{ backgroundColor: dare.color || "#EF4444" }}
                     />
                     <p className="text-xs font-medium text-theme line-clamp-2">
@@ -624,10 +635,10 @@ export default function TableGamesTab() {
                   <button
                     type="button"
                     onClick={() => deleteDare(dare.id)}
-                    className="p-1.5 text-secondary hover:text-red-500 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors shrink-0 cursor-pointer"
+                    className="p-1.5 text-secondary hover:text-[#dc2626] rounded-lg hover:bg-red-500/10 transition-colors shrink-0 cursor-pointer"
                     title="Delete dare"
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={14} strokeWidth={1.5} />
                   </button>
                 </div>
               ))}
@@ -636,31 +647,30 @@ export default function TableGamesTab() {
         </div>
       )}
 
-      {/* ─── TAB 3: TABLE TIC-TAC-TOE ────────────────────────────────────────────── */}
+      {/* TAB 3: TABLE TIC-TAC-TOE */}
       {activeGameSubtab === "ticTacToe" && (
-        <div className="space-y-5">
-          {/* Controls Bar */}
-          <div className="p-4 rounded-xl border border-theme bg-surface-soft flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <h4 className="text-sm font-bold text-theme">
+        <div className="space-y-6">
+          {/* Controls Header */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h4 className="text-sm font-semibold text-theme">
                   Table Tic-Tac-Toe
                 </h4>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300">
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-surface-raised border border-theme text-secondary">
                   {games.ticTacToe?.status || "Active"}
                 </span>
               </div>
               <p className="text-xs text-secondary mt-0.5">
-                Food-themed 3x3 showdown (Pizza 🍕 vs Burger 🍔) for quick rounds between courses.
+                Food-themed 3x3 showdown for quick rounds between courses.
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
-              {/* Status Select */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <select
                 value={games.ticTacToe?.status || "Active"}
                 onChange={(e) => updateGameField("ticTacToe", "status", e.target.value)}
-                className="px-2.5 py-1.5 text-xs rounded-lg border border-theme bg-surface text-theme font-medium focus:outline-none"
+                className="h-8 px-2.5 text-xs rounded-lg border border-theme bg-surface text-theme font-medium focus:outline-none focus:border-primary"
               >
                 {STATUS_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
@@ -669,46 +679,45 @@ export default function TableGamesTab() {
                 ))}
               </select>
 
-              {/* Toggle switch */}
               <button
                 type="button"
                 onClick={() => toggleGameEnabled("ticTacToe")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                className={`h-8 px-3 rounded-lg text-xs font-medium whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
                   games.ticTacToe?.enabled
-                    ? "bg-green-600 border-green-700 text-white"
-                    : "bg-surface border-theme text-secondary"
+                    ? "bg-[#16a34a] border-[#15803d] text-white"
+                    : "bg-surface border-theme text-secondary hover:text-theme"
                 }`}
               >
-                {games.ticTacToe?.enabled ? "Game Enabled" : "Game Disabled"}
+                {games.ticTacToe?.enabled ? "Enabled" : "Disabled"}
               </button>
             </div>
           </div>
 
           {/* Gameplay Mode Selection */}
-          <div className="p-4 rounded-xl border border-theme bg-surface space-y-3">
-            <h5 className="text-xs font-bold text-theme uppercase tracking-wider">
-              Default Table Match Mode
+          <div className="pt-5 border-t border-theme space-y-3">
+            <h5 className="text-sm font-semibold text-theme">
+              Default match mode
             </h5>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div
                 onClick={() => updateGameField("ticTacToe", "mode", "pvp")}
-                className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
+                className={`p-3.5 rounded-xl border cursor-pointer transition-colors ${
                   games.ticTacToe?.mode === "pvp"
-                    ? "border-primary bg-primary/5 shadow-xs"
-                    : "border-theme bg-surface-soft hover:border-theme-hover"
+                    ? "border-primary bg-primary-light/15"
+                    : "border-theme bg-surface hover:border-theme-strong"
                 }`}
               >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-                    <Users size={16} />
+                <div className="flex items-start gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-surface-raised border border-theme text-primary flex items-center justify-center shrink-0">
+                    <Users size={15} strokeWidth={1.5} />
                   </div>
-                  <div>
-                    <h6 className="text-xs font-bold text-theme">
-                      Pass &amp; Play (2 Table Mates)
+                  <div className="min-w-0">
+                    <h6 className="text-xs font-semibold text-theme">
+                      Pass &amp; play (2 table guests)
                     </h6>
-                    <p className="text-[11px] text-secondary">
-                      Players pass the phone back and forth on their table.
+                    <p className="text-[11px] text-secondary mt-0.5 leading-relaxed">
+                      Players pass the phone back and forth on their table. Guests can switch modes in-game.
                     </p>
                   </div>
                 </div>
@@ -716,38 +725,27 @@ export default function TableGamesTab() {
 
               <div
                 onClick={() => updateGameField("ticTacToe", "mode", "bot")}
-                className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
+                className={`p-3.5 rounded-xl border cursor-pointer transition-colors ${
                   games.ticTacToe?.mode === "bot"
-                    ? "border-primary bg-primary/5 shadow-xs"
-                    : "border-theme bg-surface-soft hover:border-theme-hover"
+                    ? "border-primary bg-primary-light/15"
+                    : "border-theme bg-surface hover:border-theme-strong"
                 }`}
               >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 flex items-center justify-center">
-                    <Bot size={16} />
+                <div className="flex items-start gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-surface-raised border border-theme text-primary flex items-center justify-center shrink-0">
+                    <Bot size={15} strokeWidth={1.5} />
                   </div>
-                  <div>
-                    <h6 className="text-xs font-bold text-theme">
+                  <div className="min-w-0">
+                    <h6 className="text-xs font-semibold text-theme">
                       Play vs Chef Bot (AI)
                     </h6>
-                    <p className="text-[11px] text-secondary">
-                      Solo diner can play against our automated restaurant Chef Bot.
+                    <p className="text-[11px] text-secondary mt-0.5 leading-relaxed">
+                      Solo diners can play against the automated Chef Bot opponent.
                     </p>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-
-          {/* Live Preview Box */}
-          <div className="p-4 rounded-xl border border-dashed border-theme bg-surface-soft text-center space-y-2">
-            <span className="text-2xl">🍕 vs 🍔</span>
-            <p className="text-xs font-bold text-theme">
-              Full interactive Tic-Tac-Toe engine is ready in the customer portal!
-            </p>
-            <p className="text-[11px] text-secondary max-w-md mx-auto">
-              Customers can instantly switch between 2-player Pass &amp; Play and Chef Bot directly during their game.
-            </p>
           </div>
         </div>
       )}
