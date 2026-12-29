@@ -30,6 +30,7 @@ export default function AdminLayout() {
   const [maintenanceInfo, setMaintenanceInfo] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const marketingWebUrl = import.meta.env.VITE_MARKETING_WEBSITE_URL || getRuntimeHostOrigin(3000);
+  const isWebsiteRoute = location.pathname.startsWith("/website");
   const isRouteAllowedWhenLocked = ALWAYS_ALLOWED_PATHS.some((p) =>
     p === "/" ? location.pathname === "/" : location.pathname.startsWith(p)
   );
@@ -101,7 +102,7 @@ export default function AdminLayout() {
 
   // Logged in with valid role — full layout with sidebar + header
   return (
-    <div className="flex min-h-dvh lg:h-dvh overflow-x-hidden lg:overflow-hidden bg-theme text-theme">
+    <div className="flex min-h-dvh lg:min-h-0 lg:h-dvh overflow-x-hidden lg:overflow-hidden bg-theme text-theme">
       <Sidebar mobileOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
       <div className="flex flex-col flex-1 min-w-0 lg:overflow-hidden">
         <Header onOpenMobileMenu={() => setMobileMenuOpen(true)} />
@@ -150,7 +151,11 @@ export default function AdminLayout() {
             </Link>
           </div>
         )}
-        <main className="flex-1 lg:overflow-y-auto p-3 sm:p-6 lg:p-8">
+        <main
+          className={`flex-1 min-h-0 p-3 sm:p-6 lg:p-8 ${
+            isWebsiteRoute ? "lg:flex lg:flex-col lg:overflow-hidden" : "lg:overflow-y-auto"
+          }`}
+        >
           {isInitialLoading ? (
             <div className="flex-1 flex flex-col items-center justify-center min-h-[50vh] p-8 text-center">
               <div className="w-7 h-7 rounded-full border-2 border-primary border-t-transparent animate-spin mb-3" />
@@ -166,7 +171,11 @@ export default function AdminLayout() {
               />
             </div>
           ) : (
-            <div className="max-w-[1480px] mx-auto w-full">
+            <div
+              className={`max-w-[1480px] mx-auto w-full ${
+                isWebsiteRoute ? "lg:flex-1 lg:min-h-0 lg:flex lg:flex-col" : ""
+              }`}
+            >
               <ErrorBoundary>
                 <Outlet />
               </ErrorBoundary>

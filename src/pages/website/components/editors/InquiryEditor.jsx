@@ -104,7 +104,7 @@ export default function InquiryEditor({ section, onSave, onCancel }) {
                     className={checkboxClass}
                     aria-label={`Show ${label}`}
                   />
-                  <span className="text-theme sm:sr-only">Show</span>
+                  <span className="text-theme sm:hidden">Show</span>
                 </label>
                 <label className={`flex items-center gap-2 text-sm sm:w-16 ${fields[key].enabled ? "" : "opacity-40"}`}>
                   <input
@@ -115,7 +115,7 @@ export default function InquiryEditor({ section, onSave, onCancel }) {
                     className={checkboxClass}
                     aria-label={`${label} is required`}
                   />
-                  <span className="text-theme sm:sr-only">Required</span>
+                  <span className="text-theme sm:hidden">Required</span>
                 </label>
               </div>
             </div>

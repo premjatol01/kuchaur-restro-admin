@@ -132,7 +132,7 @@ export default function SectionCard({ section, onEdit }) {
             aria-label={`Edit ${section.title}`}
           >
             <Pencil size={14} strokeWidth={1.5} />
-            <span className="sm:sr-only">Edit</span>
+            <span className="sm:hidden">Edit</span>
           </button>
         </div>
       </div>
