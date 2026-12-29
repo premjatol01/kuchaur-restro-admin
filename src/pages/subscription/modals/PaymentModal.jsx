@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Upload, X, Copy, Check, QrCode, AlertCircle, FileText, IndianRupee } from "lucide-react";
+import { Upload, X, Copy, Check, AlertCircle, Gift } from "lucide-react";
 import { toast } from "sonner";
 import { useSubscriptionStore } from "../../../store/subscriptionStore";
 import Modal from "../../../components/ui/Modal";
@@ -143,9 +143,9 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
 
       const res = await submitPayment(formData);
       if (isTrial) {
-        toast.success(res?.message || "🎉 1-Month Free Trial activated successfully!");
+        toast.success(res?.message || "1-Month Free Trial activated successfully!");
       } else {
-        toast.success("Payment submitted successfully! Super admin will verify your screenshot and confirm your subscription.");
+        toast.success("Payment submitted! Super admin will verify your screenshot and confirm your subscription.");
       }
       onClose();
     } catch (err) {
@@ -156,44 +156,41 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={isTrial ? "Activate 1-Month Free Trial" : requestType === "renew" ? "Renew Subscription Plan" : `Buy ${packageName} Plan`} size="lg">
       <form onSubmit={handleSubmit} className="space-y-5">
-        {/* Package & Amount Summary Banner */}
-        <div className="bg-primary-light/30 border border-theme rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        {/* Package & Amount Summary */}
+        <div className="pb-4 border-b border-theme-faded flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-primary">Selected Package</span>
-            <h3 className="text-lg font-bold text-theme">{packageName}</h3>
-            <p className="text-xs text-secondary mt-0.5">Billing duration: <strong>{durationDisplay}</strong></p>
+            <span className="text-xs font-medium text-primary">Selected package</span>
+            <h3 className="text-lg font-semibold text-theme">{packageName}</h3>
+            <p className="text-xs text-secondary mt-0.5">Billing duration: <strong className="font-medium text-theme">{durationDisplay}</strong></p>
           </div>
           <div className="sm:text-right">
-            <span className="text-xs text-secondary">Payable Amount</span>
-            <div className="text-2xl font-black text-theme flex items-center sm:justify-end gap-0.5">
+            <span className="text-xs text-secondary block">Payable amount</span>
+            <div className="text-xl font-semibold font-mono-tabular text-theme">
               {isTrial ? (
-                <span className="text-emerald-600 dark:text-emerald-400 font-extrabold text-xl">₹0 · 100% Free</span>
+                <span className="text-[#16a34a]">₹0 · Free</span>
               ) : (
-                <>
-                  <IndianRupee size={20} className="text-primary" />
-                  {Number(price).toLocaleString("en-IN")}
-                </>
+                `₹${Number(price).toLocaleString("en-IN")}`
               )}
             </div>
           </div>
         </div>
 
-        {/* If Free Trial: Show Instant Free Activation Banner */}
+        {/* If Free Trial: Show Instant Free Activation Summary */}
         {isTrial ? (
-          <div className="border border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/20 rounded-xl p-5 space-y-3">
+          <div className="space-y-4">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-sm font-bold text-lg">
-                🎁
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-[#16a34a] flex items-center justify-center shrink-0">
+                <Gift size={18} strokeWidth={1.75} />
               </div>
               <div className="space-y-1">
-                <h4 className="text-sm font-bold text-theme">Full Access Included for 30 Days</h4>
+                <h4 className="text-sm font-medium text-theme">Full Access Included for 30 Days</h4>
                 <p className="text-xs text-secondary leading-relaxed">
-                  Start your 30 days free trial with zero payment and no credit card required. You get up to 15 tables capacity, digital QR ordering, table games, waiter calling, and marketing features immediately!
+                  Start your 30 days free trial with zero payment and no credit card required. You get up to 15 tables capacity, digital QR ordering, table games, waiter calling, and marketing features immediately.
                 </p>
               </div>
             </div>
 
-            <div className="pt-2 border-t border-emerald-500/20">
+            <div className="pt-3 border-t border-theme-faded">
               <Input
                 label="Optional Note / Remarks"
                 maxLength={500}
@@ -212,54 +209,56 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
         ) : (
           <>
             {/* Step 1: Scan QR Code & Pay */}
-            <div className="border border-theme rounded-xl p-4 bg-surface space-y-4">
-              <div className="flex items-center gap-2 pb-2 border-b border-theme">
-                <div className="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold">1</div>
-                <h4 className="text-sm font-semibold text-theme">Scan QR Code & Pay</h4>
+            <div className="space-y-3.5">
+              <div className="flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center text-[11px] font-medium shrink-0">1</span>
+                <h4 className="text-sm font-medium text-theme">Scan QR Code & Pay</h4>
               </div>
 
-              <div className="flex flex-col sm:flex-row items-center gap-5">
+              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
                 {/* QR Code Container */}
-                <div className="relative p-2.5 bg-white border border-theme rounded-xl shadow-sm shrink-0 flex flex-col items-center">
+                <div className="p-2 bg-white border border-theme rounded-xl shrink-0 flex flex-col items-center">
                   <img
                     src={qrImage}
                     alt="Payment QR Code"
-                    className="w-40 h-40 object-contain rounded"
+                    className="w-36 h-36 object-contain rounded"
                   />
-                  <span className="text-[10px] text-gray-500 font-medium mt-1">Scan via GPay / PhonePe / Paytm</span>
+                  <span className="text-[10px] text-gray-500 font-medium mt-1">GPay / PhonePe / Paytm</span>
                 </div>
 
                 {/* UPI & Bank Details */}
-                <div className="flex-1 space-y-3 w-full">
-                  <div className="p-3 bg-surface border border-theme rounded-lg space-y-1">
-                    <span className="text-[11px] text-secondary font-medium block">UPI ID for payment:</span>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-mono font-bold text-theme select-all">{upiId}</span>
-                      <button
-                        type="button"
-                        onClick={handleCopyUpi}
-                        className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded bg-primary-light text-primary hover:bg-primary-light/80 font-medium transition-colors"
-                      >
-                        {copied ? <Check size={12} /> : <Copy size={12} />}
-                        {copied ? "Copied" : "Copy"}
-                      </button>
+                <div className="flex-1 space-y-2.5 w-full min-w-0">
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-surface-raised">
+                    <div className="min-w-0">
+                      <span className="text-[11px] text-secondary block">UPI ID</span>
+                      <span className="text-sm font-mono font-medium text-theme select-all truncate block">{upiId}</span>
                     </div>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleCopyUpi}
+                      className="shrink-0 whitespace-nowrap"
+                    >
+                      {copied ? <Check size={12} className="text-[#16a34a]" /> : <Copy size={12} />}
+                      <span>{copied ? "Copied" : "Copy"}</span>
+                    </Button>
                   </div>
 
                   <div className="text-xs space-y-1 text-secondary">
-                    <p><strong className="text-theme">Account Name:</strong> {accountName}</p>
-                    {bankDetails && <p><strong className="text-theme">Bank Details:</strong> {bankDetails}</p>}
-                    <p className="text-[11px] text-secondary/80 mt-1">{instructions}</p>
+                    <p><strong className="text-theme font-medium">Account Name:</strong> {accountName}</p>
+                    {bankDetails && <p><strong className="text-theme font-medium">Bank Details:</strong> {bankDetails}</p>}
+                    <p className="text-[11px] leading-relaxed">{instructions}</p>
                   </div>
                 </div>
               </div>
             </div>
 
             {/* Step 2: Upload Screenshot & Enter Reference */}
-            <div className="border border-theme rounded-xl p-4 bg-surface space-y-4">
-              <div className="flex items-center gap-2 pb-2 border-b border-theme">
-                <div className="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold">2</div>
-                <h4 className="text-sm font-semibold text-theme">Upload Payment Proof & Reference</h4>
+            <div className="pt-4 border-t border-theme-faded space-y-3.5">
+              <div className="flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center text-[11px] font-medium shrink-0">2</span>
+                <h4 className="text-sm font-medium text-theme">Upload Payment Proof & Reference</h4>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -302,11 +301,11 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
                   <div
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={handleDrop}
-                    className="border-2 border-dashed border-theme rounded-xl p-6 text-center hover:border-primary/60 transition-colors bg-surface/50 cursor-pointer"
+                    className="border border-dashed border-theme rounded-xl p-5 text-center hover:border-primary/60 transition-colors cursor-pointer"
                     onClick={() => document.getElementById("payment-ss-input")?.click()}
                   >
-                    <Upload size={28} className="mx-auto text-secondary mb-2" />
-                    <p className="text-xs font-semibold text-theme">Click to upload or drag & drop payment screenshot</p>
+                    <Upload size={24} className="mx-auto text-secondary mb-2" />
+                    <p className="text-xs font-medium text-theme">Tap to upload or drag & drop payment screenshot</p>
                     <p className="text-[11px] text-secondary mt-1">PNG, JPG, WebP up to 5 MB</p>
                     <input
                       id="payment-ss-input"
@@ -317,11 +316,11 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
                     />
                   </div>
                 ) : (
-                  <div className="relative border border-theme rounded-xl p-3 bg-surface flex items-center gap-3">
+                  <div className="relative border border-theme rounded-xl p-3 bg-surface-raised flex items-center gap-3">
                     <img
                       src={previewUrl}
                       alt="Payment screenshot preview"
-                      className="w-16 h-16 object-cover rounded-lg border border-theme shrink-0"
+                      className="w-14 h-14 object-cover rounded-lg shrink-0"
                     />
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-medium text-theme truncate">{screenshotFile?.name}</p>
@@ -335,7 +334,7 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
                         setScreenshotFile(null);
                         setPreviewUrl(null);
                       }}
-                      className="p-1.5 text-secondary hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors"
+                      className="p-1.5 text-secondary hover:text-red-500 rounded-lg hover:bg-red-500/10 transition-colors"
                       title="Remove screenshot"
                     >
                       <X size={16} />
@@ -346,21 +345,21 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
                 {fileError && <p className="text-xs text-red-500 mt-1.5 flex items-center gap-1"><AlertCircle size={12} /> {fileError}</p>}
               </div>
 
-              <div className="rounded-lg bg-amber-500/10 border border-amber-500/25 px-3 py-2.5 text-xs text-secondary">
+              <p className="text-xs text-secondary leading-relaxed">
                 Uploading your payment screenshot immediately keeps your outlet active under a{" "}
                 <strong className="text-theme font-medium">72-hour verification grace window</strong> while Super Admin verifies your transaction.
-              </div>
+              </p>
             </div>
           </>
         )}
 
         {/* Action Buttons */}
-        <div className="flex gap-3 pt-3 border-t border-theme">
-          <Button type="button" variant="secondary" className="flex-1" onClick={onClose} disabled={submitting}>
+        <div className="flex flex-col-reverse sm:flex-row gap-2.5 pt-3 border-t border-theme-faded">
+          <Button type="button" variant="secondary" className="w-full sm:flex-1 whitespace-nowrap" onClick={onClose} disabled={submitting}>
             Cancel
           </Button>
-          <Button type="submit" className="flex-1" loading={submitting} disabled={submitting || (!isTrial && !screenshotFile)}>
-            {isTrial ? "Activate 30 Days Free Trial Now" : "Submit Payment for Verification"}
+          <Button type="submit" className="w-full sm:flex-1 whitespace-nowrap" loading={submitting} disabled={submitting || (!isTrial && !screenshotFile)}>
+            {isTrial ? "Activate Free Trial" : "Submit Payment"}
           </Button>
         </div>
       </form>

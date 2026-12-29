@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Crown, Zap, IndianRupee, Layers, ArrowUpRight, Sparkles, Gift } from "lucide-react";
+import { Check, Crown, Zap, Layers, ArrowUpRight, Gift } from "lucide-react";
 import Button from "../../../components/ui/Button";
 
 const FEATURE_NAMES = {
@@ -55,12 +55,12 @@ export default function AvailablePlansSection({
   });
 
   return (
-    <div id="available-packages-section" className="bg-surface rounded-2xl border border-theme p-6 space-y-6">
+    <div id="available-packages-section" className="bg-surface rounded-2xl border border-theme p-4 sm:p-6 space-y-5 sm:space-y-6">
       {/* Header & Duration Selector Buttons */}
       <div className="flex flex-col gap-4 border-b border-theme-faded pb-5">
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h2 className="text-lg font-semibold text-theme">Subscription Packages</h2>
+            <h2 className="text-base sm:text-lg font-semibold text-theme">Subscription Packages</h2>
             {canActivateFreeTrial ? (
               <span className="px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-emerald-500/10 text-[#16a34a] border border-emerald-500/20">
                 1-Month Free Trial Available (One-Time Offer)
@@ -83,7 +83,7 @@ export default function AvailablePlansSection({
         </div>
 
         {/* Duration / Payment Cycle Selector Buttons */}
-        <div className="inline-flex flex-wrap items-center gap-1.5 p-1 bg-surface-raised border border-theme rounded-xl self-start">
+        <div className="flex items-center gap-1.5 p-1 bg-surface-raised border border-theme rounded-xl w-full sm:w-fit max-w-full overflow-x-auto scrollbar-none">
           {durationOptions.map((opt) => {
             const isSelected = selectedDuration === opt.key;
             return (
@@ -91,7 +91,7 @@ export default function AvailablePlansSection({
                 key={opt.key}
                 type="button"
                 onClick={() => setSelectedDuration(opt.key)}
-                className={`h-9 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                className={`h-9 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
                   isSelected
                     ? "bg-primary text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
                     : "text-secondary hover:text-theme hover:bg-surface/70"
@@ -186,7 +186,7 @@ export default function AvailablePlansSection({
                 </div>
 
                 {/* Price & Capacity Summary */}
-                <div className="py-3 px-4 mb-4 rounded-xl bg-surface-raised border border-theme-faded flex flex-wrap items-center justify-between gap-2">
+                <div className="pb-4 mb-4 border-b border-theme-faded flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-baseline gap-1.5">
                     <span className="text-2xl font-semibold font-mono-tabular text-theme">
                       {isFreeTrial ? "₹0" : `₹${Number(pricingTier.price).toLocaleString("en-IN")}`}

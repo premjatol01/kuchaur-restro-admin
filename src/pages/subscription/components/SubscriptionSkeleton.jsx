@@ -41,8 +41,8 @@ export default function SubscriptionSkeleton() {
           <Bar className="h-4 w-32" />
           <Bar className="h-3 w-64" />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[0, 1, 2].map((i) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {[0, 1].map((i) => (
             <div key={i} className="rounded-xl border border-theme p-5 space-y-3">
               <Bar className="h-5 w-24" />
               <Bar className="h-8 w-20" />

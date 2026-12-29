@@ -50,17 +50,17 @@ export default function SubscriptionOverviewCard({
   }
 
   return (
-    <div className="bg-surface rounded-2xl border border-theme overflow-hidden">
+    <div className="bg-surface rounded-2xl border border-theme overflow-hidden divide-y divide-theme-faded">
       {/* Header: Plan Name, Price, and Action Buttons */}
-      <div className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-theme">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-11 h-11 rounded-xl bg-surface-raised border border-theme text-primary flex items-center justify-center shrink-0">
+      <div className="p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+          <div className="w-11 h-11 rounded-xl bg-surface-raised text-primary flex items-center justify-center shrink-0">
             <Crown size={20} strokeWidth={1.5} className="text-primary" />
           </div>
           <div className="min-w-0">
             <span className="text-xs font-medium text-secondary">Current subscription</span>
             <div className="flex items-center gap-2.5 flex-wrap mt-0.5">
-              <h2 className="text-xl font-semibold tracking-tight text-theme truncate">{planName} Plan</h2>
+              <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-theme truncate">{planName} Plan</h2>
               {/* Status Badge */}
               {isInGraceWindow ? (
                 <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-0.5 rounded-md font-medium bg-amber-500/15 text-[#c27803]">
@@ -96,21 +96,22 @@ export default function SubscriptionOverviewCard({
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
-          <Button variant="secondary" size="sm" onClick={onRaiseTicket} title="Send note or get update">
-            <MessageSquare size={14} />
-            Raise ticket
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
+          <Button variant="secondary" size="sm" onClick={onRaiseTicket} title="Send note or get update" className="w-full sm:w-auto whitespace-nowrap">
+            <MessageSquare size={14} className="shrink-0" />
+            <span>Raise ticket</span>
           </Button>
           {!isCurrentFreeTrial && (
-            <Button variant="secondary" size="sm" onClick={onChangePlan} title="Choose another package">
-              <ArrowRightLeft size={14} />
-              Change plan
+            <Button variant="secondary" size="sm" onClick={onChangePlan} title="Choose another package" className="w-full sm:w-auto whitespace-nowrap">
+              <ArrowRightLeft size={14} className="shrink-0" />
+              <span>Change plan</span>
             </Button>
           )}
           <Button
             size="sm"
             onClick={isCurrentFreeTrial ? onChangePlan : onRenew}
             disabled={hasPendingPayment}
+            className={`${isCurrentFreeTrial ? "" : "col-span-2 sm:col-span-1"} w-full sm:w-auto whitespace-nowrap`}
             title={
               hasPendingPayment
                 ? "Verification in progress"
@@ -119,15 +120,15 @@ export default function SubscriptionOverviewCard({
                 : "Renew current plan"
             }
           >
-            {hasPendingPayment ? <Clock size={14} /> : isCurrentFreeTrial ? <ArrowRightLeft size={14} /> : <RefreshCw size={14} />}
-            {hasPendingPayment ? "Verification pending" : isCurrentFreeTrial ? "Upgrade to paid plan" : "Renew plan"}
+            {hasPendingPayment ? <Clock size={14} className="shrink-0" /> : isCurrentFreeTrial ? <ArrowRightLeft size={14} className="shrink-0" /> : <RefreshCw size={14} className="shrink-0" />}
+            <span>{hasPendingPayment ? "Verification pending" : isCurrentFreeTrial ? "Upgrade plan" : "Renew plan"}</span>
           </Button>
         </div>
       </div>
 
       {/* Validity & Progress Section */}
-      <div className="p-6 space-y-5">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-xl border border-theme bg-surface-raised/60">
+      <div className="p-4 sm:p-6 space-y-5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div>
             <p className="text-xs text-secondary mb-1">Start date</p>
             <p className="text-sm font-medium font-mono-tabular text-theme">{formatDate(subscription.startDate)}</p>
@@ -145,7 +146,7 @@ export default function SubscriptionOverviewCard({
           <div>
             <p className="text-xs text-secondary mb-1">Table capacity</p>
             <p className="text-sm font-medium font-mono-tabular text-theme flex items-center gap-1.5">
-              <Layers size={14} strokeWidth={1.5} className="text-primary" /> Up to {maxTables} tables
+              <Layers size={14} strokeWidth={1.5} className="text-primary shrink-0" /> Up to {maxTables} tables
             </p>
           </div>
         </div>

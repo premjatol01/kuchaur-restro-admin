@@ -115,11 +115,11 @@ export default function TicketModal({ isOpen, onClose }) {
 
         {error && !subjectError && !messageError && <p className="text-xs text-red-500">{error}</p>}
 
-        <div className="flex gap-3 pt-3 border-t border-theme">
-          <Button type="button" variant="secondary" className="flex-1" onClick={onClose} disabled={submitting}>
+        <div className="flex flex-col-reverse sm:flex-row gap-2.5 pt-3 border-t border-theme-faded">
+          <Button type="button" variant="secondary" className="w-full sm:flex-1 whitespace-nowrap" onClick={onClose} disabled={submitting}>
             Cancel
           </Button>
-          <Button type="submit" className="flex-1" loading={submitting} disabled={submitting}>
+          <Button type="submit" className="w-full sm:flex-1 whitespace-nowrap" loading={submitting} disabled={submitting}>
             <Send size={14} /> Send Ticket
           </Button>
         </div>
