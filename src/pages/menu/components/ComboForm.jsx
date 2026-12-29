@@ -8,7 +8,6 @@ import Textarea from "../../../components/ui/Textarea";
 import ImageUploader from "../../../components/ui/ImageUploader";
 import SearchInput from "../../../components/ui/SearchInput";
 import Button from "../../../components/ui/Button";
-import FormSection from "../../../components/ui/FormSection";
 
 const COMBO_NAME_MAX = 120;
 const COMBO_DESC_MAX = 1000;
@@ -167,7 +166,10 @@ export default function ComboForm({ isOpen, onClose, editCombo }) {
   return (
     <Drawer isOpen={isOpen} onClose={onClose} title={editCombo ? "Edit Combo" : "Create Combo"} size="lg">
       <div className="space-y-6">
-        <FormSection title="Combo Details">
+        <div className="space-y-4">
+          <div className="pb-2 border-b border-theme-faded">
+            <h3 className="text-sm font-semibold text-theme">Combo details</h3>
+          </div>
           <div className="space-y-4">
             <Input
               label="Combo Name"
@@ -197,90 +199,96 @@ export default function ComboForm({ isOpen, onClose, editCombo }) {
               rows={3}
             />
           </div>
-        </FormSection>
+        </div>
 
-        <FormSection title="Combo Image (Optional)">
+        <div className="pt-5 border-t border-theme space-y-3">
+          <h3 className="text-sm font-semibold text-theme">Combo image (optional)</h3>
           <ImageUploader
             value={form.image}
             onChange={(img) => setForm({ ...form, image: img })}
           />
-        </FormSection>
+        </div>
 
-        <FormSection title="Select Menu Items">
+        <div className="pt-5 border-t border-theme space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-theme">Select menu items</h3>
+            <span className="text-xs font-mono-tabular text-secondary">{form.itemIds.length} selected</span>
+          </div>
           {menuItems.length > 0 && (
-            <div className="flex items-start gap-3 mb-3">
-              <div className="flex-1">
-                <SearchInput
-                  value={itemSearch}
-                  onChange={setItemSearch}
-                  placeholder="Search items by name or category..."
-                  maxLength={60}
-                  showCount
-                />
-              </div>
-              <span className="text-xs text-secondary whitespace-nowrap pt-2.5">{form.itemIds.length} selected</span>
-            </div>
+            <SearchInput
+              value={itemSearch}
+              onChange={setItemSearch}
+              placeholder="Search items by name or category..."
+              maxLength={60}
+              showCount
+            />
           )}
           <div
-            className={`space-y-2 max-h-60 overflow-y-auto border rounded-lg p-2 ${
+            className={`divide-y divide-theme-faded max-h-60 overflow-y-auto border rounded-xl overflow-hidden ${
               itemIdsError ? "border-red-400" : "border-theme"
             }`}
           >
             {menuItems.length === 0 ? (
-              <p className="text-sm text-secondary p-2">No menu items available. Create menu items first.</p>
+              <p className="text-sm text-secondary p-4">No menu items available. Create menu items first.</p>
             ) : visibleItems.length === 0 ? (
-              <p className="text-sm text-secondary p-2">No items match "{itemSearch.trim()}".</p>
+              <p className="text-sm text-secondary p-4">No items match &ldquo;{itemSearch.trim()}&rdquo;.</p>
             ) : (
-              visibleItems.map((item) => (
-                <label
-                  key={item.id}
-                  className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer border ${
-                    form.itemIds.includes(item.id) ? "border-primary bg-primary-light/20" : "border-transparent hover:bg-primary-light/10"
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={form.itemIds.includes(item.id)}
-                    onChange={() => toggleItem(item.id)}
-                    className="w-4 h-4 text-primary rounded"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-theme">{item.name}</p>
-                    {getCategoryName(item.categoryId) && (
-                      <p className="text-xs text-secondary">{getCategoryName(item.categoryId)}</p>
-                    )}
-                  </div>
-                  <span className="text-sm text-secondary">₹{item.price}</span>
-                </label>
-              ))
+              visibleItems.map((item) => {
+                const isSelected = form.itemIds.includes(item.id);
+                return (
+                  <label
+                    key={item.id}
+                    className={`flex items-center gap-3 px-3.5 py-2.5 cursor-pointer transition-colors ${
+                      isSelected ? "bg-primary-light/20" : "hover:bg-surface-raised/60"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => toggleItem(item.id)}
+                      className="w-4 h-4 text-primary rounded shrink-0"
+                      style={{ accentColor: "var(--color-primary)" }}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-theme truncate">{item.name}</p>
+                      {getCategoryName(item.categoryId) && (
+                        <p className="text-xs text-secondary truncate">{getCategoryName(item.categoryId)}</p>
+                      )}
+                    </div>
+                    <span className="text-sm font-mono-tabular text-secondary shrink-0">₹{item.price}</span>
+                  </label>
+                );
+              })
             )}
           </div>
           {itemIdsError && <p className="text-xs text-red-500 mt-1">{itemIdsError}</p>}
-        </FormSection>
+        </div>
 
         {form.itemIds.length > 0 && (
-          <FormSection title="Selected Items Summary">
-            <div className="bg-primary-light/20 rounded-lg p-4 space-y-2">
+          <div className="pt-5 border-t border-theme space-y-2.5">
+            <h3 className="text-sm font-semibold text-theme">Selected items summary</h3>
+            <div className="divide-y divide-theme-faded text-sm">
               {form.itemIds.map((id) => {
                 const item = menuItems.find((i) => i.id === id);
                 if (!item) return null;
                 return (
-                  <div key={id} className="flex justify-between text-sm">
-                    <span className="text-theme">{item.name}</span>
-                    <span className="text-secondary">₹{item.price}</span>
+                  <div key={id} className="py-1.5 flex justify-between gap-2">
+                    <span className="text-theme truncate">{item.name}</span>
+                    <span className="font-mono-tabular text-secondary shrink-0">₹{item.price}</span>
                   </div>
                 );
               })}
-              <div className="border-t border-theme pt-2 flex justify-between font-medium">
-                <span className="text-theme">Original Total</span>
-                <span className="text-theme">₹{originalTotal}</span>
+              <div className="pt-2.5 mt-1 border-t border-theme flex justify-between font-medium">
+                <span className="text-theme">Original total</span>
+                <span className="font-mono-tabular text-theme">₹{originalTotal}</span>
               </div>
             </div>
-          </FormSection>
+          </div>
         )}
 
-        <FormSection title="Combo Pricing">
-          <div className="space-y-4">
+        <div className="pt-5 border-t border-theme space-y-4">
+          <h3 className="text-sm font-semibold text-theme">Combo pricing &amp; status</h3>
+          <div className="space-y-3">
             <Input
               label="Combo Price"
               required
@@ -297,37 +305,40 @@ export default function ComboForm({ isOpen, onClose, editCombo }) {
               error={priceError}
             />
             {form.price && originalTotal > 0 && !priceError && (
-              <div className={`text-sm ${savings > 0 ? "text-green-600" : "text-secondary"}`}>
-                {savings > 0 ? `You save ₹${savings}` : originalTotal - Number(form.price) < 0 ? "Price is higher than original total" : "No savings"}
+              <div className={`text-xs font-medium ${savings > 0 ? "text-emerald-600" : "text-secondary"}`}>
+                {savings > 0 ? `Customer saves ₹${savings}` : originalTotal - Number(form.price) < 0 ? "Price is higher than original total" : "No savings"}
               </div>
             )}
           </div>
-        </FormSection>
 
-        <FormSection title="Combo Status">
-          <div className="flex gap-4">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="radio"
-                name="status"
-                checked={form.status === "available"}
-                onChange={() => setForm({ ...form, status: "available" })}
-                className="w-4 h-4 text-primary"
-              />
-              <span className="text-sm text-theme">Available</span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="radio"
-                name="status"
-                checked={form.status === "unavailable"}
-                onChange={() => setForm({ ...form, status: "unavailable" })}
-                className="w-4 h-4 text-primary"
-              />
-              <span className="text-sm text-theme">Unavailable</span>
-            </label>
+          <div className="pt-2">
+            <label className="block text-xs font-medium text-secondary mb-2">Availability status</label>
+            <div className="flex gap-5">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="status"
+                  checked={form.status === "available"}
+                  onChange={() => setForm({ ...form, status: "available" })}
+                  className="w-4 h-4 text-primary"
+                  style={{ accentColor: "var(--color-primary)" }}
+                />
+                <span className="text-sm text-theme">Available</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="status"
+                  checked={form.status === "unavailable"}
+                  onChange={() => setForm({ ...form, status: "unavailable" })}
+                  className="w-4 h-4 text-primary"
+                  style={{ accentColor: "var(--color-primary)" }}
+                />
+                <span className="text-sm text-theme">Unavailable</span>
+              </label>
+            </div>
           </div>
-        </FormSection>
+        </div>
 
         <div className="flex gap-3 pt-4 border-t border-theme">
           <Button variant="secondary" className="flex-1" onClick={onClose} disabled={saving}>Cancel</Button>

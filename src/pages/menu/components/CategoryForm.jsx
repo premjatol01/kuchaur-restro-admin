@@ -8,7 +8,6 @@ import Input from "../../../components/ui/Input";
 import Textarea from "../../../components/ui/Textarea";
 import ImageUploader from "../../../components/ui/ImageUploader";
 import Button from "../../../components/ui/Button";
-import FormSection from "../../../components/ui/FormSection";
 
 const CATEGORY_NAME_MAX = 100;
 const CATEGORY_DESC_MAX = 500;
@@ -107,7 +106,10 @@ export default function CategoryForm({ isOpen, onClose, editCategory }) {
   return (
     <Drawer isOpen={isOpen} onClose={onClose} title={editCategory ? "Edit Category" : "Add Category"} size="sm">
       <div className="space-y-6">
-        <FormSection title="Category Details">
+        <div className="space-y-4">
+          <div className="pb-2 border-b border-theme-faded">
+            <h3 className="text-sm font-semibold text-theme">Category details</h3>
+          </div>
           <div className="space-y-4">
             <Input
               label="Category Name"
@@ -137,58 +139,67 @@ export default function CategoryForm({ isOpen, onClose, editCategory }) {
               rows={3}
             />
           </div>
-        </FormSection>
+        </div>
 
-        <FormSection title="Category Image (Optional)">
+        <div className="pt-5 border-t border-theme space-y-3">
+          <h3 className="text-sm font-semibold text-theme">Category image (optional)</h3>
           <ImageUploader
             value={form.image}
             onChange={(img) => setForm({ ...form, image: img })}
           />
-        </FormSection>
+        </div>
 
-        <FormSection title="Status">
-          <div className="flex gap-4">
-            <label className="flex items-center gap-2 cursor-pointer">
+        <div className="pt-5 border-t border-theme space-y-4">
+          <h3 className="text-sm font-semibold text-theme">Visibility &amp; status</h3>
+
+          <div>
+            <label className="block text-xs font-medium text-secondary mb-2">Category status</label>
+            <div className="flex gap-5">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="status"
+                  checked={form.status === "active"}
+                  onChange={() => setForm({ ...form, status: "active" })}
+                  className="w-4 h-4 text-primary"
+                  style={{ accentColor: "var(--color-primary)" }}
+                />
+                <span className="text-sm text-theme">Active</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="status"
+                  checked={form.status === "inactive"}
+                  onChange={() => setForm({ ...form, status: "inactive" })}
+                  className="w-4 h-4 text-primary"
+                  style={{ accentColor: "var(--color-primary)" }}
+                />
+                <span className="text-sm text-theme">Inactive</span>
+              </label>
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-theme-faded">
+            <label className="flex items-start gap-2.5 py-1 cursor-pointer select-none">
               <input
-                type="radio"
-                name="status"
-                checked={form.status === "active"}
-                onChange={() => setForm({ ...form, status: "active" })}
-                className="w-4 h-4 text-primary"
+                type="checkbox"
+                checked={form.isTopCategory}
+                onChange={(e) => setForm({ ...form, isTopCategory: e.target.checked })}
+                className="mt-0.5 w-4 h-4 rounded text-primary focus:ring-primary border-theme"
+                style={{ accentColor: "var(--color-primary)" }}
               />
-              <span className="text-sm text-theme">Active</span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="radio"
-                name="status"
-                checked={form.status === "inactive"}
-                onChange={() => setForm({ ...form, status: "inactive" })}
-                className="w-4 h-4 text-primary"
-              />
-              <span className="text-sm text-theme">Inactive</span>
+              <div>
+                <span className="text-sm font-medium text-theme flex items-center gap-1.5">
+                  <Star size={14} className="fill-amber-400 text-amber-500" /> Feature in Top 5 Categories
+                </span>
+                <p className="text-xs text-secondary mt-0.5">
+                  Display this category in the top 5 featured categories on the customer order portal.
+                </p>
+              </div>
             </label>
           </div>
-        </FormSection>
-
-        <FormSection title="Top 5 Categories Feature">
-          <label className="flex items-start gap-3 cursor-pointer p-3 rounded-xl border border-theme bg-primary-light/10 hover:bg-primary-light/20 transition-colors">
-            <input
-              type="checkbox"
-              checked={form.isTopCategory}
-              onChange={(e) => setForm({ ...form, isTopCategory: e.target.checked })}
-              className="mt-0.5 w-4 h-4 rounded text-primary focus:ring-primary border-theme"
-            />
-            <div>
-              <span className="text-sm font-medium text-theme flex items-center gap-1.5">
-                <Star size={14} className="fill-amber-400 text-amber-500" /> Feature in Top 5 Categories
-              </span>
-              <p className="text-xs text-secondary mt-0.5">
-                Display this category in the top 5 featured categories on the customer order portal.
-              </p>
-            </div>
-          </label>
-        </FormSection>
+        </div>
 
         <div className="flex gap-3 pt-4 border-t border-theme">
           <Button variant="secondary" className="flex-1" onClick={onClose} disabled={saving}>Cancel</Button>

@@ -10,7 +10,7 @@ import DeleteConfirmDialog from "../modals/DeleteConfirmDialog";
 import ActionsMenu from "./ActionsMenu";
 import { getImageUrl } from "../../../utils/getImageUrl";
 
-export default function CombosTab() {
+export default function CombosTab({ tabBar }) {
   const { combos, menuItems, updateCombo, deleteCombo } = useMenuStore();
   const [showForm, setShowForm] = useState(false);
   const [editCombo, setEditCombo] = useState(null);
@@ -54,13 +54,12 @@ export default function CombosTab() {
   };
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col h-full">
-      {/* Top Header & Actions */}
-      <div className="flex-none mb-4 flex justify-between items-center">
-        <div>
-          <p className="text-sm text-secondary">Create and manage special combinations of menu items.</p>
-        </div>
-        <Button onClick={() => { setEditCombo(null); setShowForm(true); }}>
+    <div className="flex-1 min-h-0 flex flex-col lg:h-full">
+      {/* Single Row: Left Tab Buttons · Right Action */}
+      <div className="flex-none mb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        {tabBar}
+
+        <Button className="w-full sm:w-auto justify-center" onClick={() => { setEditCombo(null); setShowForm(true); }}>
           <Plus size={16} /> Create Combo
         </Button>
       </div>
@@ -75,9 +74,9 @@ export default function CombosTab() {
           />
         </div>
       ) : (
-        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-2xl overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-xl overflow-hidden">
           {/* Mobile List View */}
-          <div className="md:hidden divide-y divide-theme-faded flex-1 overflow-y-auto">
+          <div className="md:hidden divide-y divide-theme-faded lg:flex-1 lg:overflow-y-auto">
             {paginatedCombos.map((combo) => (
               <div key={combo.id} className="p-4 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0 flex-1">

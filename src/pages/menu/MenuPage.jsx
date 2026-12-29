@@ -21,7 +21,7 @@ export default function MenuPage() {
 
   if (loading) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 sm:p-12 text-center min-h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-7rem)]">
+      <div className="flex-1 flex flex-col items-center justify-center p-6 sm:p-12 text-center min-h-[calc(100dvh-8.25rem)] lg:h-[calc(100dvh-8.25rem)]">
         <div className="inline-block w-7 h-7 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
         <p className="text-sm text-secondary">Loading menu...</p>
       </div>
@@ -43,32 +43,38 @@ export default function MenuPage() {
     );
   }
 
-  return (
-    <div className="flex flex-col min-h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-7rem)]">
-      {/* Tabs Bar & Content Card */}
-      <div className="flex-1 min-h-0 flex flex-col bg-surface rounded-2xl border border-theme overflow-hidden">
-        <div className="flex-none flex items-center gap-1 px-4 py-2.5 border-b border-theme overflow-x-auto bg-surface-raised">
-          {TABS.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-3.5 py-1.5 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                activeTab === tab.id
-                  ? "bg-surface text-theme border border-theme"
-                  : "text-secondary hover:text-theme"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+  const tabBar = (
+    <div
+      className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5 lg:pb-0 shrink-0"
+      role="tablist"
+    >
+      {TABS.map((tab) => {
+        const isActive = activeTab === tab.id;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={isActive}
+            onClick={() => setActiveTab(tab.id)}
+            className={`inline-flex items-center h-9 px-3.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer shrink-0 border ${
+              isActive
+                ? "bg-primary text-white border-primary"
+                : "bg-surface text-secondary border-theme hover:text-theme hover:bg-surface-raised"
+            }`}
+          >
+            {tab.label}
+          </button>
+        );
+      })}
+    </div>
+  );
 
-        <div className="flex-1 min-h-0 flex flex-col p-4 overflow-hidden">
-          {activeTab === "items" && <MenuItemsTab />}
-          {activeTab === "categories" && <CategoriesTab />}
-          {activeTab === "combos" && <CombosTab />}
-        </div>
-      </div>
+  return (
+    <div className="flex flex-col min-h-[calc(100dvh-8.25rem)] lg:h-[calc(100dvh-8.25rem)]">
+      {activeTab === "items" && <MenuItemsTab tabBar={tabBar} />}
+      {activeTab === "categories" && <CategoriesTab tabBar={tabBar} />}
+      {activeTab === "combos" && <CombosTab tabBar={tabBar} />}
     </div>
   );
 }

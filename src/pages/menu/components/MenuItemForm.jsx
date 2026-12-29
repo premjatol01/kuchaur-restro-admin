@@ -10,7 +10,6 @@ import Textarea from "../../../components/ui/Textarea";
 import ReactSelect from "react-select";
 import ImageUploader from "../../../components/ui/ImageUploader";
 import Button from "../../../components/ui/Button";
-import FormSection from "../../../components/ui/FormSection";
 
 export default function MenuItemForm({ isOpen, onClose, editItem }) {
   const { categories, addMenuItem, updateMenuItem, addCategory } = useMenuStore();
@@ -220,7 +219,10 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
   return (
     <Drawer isOpen={isOpen} onClose={onClose} title={editItem ? "Edit Menu Item" : "Add Menu Item"} size="md">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        <FormSection title="Basic Information">
+        <div className="space-y-4">
+          <div className="pb-2 border-b border-theme-faded">
+            <h3 className="text-sm font-semibold text-theme">Basic information</h3>
+          </div>
           <div className="space-y-4">
             <Input
               label="Item Name"
@@ -320,27 +322,27 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
             />
 
             {/* Portion Sizes / Variants Toggle */}
-            <div className="pt-1">
-              <label className="flex items-center gap-2.5 p-3 rounded-lg border border-theme bg-surface-soft/40 cursor-pointer select-none hover:bg-surface-soft/70 transition-colors">
+            <div className="pt-2 border-t border-theme-faded">
+              <label className="flex items-start gap-2.5 py-1 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   {...register("hasVariants")}
-                  className="w-4 h-4 rounded text-primary focus:ring-primary cursor-pointer"
+                  className="mt-0.5 w-4 h-4 rounded text-primary focus:ring-primary cursor-pointer"
                   style={{ accentColor: "var(--color-primary)" }}
                 />
                 <div>
-                  <p className="text-sm font-semibold text-theme">Enable Portion Sizes (Quarter, Medium & Large)</p>
-                  <p className="text-xs text-secondary">Set split prices for Quarter, Medium/Half, and Large/Full portion sizes.</p>
+                  <p className="text-sm font-medium text-theme">Enable portion sizes (Quarter, Medium &amp; Large)</p>
+                  <p className="text-xs text-secondary mt-0.5">Set split prices for Quarter, Medium/Half, and Large/Full portion sizes.</p>
                 </div>
               </label>
             </div>
 
             {hasVariants ? (
-              <div className="p-3.5 rounded-xl border border-primary/20 bg-primary/5 space-y-3">
+              <div className="pt-3 border-t border-theme-faded space-y-4">
                 <div className="flex items-center justify-between flex-wrap gap-2">
-                  <p className="text-xs font-bold text-primary uppercase tracking-wider">Portion Price Split</p>
+                  <p className="text-xs font-semibold text-theme">Portion price split</p>
                   <div className="flex items-center gap-1.5 text-[11px] flex-wrap">
-                    <span className="text-secondary font-medium">Presets:</span>
+                    <span className="text-secondary">Presets:</span>
                     <button
                       type="button"
                       onClick={() => {
@@ -348,7 +350,7 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
                         setValue("portion2Name", "Medium");
                         setValue("portion3Name", "Large");
                       }}
-                      className="px-2 py-0.5 rounded-md bg-surface border border-theme hover:border-primary text-theme font-medium text-[11px] cursor-pointer shadow-xs transition-colors"
+                      className="px-2.5 py-1 rounded-md bg-surface-raised border border-theme hover:border-primary text-theme font-medium text-[11px] cursor-pointer transition-colors"
                     >
                       Quarter / Medium / Large
                     </button>
@@ -359,7 +361,7 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
                         setValue("portion2Name", "Half");
                         setValue("portion3Name", "Full");
                       }}
-                      className="px-2 py-0.5 rounded-md bg-surface border border-theme hover:border-primary text-theme font-medium text-[11px] cursor-pointer shadow-xs transition-colors"
+                      className="px-2.5 py-1 rounded-md bg-surface-raised border border-theme hover:border-primary text-theme font-medium text-[11px] cursor-pointer transition-colors"
                     >
                       Quarter / Half / Full
                     </button>
@@ -370,16 +372,16 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
                         setValue("portion2Name", "Medium");
                         setValue("portion3Name", "Large");
                       }}
-                      className="px-2 py-0.5 rounded-md bg-surface border border-theme hover:border-primary text-theme font-medium text-[11px] cursor-pointer shadow-xs transition-colors"
+                      className="px-2.5 py-1 rounded-md bg-surface-raised border border-theme hover:border-primary text-theme font-medium text-[11px] cursor-pointer transition-colors"
                     >
                       Small / Med / Large
                     </button>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="p-2.5 rounded-lg border border-theme bg-surface/70 space-y-2">
-                    <label className="text-[11px] font-bold text-theme uppercase tracking-wider">Portion 1</label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="space-y-2 pb-3 sm:pb-0 border-b sm:border-b-0 border-theme-faded">
+                    <label className="text-xs font-medium text-secondary block">Portion 1</label>
                     <Input
                       label="Name"
                       maxLength={50}
@@ -416,8 +418,8 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
                     />
                   </div>
 
-                  <div className="p-2.5 rounded-lg border border-theme bg-surface/70 space-y-2">
-                    <label className="text-[11px] font-bold text-theme uppercase tracking-wider">Portion 2</label>
+                  <div className="space-y-2 pb-3 sm:pb-0 border-b sm:border-b-0 border-theme-faded">
+                    <label className="text-xs font-medium text-secondary block">Portion 2</label>
                     <Input
                       label="Name"
                       maxLength={50}
@@ -454,10 +456,10 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
                     />
                   </div>
 
-                  <div className="p-2.5 rounded-lg border border-primary/30 bg-surface/70 space-y-2">
+                  <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <label className="text-[11px] font-bold text-primary uppercase tracking-wider">Portion 3</label>
-                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-primary/10 text-primary">Default</span>
+                      <label className="text-xs font-medium text-primary block">Portion 3</label>
+                      <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-primary/10 text-primary">Default</span>
                     </div>
                     <Input
                       label="Name"
@@ -497,7 +499,7 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
                 </div>
 
                 <p className="text-[11px] text-secondary">
-                  * Provide a price for at least one portion size. The highest / default portion serves as the base starting price.
+                  Provide a price for at least one portion size. The default portion serves as the base starting price.
                 </p>
               </div>
             ) : (
@@ -521,9 +523,10 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
               />
             )}
           </div>
-        </FormSection>
+        </div>
 
-        <FormSection title="Item Image (Optional)">
+        <div className="pt-5 border-t border-theme space-y-3">
+          <h3 className="text-sm font-semibold text-theme">Item image (optional)</h3>
           <Controller
             name="image"
             control={control}
@@ -534,10 +537,12 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
               />
             )}
           />
-        </FormSection>
+        </div>
 
-        <FormSection title="Popular Item">
-          <label className="flex items-start gap-3 p-3 rounded-lg border border-theme cursor-pointer">
+        <div className="pt-5 border-t border-theme space-y-4">
+          <h3 className="text-sm font-semibold text-theme">Visibility &amp; status</h3>
+
+          <label className="flex items-start gap-2.5 cursor-pointer select-none">
             <input
               type="checkbox"
               {...register("isPopular")}
@@ -548,33 +553,36 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
               <p className="text-sm font-medium text-theme flex items-center gap-1.5">
                 <Star size={14} className="text-amber-500" fill="currentColor" /> Mark as popular
               </p>
-              <p className="text-xs text-secondary">Popular items are featured in the menu section of your restaurant website.</p>
+              <p className="text-xs text-secondary mt-0.5">Popular items are featured in the menu section of your restaurant website.</p>
             </div>
           </label>
-        </FormSection>
 
-        <FormSection title="Item Status">
-          <div className="flex gap-4">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="radio"
-                value="available"
-                {...register("status")}
-                className="w-4 h-4 text-primary"
-              />
-              <span className="text-sm text-theme">Available</span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="radio"
-                value="unavailable"
-                {...register("status")}
-                className="w-4 h-4 text-primary"
-              />
-              <span className="text-sm text-theme">Unavailable</span>
-            </label>
+          <div className="pt-2">
+            <label className="block text-xs font-medium text-secondary mb-2">Availability status</label>
+            <div className="flex gap-5">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  value="available"
+                  {...register("status")}
+                  className="w-4 h-4 text-primary"
+                  style={{ accentColor: "var(--color-primary)" }}
+                />
+                <span className="text-sm text-theme">Available</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  value="unavailable"
+                  {...register("status")}
+                  className="w-4 h-4 text-primary"
+                  style={{ accentColor: "var(--color-primary)" }}
+                />
+                <span className="text-sm text-theme">Unavailable</span>
+              </label>
+            </div>
           </div>
-        </FormSection>
+        </div>
 
         <div className="flex gap-3 pt-4 border-t border-theme">
           <Button type="button" variant="secondary" className="flex-1" onClick={onClose} disabled={isSubmitting}>

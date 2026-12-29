@@ -14,7 +14,7 @@ import DeleteConfirmDialog from "../modals/DeleteConfirmDialog";
 import ActionsMenu from "./ActionsMenu";
 import { getImageUrl } from "../../../utils/getImageUrl";
 
-export default function MenuItemsTab() {
+export default function MenuItemsTab({ tabBar }) {
   const navigate = useNavigate();
   const { menuItems, categories, deleteMenuItem, updateMenuItem, toggleMenuItemPopular } = useMenuStore();
 
@@ -125,26 +125,30 @@ export default function MenuItemsTab() {
   const hasFilters = search || activeFiltersCount > 0;
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col h-full">
-      {/* Top Controls Bar */}
-      <div className="flex-none mb-4 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
-        <div className="flex-1 w-full">
-          <SearchInput value={search} onChange={setSearch} placeholder="Search items..." maxLength={60} showCount />
-        </div>
-        
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Button variant="secondary" className="flex-1 sm:flex-initial" onClick={handleOpenFilters}>
-            <Filter size={16} /> Filters
-            {activeFiltersCount > 0 && (
-              <span className="ml-1 px-1.5 py-0.5 bg-primary text-white text-xs rounded-full">
-                {activeFiltersCount}
-              </span>
-            )}
-          </Button>
-          
-          <Button className="flex-1 sm:flex-initial" onClick={() => { setEditItem(null); setShowForm(true); }}>
-            <Plus size={16} /> Add Item
-          </Button>
+    <div className="flex-1 min-h-0 flex flex-col lg:h-full">
+      {/* Single Row: Left Tab Buttons · Right Filters & Action */}
+      <div className="flex-none mb-3 flex flex-col xl:flex-row xl:items-start xl:justify-between gap-2.5">
+        {tabBar}
+
+        <div className="flex flex-col sm:flex-row sm:items-start gap-2 w-full xl:w-auto xl:flex-1 xl:justify-end">
+          <div className="w-full sm:flex-1 xl:max-w-xs">
+            <SearchInput value={search} onChange={setSearch} placeholder="Search items..." maxLength={60} showCount />
+          </div>
+
+          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+            <Button variant="secondary" className="flex-1 sm:flex-initial justify-center whitespace-nowrap" onClick={handleOpenFilters}>
+              <Filter size={16} /> Filters
+              {activeFiltersCount > 0 && (
+                <span className="ml-1 px-1.5 py-0.5 bg-primary text-white text-xs rounded-full">
+                  {activeFiltersCount}
+                </span>
+              )}
+            </Button>
+
+            <Button className="flex-1 sm:flex-initial justify-center whitespace-nowrap" onClick={() => { setEditItem(null); setShowForm(true); }}>
+              <Plus size={16} /> Add Item
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -166,9 +170,9 @@ export default function MenuItemsTab() {
           />
         </div>
       ) : (
-        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-2xl overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-xl overflow-hidden">
           {/* Mobile List View (below md) */}
-          <div className="md:hidden divide-y divide-theme-faded flex-1 overflow-y-auto">
+          <div className="md:hidden divide-y divide-theme-faded lg:flex-1 lg:overflow-y-auto">
             {filteredItems.length === 0 ? (
               <div className="p-8 text-center text-secondary text-sm">
                 No items match your filters.

@@ -11,7 +11,7 @@ import DeleteConfirmDialog from "../modals/DeleteConfirmDialog";
 import ActionsMenu from "./ActionsMenu";
 import { getImageUrl } from "../../../utils/getImageUrl";
 
-export default function CategoriesTab() {
+export default function CategoriesTab({ tabBar }) {
   const navigate = useNavigate();
   const { categories, menuItems, deleteCategory, updateCategory } = useMenuStore();
   const [showForm, setShowForm] = useState(false);
@@ -71,23 +71,20 @@ export default function CategoriesTab() {
   };
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col h-full">
-      {/* Top Header & Actions */}
-      <div className="flex-none mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <p className="text-sm text-secondary">
-            Organize your menu items into categories. Select up to 5 top categories to feature on your customer ordering portal.
-          </p>
-          <div className="flex items-center gap-2 mt-2">
-            <span className="text-xs px-2.5 py-1 rounded-md font-medium bg-surface-raised text-theme border border-theme inline-flex items-center gap-1.5 font-mono-tabular">
-              <Star size={13} className="text-[#c27803]" strokeWidth={1.75} />
-              Top categories: {topCategoryCount} / 5 selected
-            </span>
-          </div>
+    <div className="flex-1 min-h-0 flex flex-col lg:h-full">
+      {/* Single Row: Left Tab Buttons · Right Badge & Action */}
+      <div className="flex-none mb-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        {tabBar}
+
+        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5">
+          <span className="text-xs px-2.5 py-1.5 rounded-lg font-medium bg-surface text-theme border border-theme inline-flex items-center gap-1.5 font-mono-tabular">
+            <Star size={13} className="text-[#c27803]" strokeWidth={1.75} />
+            Top categories: {topCategoryCount} / 5 selected
+          </span>
+          <Button className="w-full sm:w-auto justify-center" onClick={() => { setEditCategory(null); setShowForm(true); }}>
+            <Plus size={16} /> Add Category
+          </Button>
         </div>
-        <Button onClick={() => { setEditCategory(null); setShowForm(true); }}>
-          <Plus size={16} /> Add Category
-        </Button>
       </div>
 
       {!categories.length ? (
@@ -100,9 +97,9 @@ export default function CategoriesTab() {
           />
         </div>
       ) : (
-        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-2xl overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-xl overflow-hidden">
           {/* Mobile List View */}
-          <div className="md:hidden divide-y divide-theme-faded flex-1 overflow-y-auto">
+          <div className="md:hidden divide-y divide-theme-faded lg:flex-1 lg:overflow-y-auto">
             {paginatedCategories.map((category) => (
               <div key={category.id} className="p-4 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0 flex-1">
