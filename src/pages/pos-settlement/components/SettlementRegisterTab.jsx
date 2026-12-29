@@ -165,7 +165,7 @@ export default function SettlementRegisterTab({
           <select
             value={paymentFilter}
             onChange={(e) => setPaymentFilter(e.target.value)}
-            className="px-3 py-2 text-xs rounded-xl bg-surface border border-theme text-theme focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer font-medium"
+            className="flex-1 sm:flex-initial px-3 py-2 text-xs rounded-xl bg-surface border border-theme text-theme focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer font-medium"
           >
             <option value="all">All Payment Modes</option>
             <option value="cash">Cash Only</option>
@@ -177,7 +177,7 @@ export default function SettlementRegisterTab({
           {/* Export Button */}
           <button
             onClick={handleExportCSV}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface border border-theme hover:bg-theme text-theme text-xs font-semibold transition-colors cursor-pointer shadow-xs"
+            className="flex-1 sm:flex-initial justify-center inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface border border-theme hover:bg-theme text-theme text-xs font-semibold transition-colors cursor-pointer shadow-xs"
           >
             <FileSpreadsheet size={15} className="text-emerald-600" />
             <span>Export CSV</span>
@@ -207,9 +207,52 @@ export default function SettlementRegisterTab({
         </div>
       </div>
 
-      {/* Data Table */}
+      {/* Data Table / Mobile Settlement Cards */}
       <div className="bg-surface rounded-2xl border border-theme shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Settlement List */}
+        <div className="md:hidden divide-y divide-theme-faded">
+          {filteredSessions.length === 0 ? (
+            <div className="p-8 text-center text-secondary text-xs">
+              No completed settlements found for the selected filter.
+            </div>
+          ) : (
+            filteredSessions.map((session) => {
+              const d = new Date(session.paidAt || session.closedAt || session.updatedAt || Date.now());
+              const formattedD = d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+              const formattedT = d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+              const method = (session.paymentMethod || "cash").toLowerCase();
+
+              return (
+                <div key={session.id || session._id} className="p-4 space-y-2 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-sm text-theme">{session.sessionNumber || "—"} · {getTableName(session.tableId)}</p>
+                      <p className="text-secondary mt-0.5">{formattedD}, {formattedT}</p>
+                    </div>
+                    <span className="text-sm font-bold font-mono text-theme shrink-0">
+                      {formatCurrency(session.total || 0)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 flex-wrap pt-1">
+                    <span className="text-secondary">
+                      {session.customerMobile ? `+91 ${session.customerMobile}` : "Counter Guest"} · <strong className="uppercase text-theme">{method}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onReprintReceipt(session)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-theme bg-surface hover:bg-surface-raised text-theme font-semibold cursor-pointer"
+                    >
+                      <Printer size={13} />
+                      <span>Receipt</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-theme/50 border-b border-theme text-secondary font-semibold uppercase tracking-wider text-[11px]">
               <tr>

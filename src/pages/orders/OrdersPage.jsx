@@ -31,8 +31,8 @@ function SummaryCards() {
     .reduce((sum, o) => sum + (o.total || 0), 0);
 
   return (
-    <div className="bg-surface rounded-2xl border border-theme grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-theme-faded shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-      <div className="px-5 py-3.5">
+    <div className="bg-surface rounded-2xl border border-theme grid grid-cols-2 lg:grid-cols-4 overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+      <div className="px-4 sm:px-5 py-3.5 border-b border-r lg:border-b-0 border-theme-faded">
         <div className="flex items-center gap-1.5">
           <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
           <p className="text-xs text-secondary">Pending orders</p>
@@ -42,7 +42,7 @@ function SummaryCards() {
         </p>
       </div>
 
-      <div className="px-5 py-3.5">
+      <div className="px-4 sm:px-5 py-3.5 border-b lg:border-b-0 lg:border-r border-theme-faded">
         <div className="flex items-center gap-1.5">
           <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
           <p className="text-xs text-secondary">In kitchen</p>
@@ -52,14 +52,14 @@ function SummaryCards() {
         </p>
       </div>
 
-      <div className="px-5 py-3.5">
+      <div className="px-4 sm:px-5 py-3.5 border-r border-theme-faded">
         <p className="text-xs text-secondary">Active tables</p>
         <p className="text-xl sm:text-2xl font-medium font-mono-tabular text-theme mt-1">
           {sessions.length}
         </p>
       </div>
 
-      <div className="px-5 py-3.5">
+      <div className="px-4 sm:px-5 py-3.5">
         <p className="text-xs text-secondary">Today&apos;s revenue</p>
         <p className="text-xl sm:text-2xl font-medium font-mono-tabular text-theme mt-1">
           {formatCurrency(todayRevenue)}

@@ -127,23 +127,25 @@ export default function MenuItemsTab() {
   return (
     <div className="flex-1 min-h-0 flex flex-col h-full">
       {/* Top Controls Bar */}
-      <div className="flex-none mb-4 flex flex-col sm:flex-row items-start gap-3">
+      <div className="flex-none mb-4 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
         <div className="flex-1 w-full">
           <SearchInput value={search} onChange={setSearch} placeholder="Search items..." maxLength={60} showCount />
         </div>
         
-        <Button variant="secondary" onClick={handleOpenFilters}>
-          <Filter size={16} /> Filters
-          {activeFiltersCount > 0 && (
-            <span className="ml-1 px-1.5 py-0.5 bg-primary text-white text-xs rounded-full">
-              {activeFiltersCount}
-            </span>
-          )}
-        </Button>
-        
-        <Button onClick={() => { setEditItem(null); setShowForm(true); }}>
-          <Plus size={16} /> Add Item
-        </Button>
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <Button variant="secondary" className="flex-1 sm:flex-initial" onClick={handleOpenFilters}>
+            <Filter size={16} /> Filters
+            {activeFiltersCount > 0 && (
+              <span className="ml-1 px-1.5 py-0.5 bg-primary text-white text-xs rounded-full">
+                {activeFiltersCount}
+              </span>
+            )}
+          </Button>
+          
+          <Button className="flex-1 sm:flex-initial" onClick={() => { setEditItem(null); setShowForm(true); }}>
+            <Plus size={16} /> Add Item
+          </Button>
+        </div>
       </div>
 
       {hasFilters && (
@@ -165,7 +167,87 @@ export default function MenuItemsTab() {
         </div>
       ) : (
         <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-2xl overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
+          {/* Mobile List View (below md) */}
+          <div className="md:hidden divide-y divide-theme-faded flex-1 overflow-y-auto">
+            {filteredItems.length === 0 ? (
+              <div className="p-8 text-center text-secondary text-sm">
+                No items match your filters.
+              </div>
+            ) : (
+              paginatedItems.map((item) => {
+                const isZeroPrice = !item.price || Number(item.price) === 0;
+                return (
+                  <div
+                    key={item.id}
+                    className={`p-4 flex items-start justify-between gap-3 ${
+                      isZeroPrice ? "bg-amber-500/5" : ""
+                    }`}
+                  >
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <div className="w-12 h-12 rounded-xl bg-surface-raised flex items-center justify-center text-secondary shrink-0 overflow-hidden border border-theme">
+                        {item.image || item.imageUrl ? (
+                          <img
+                            src={getImageUrl(item.image || item.imageUrl)}
+                            alt={item.name}
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                            }}
+                          />
+                        ) : (
+                          <UtensilsCrossed size={16} strokeWidth={1.5} />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-medium text-sm text-theme truncate">{item.name}</span>
+                          {item.hasVariants && item.variants?.length > 0 && (
+                            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-surface-raised border border-theme text-secondary">
+                              Portions
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-secondary mt-0.5 truncate">{getCategoryName(item.categoryId)}</p>
+                        <div className="flex items-center gap-3 mt-1.5 flex-wrap text-xs">
+                          <span className="font-medium font-mono-tabular text-theme">
+                            {item.hasVariants && item.variants?.length > 0
+                              ? `₹${Math.min(...item.variants.map((v) => Number(v.price) || 0))}+`
+                              : `₹${item.price || 0}`}
+                          </span>
+                          <span className={`inline-flex items-center gap-1 font-medium ${item.status === "available" ? "text-[#16a34a]" : "text-muted"}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${item.status === "available" ? "bg-[#16a34a]" : "bg-theme-strong"}`} />
+                            {item.status === "available" ? "Available" : "Unavailable"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleTogglePopular(item)}
+                        aria-label={item.isPopular ? `Remove ${item.name} from popular items` : `Mark ${item.name} as popular`}
+                        className="p-2 rounded-lg hover:bg-surface-raised transition-colors cursor-pointer"
+                      >
+                        <Star
+                          size={16}
+                          className={item.isPopular ? "text-[#c27803]" : "text-muted"}
+                          fill={item.isPopular ? "currentColor" : "none"}
+                        />
+                      </button>
+                      <ActionsMenu
+                        onEdit={() => { setEditItem(item); setShowForm(true); }}
+                        onToggle={() => handleToggleStatus(item)}
+                        onDelete={() => setDeleteItem(item)}
+                      />
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div className="hidden md:block flex-1 min-h-0 overflow-y-auto overflow-x-auto">
             <table className="w-full text-sm border-collapse text-left">
               <thead className="bg-surface-raised border-b border-theme sticky top-0 z-10">
                 <tr>

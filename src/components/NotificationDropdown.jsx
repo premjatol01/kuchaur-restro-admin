@@ -116,7 +116,7 @@ export default function NotificationDropdown() {
 
       {/* Dropdown Popover */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-surface rounded-2xl border border-theme shadow-[0_8px_24px_rgba(0,0,0,0.08)] z-50 overflow-hidden">
+        <div className="fixed inset-x-3 top-16 sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 bg-surface rounded-2xl border border-theme shadow-[0_8px_24px_rgba(0,0,0,0.08)] z-50 overflow-hidden">
           {/* Header */}
           <div className="px-4 py-3 border-b border-theme flex items-center justify-between bg-surface">
             <div className="flex items-center gap-2">

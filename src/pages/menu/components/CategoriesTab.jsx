@@ -101,7 +101,53 @@ export default function CategoriesTab() {
         </div>
       ) : (
         <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-2xl overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
+          {/* Mobile List View */}
+          <div className="md:hidden divide-y divide-theme-faded flex-1 overflow-y-auto">
+            {paginatedCategories.map((category) => (
+              <div key={category.id} className="p-4 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="w-11 h-11 rounded-xl bg-surface-raised border border-theme flex items-center justify-center text-secondary shrink-0 overflow-hidden">
+                    {category.image || category.imageUrl ? (
+                      <img src={getImageUrl(category.image || category.imageUrl)} alt={category.name} className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+                    ) : (
+                      <Folder size={16} strokeWidth={1.5} />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-sm text-theme truncate">{category.name}</p>
+                    <div className="flex items-center gap-3 mt-1 text-xs">
+                      <span className="font-mono-tabular text-secondary">{getItemCount(category.id)} items</span>
+                      <span className={`inline-flex items-center gap-1 font-medium ${category.status === "active" ? "text-[#16a34a]" : "text-muted"}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${category.status === "active" ? "bg-[#16a34a]" : "bg-theme-strong"}`} />
+                        {category.status === "active" ? "Active" : "Inactive"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleTop(category)}
+                    aria-label={category.isTopCategory ? "Remove from Top 5 Categories" : "Select as Top 5"}
+                    className={`p-2 rounded-lg border transition-colors cursor-pointer ${
+                      category.isTopCategory
+                        ? "bg-primary-light text-primary border-primary/20"
+                        : "bg-surface text-muted border-theme"
+                    }`}
+                  >
+                    <Star size={14} className={category.isTopCategory ? "fill-current" : ""} />
+                  </button>
+                  <ActionsMenu
+                    onEdit={() => { setEditCategory(category); setShowForm(true); }}
+                    onToggle={() => handleToggleStatus(category)}
+                    onDelete={() => setDeleteCategoryData(category)}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block flex-1 min-h-0 overflow-y-auto overflow-x-auto">
             <table className="w-full text-sm border-collapse text-left">
               <thead className="bg-surface-raised border-b border-theme sticky top-0 z-10">
                 <tr>

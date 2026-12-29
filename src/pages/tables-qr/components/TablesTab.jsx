@@ -169,17 +169,17 @@ import { downloadQRCode, downloadAllQRCodes } from "../utils/qrDownload";
         </div>
 
         {/* Action Bar - Row 2: Table Actions */}
-        <div className="flex-none mb-4 flex flex-wrap items-center justify-end gap-3">
+        <div className="flex-none mb-4 flex flex-wrap items-center justify-start sm:justify-end gap-2 sm:gap-3">
           {/* Action buttons */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <Button variant="secondary" disabled={!assignedPairs.length || downloadingAll} onClick={handleDownloadAll}>
+          <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+            <Button variant="secondary" className="flex-1 sm:flex-initial" disabled={!assignedPairs.length || downloadingAll} onClick={handleDownloadAll}>
               {downloadingAll ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-              {downloadingAll ? "Preparing ZIP..." : "Download All QR Codes"}
+              {downloadingAll ? "Preparing ZIP..." : "Download QR ZIP"}
             </Button>
-            <Button variant="secondary" onClick={handleOpenBulkAdd}>
-              <Layers size={16} /> Bulk Add Tables
+            <Button variant="secondary" className="flex-1 sm:flex-initial" onClick={handleOpenBulkAdd}>
+              <Layers size={16} /> Bulk Add
             </Button>
-            <Button onClick={handleOpenAddTable}>
+            <Button className="w-full sm:w-auto" onClick={handleOpenAddTable}>
               <Plus size={16} /> Add Table
             </Button>
           </div>
@@ -238,7 +238,58 @@ import { downloadQRCode, downloadAllQRCodes } from "../utils/qrDownload";
             </div>
           ) : (
             <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-2xl overflow-hidden">
-              <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
+              {/* Mobile Table Rows (below md) */}
+              <div className="md:hidden divide-y divide-theme-faded flex-1 overflow-y-auto">
+                {filteredTables.length === 0 ? (
+                  <div className="p-8 text-center text-secondary text-sm">
+                    No tables match your filters.
+                  </div>
+                ) : (
+                  paginatedTables.map((table) => {
+                    const qr = getQRInfo(table.qrCodeId);
+                    return (
+                      <div key={table.id} className="p-4 flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-medium text-sm font-mono-tabular text-theme">
+                              {formatTableName(table.tableNo || table.tableId)}
+                            </span>
+                            <span className={`inline-flex items-center gap-1 text-xs font-medium ${table.status === "active" ? "text-[#16a34a]" : "text-muted"}`}>
+                              <span className={`w-1.5 h-1.5 rounded-full ${table.status === "active" ? "bg-[#16a34a]" : "bg-theme-strong"}`} />
+                              {table.status === "active" ? "Active" : "Inactive"}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 flex-wrap text-xs">
+                            {qr ? (
+                              <span className="inline-flex items-center gap-1 text-theme font-medium">
+                                <QrCode size={13} strokeWidth={1.5} className="text-primary" /> {qr.name}
+                              </span>
+                            ) : (
+                              <span className="text-muted">QR not assigned</span>
+                            )}
+                            {qr && <QRTypeBadge templateId={qr.templateId} type={qr.type} />}
+                          </div>
+                        </div>
+
+                        <div className="shrink-0">
+                          <TableActions
+                            table={table}
+                            qr={qr}
+                            downloading={downloadingId === table.id}
+                            onEdit={() => { setEditTable(table); setShowForm(true); }}
+                            onAssign={() => setAssignQR(table)}
+                            onDownload={() => handleDownloadOne(table, qr)}
+                            onToggle={() => handleToggleStatus(table)}
+                            onDelete={() => setDeleteTable(table)}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="hidden md:block flex-1 min-h-0 overflow-y-auto overflow-x-auto">
                 <table className="w-full text-sm border-collapse text-left">
                   <thead className="bg-surface-raised border-b border-theme sticky top-0 z-10">
                     <tr>

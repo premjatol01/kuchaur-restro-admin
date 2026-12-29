@@ -118,51 +118,84 @@ export default function ActiveOrdersTab() {
       ) : filteredOrders.length === 0 ? (
         <div className="p-8 text-center text-secondary">No orders match your filters.</div>
       ) : (
-        <div className="overflow-x-auto border border-theme rounded-lg">
-          <table className="w-full text-sm">
-            <thead className="bg-primary-light/30 border-b border-theme">
-              <tr>
-                <th className="text-left px-4 py-3 font-medium text-theme">Order</th>
-                <th className="text-left px-4 py-3 font-medium text-theme">Table</th>
-                <th className="text-left px-4 py-3 font-medium text-theme">Items</th>
-                <th className="text-left px-4 py-3 font-medium text-theme">Amount</th>
-                <th className="text-left px-4 py-3 font-medium text-theme">Customer</th>
-                <th className="text-left px-4 py-3 font-medium text-theme">Time</th>
-                <th className="text-left px-4 py-3 font-medium text-theme">Status</th>
-                <th className="text-right px-4 py-3 font-medium text-theme">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredOrders.map((order) => (
-                <tr key={order.id} className="border-b border-theme last:border-0 hover:bg-primary-light/10">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-theme">{order.orderNumber}</span>
-                      {order.source === "manual" && (
-                        <span className="text-xs bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded">Manual</span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-theme">{getTableName(order.tableId)}</td>
-                  <td className="px-4 py-3 text-theme">{order.items.reduce((sum, i) => sum + i.quantity, 0)}</td>
-                  <td className="px-4 py-3 font-medium text-theme">₹{order.total}</td>
-                  <td className="px-4 py-3 text-secondary">{order.customer?.mobile || "—"}</td>
-                  <td className="px-4 py-3 text-secondary">
-                    {new Date(order.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`text-xs px-2 py-1 rounded-full font-medium ${STATUS_COLORS[order.status]}`}>
-                      {STATUS_LABELS[order.status]}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <button onClick={() => setViewOrder(order)} className="text-primary hover:underline text-sm">View</button>
-                  </td>
+        <>
+          {/* Mobile Cards View */}
+          <div className="md:hidden border border-theme rounded-2xl divide-y divide-theme-faded bg-surface overflow-hidden">
+            {filteredOrders.map((order) => (
+              <div key={order.id} className="p-4 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-medium text-sm font-mono-tabular text-theme">{order.orderNumber}</span>
+                    {order.source === "manual" && (
+                      <span className="text-[11px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded">Manual</span>
+                    )}
+                  </div>
+                  <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium shrink-0 ${STATUS_COLORS[order.status]}`}>
+                    {STATUS_LABELS[order.status]}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs text-secondary">
+                  <span>{getTableName(order.tableId)} · {order.items.reduce((sum, i) => sum + i.quantity, 0)} items</span>
+                  <span className="font-semibold font-mono-tabular text-theme text-sm">₹{order.total}</span>
+                </div>
+                <div className="flex items-center justify-between pt-1 text-xs">
+                  <span className="text-secondary">
+                    {order.customer?.mobile || "Walk-in"} · {new Date(order.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                  <button type="button" onClick={() => setViewOrder(order)} className="text-primary font-semibold hover:underline cursor-pointer">
+                    View details →
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto border border-theme rounded-lg">
+            <table className="w-full text-sm">
+              <thead className="bg-primary-light/30 border-b border-theme">
+                <tr>
+                  <th className="text-left px-4 py-3 font-medium text-theme">Order</th>
+                  <th className="text-left px-4 py-3 font-medium text-theme">Table</th>
+                  <th className="text-left px-4 py-3 font-medium text-theme">Items</th>
+                  <th className="text-left px-4 py-3 font-medium text-theme">Amount</th>
+                  <th className="text-left px-4 py-3 font-medium text-theme">Customer</th>
+                  <th className="text-left px-4 py-3 font-medium text-theme">Time</th>
+                  <th className="text-left px-4 py-3 font-medium text-theme">Status</th>
+                  <th className="text-right px-4 py-3 font-medium text-theme">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {filteredOrders.map((order) => (
+                  <tr key={order.id} className="border-b border-theme last:border-0 hover:bg-primary-light/10">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-theme">{order.orderNumber}</span>
+                        {order.source === "manual" && (
+                          <span className="text-xs bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded">Manual</span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-theme">{getTableName(order.tableId)}</td>
+                    <td className="px-4 py-3 text-theme">{order.items.reduce((sum, i) => sum + i.quantity, 0)}</td>
+                    <td className="px-4 py-3 font-medium text-theme">₹{order.total}</td>
+                    <td className="px-4 py-3 text-secondary">{order.customer?.mobile || "—"}</td>
+                    <td className="px-4 py-3 text-secondary">
+                      {new Date(order.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`text-xs px-2 py-1 rounded-full font-medium ${STATUS_COLORS[order.status]}`}>
+                        {STATUS_LABELS[order.status]}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <button onClick={() => setViewOrder(order)} className="text-primary hover:underline text-sm">View</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {viewOrder && (

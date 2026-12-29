@@ -322,7 +322,7 @@ export default function OffersPromosPage() {
 
   if (loading && !loaded) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-16 space-y-3 h-[calc(100vh-7rem)]">
+      <div className="flex-1 flex flex-col items-center justify-center p-8 sm:p-16 space-y-3 min-h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-7rem)]">
         <div className="inline-block w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3" />
         <p className="text-sm text-secondary">Loading offers from server...</p>
       </div>
@@ -330,7 +330,7 @@ export default function OffersPromosPage() {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-7rem)]">
+    <div className="flex flex-col min-h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-7rem)]">
       {/* Top Filter Bar */}
       <div className="flex-none mb-3">
         <div className="flex flex-col sm:flex-row items-start gap-3">

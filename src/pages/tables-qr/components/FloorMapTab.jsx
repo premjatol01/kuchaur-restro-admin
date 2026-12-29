@@ -203,7 +203,7 @@ import { ORDER_FIELD_LIMITS } from "../../orders/utils/orderValidation";
     };
 
     return (
-        <div className="flex-1 flex flex-col min-h-0 h-full space-y-4">
+        <div className="flex-1 flex flex-col min-h-0 lg:h-full space-y-4">
           {/* ─── 1. TOP METRICS BAR ────────────────────────────────────────── */}
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 shrink-0">
             <button
@@ -346,9 +346,10 @@ import { ORDER_FIELD_LIMITS } from "../../orders/utils/orderValidation";
             </div>
 
             {/* Right: Take Order */}
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
               <Button
                 size="md"
+                className="w-full sm:w-auto justify-center"
                 onClick={() => {
                   setManualOrderTableId("");
                   setIsManualOrderOpen(true);
@@ -361,7 +362,7 @@ import { ORDER_FIELD_LIMITS } from "../../orders/utils/orderValidation";
           </div>
 
             {/* ─── 3. INTERACTIVE FLOOR MAP GRID ────────────────────────────── */}
-              <div className="flex-1 min-h-0 overflow-y-auto pr-1.5">
+              <div className="flex-1 min-h-0 lg:overflow-y-auto lg:pr-1.5">
                 {filteredTables.length === 0 ? (
                   <div className="bg-surface rounded-2xl border border-theme p-12 text-center my-8 max-w-md mx-auto">
                     <div className="w-11 h-11 rounded-xl bg-surface-raised border border-theme text-secondary flex items-center justify-center mx-auto mb-3">

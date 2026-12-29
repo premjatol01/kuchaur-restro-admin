@@ -179,7 +179,7 @@ export default function ReviewsPage() {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-7rem)]">
+    <div className="flex flex-col min-h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-7rem)]">
       {/* Top Header Row: Info Line & Filter Button */}
       <div className="flex-none mb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-surface border border-theme rounded-xl text-[13px] text-secondary flex-1">

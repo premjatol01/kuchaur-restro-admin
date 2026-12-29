@@ -105,19 +105,19 @@ export default function RestaurantProfilePage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col lg:flex-row gap-5">
-        {/* Sidebar nav */}
+      <div className="flex flex-col lg:flex-row gap-4 lg:gap-5">
+        {/* Horizontal Pill Strip on Mobile, Vertical Sidebar on Desktop */}
         <aside className="lg:w-60 flex-shrink-0">
-          <nav className="bg-surface rounded-2xl border border-theme p-1.5 space-y-0.5">
+          <nav className="bg-surface rounded-2xl border border-theme p-1.5 flex lg:flex-col overflow-x-auto scrollbar-none gap-1 lg:gap-0.5">
             {TABS.map(({ id, label, icon: Icon }) => {
               const isActive = activeTab === id;
               return (
                 <button
                   key={id}
                   onClick={() => handleTabChange(id)}
-                  className={`w-full flex items-center gap-2.5 text-left px-3 py-2.5 rounded-xl text-[13px] transition-colors cursor-pointer ${
+                  className={`shrink-0 lg:w-full flex items-center gap-2 text-left px-3 py-2 lg:py-2.5 rounded-xl text-xs lg:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
                     isActive
-                      ? "bg-surface-raised text-theme font-medium shadow-[inset_2px_0_0_var(--color-primary)]"
+                      ? "bg-surface-raised text-theme font-medium"
                       : "text-secondary hover:text-theme hover:bg-surface-raised/60"
                   }`}
                 >

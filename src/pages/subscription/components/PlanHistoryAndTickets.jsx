@@ -68,7 +68,53 @@ export default function PlanHistoryAndTickets({ history = [], tickets = [], onVi
               <p className="text-xs text-secondary mt-1">Your payment requests and renewals will show here.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto border border-theme rounded-xl">
+            <>
+              {/* Mobile History Rows */}
+              <div className="md:hidden border border-theme rounded-xl divide-y divide-theme-faded bg-surface overflow-hidden">
+                {history.map((req) => {
+                  const isPending = req.status === "pending";
+                  const isConfirmed = req.status === "confirmed" || req.status === "approved";
+                  return (
+                    <div key={req._id || req.id} className="p-4 space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-theme text-sm truncate">{req.planName}</p>
+                          <p className="text-xs text-secondary">{req.durationDisplay || (req.durationDays ? `${req.durationDays} Days` : "—")}</p>
+                        </div>
+                        <span className="text-sm font-bold font-mono-tabular text-theme shrink-0">
+                          ₹{Number(req.amount || 0).toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
+                        <span className="text-secondary">{formatDate(req.requestedAt || req.createdAt)}</span>
+                        {isPending ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-800">
+                            <Clock size={11} /> Pending
+                          </span>
+                        ) : isConfirmed ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-semibold bg-green-100 text-green-700">
+                            <CheckCircle size={11} /> Confirmed
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-semibold bg-red-100 text-red-700">
+                            <XCircle size={11} /> Rejected
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pt-1 text-xs">
+                        <span className="text-secondary font-mono truncate">{req.transactionRef || "No UTR ref"}</span>
+                        {(req.screenshotUrl || req.screenshot?.url || req.screenshot?.dataUrl) && (
+                          <Button size="sm" variant="ghost" onClick={() => onViewScreenshot(req)}>
+                            <Eye size={13} /> Receipt
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto border border-theme rounded-xl">
               <table className="w-full text-sm">
                 <thead className="bg-primary-light/20 border-b border-theme text-xs font-semibold text-secondary">
                   <tr>
@@ -135,6 +181,7 @@ export default function PlanHistoryAndTickets({ history = [], tickets = [], onVi
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       )}

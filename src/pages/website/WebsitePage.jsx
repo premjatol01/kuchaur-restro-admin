@@ -115,12 +115,12 @@ export default function WebsitePage() {
     <div
       className={
         activeTab === "inquiries"
-          ? "flex flex-col h-[calc(100vh-7rem)] space-y-3.5 overflow-hidden"
+          ? "flex flex-col min-h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-7rem)] space-y-3.5 lg:overflow-hidden"
           : "space-y-4"
       }
     >
       {/* Status Card */}
-      <div className="flex-none bg-surface border border-theme rounded-2xl p-5">
+      <div className="flex-none bg-surface border border-theme rounded-2xl p-4 sm:p-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-2">
             <div className="flex items-center gap-2 flex-wrap">
@@ -142,7 +142,7 @@ export default function WebsitePage() {
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs text-secondary">Website URL</span>
-              <code className="text-xs font-mono-tabular text-theme bg-surface-raised border border-theme px-2.5 py-1 rounded-lg">{websiteUrl}</code>
+              <code className="text-xs font-mono-tabular text-theme bg-surface-raised border border-theme px-2.5 py-1 rounded-lg break-all max-w-full">{websiteUrl}</code>
               {restaurantSlug && (
                 <>
                   <button
@@ -165,7 +165,7 @@ export default function WebsitePage() {
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center flex-wrap gap-2">
             <Button
               variant="secondary"
               size="sm"
@@ -204,7 +204,7 @@ export default function WebsitePage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex-none inline-flex gap-1 bg-surface-raised border border-theme p-1 rounded-xl w-fit">
+      <div className="flex-none flex overflow-x-auto scrollbar-none gap-1 bg-surface-raised border border-theme p-1 rounded-xl w-full sm:w-fit">
         <button
           onClick={() => setActiveTab("builder")}
           className={`flex items-center gap-2 px-3.5 py-1.5 text-[13px] font-medium rounded-lg transition-colors cursor-pointer ${activeTab === "builder"

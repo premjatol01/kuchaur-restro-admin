@@ -91,16 +91,16 @@ export default function LiveCounterTab({
         </div>
 
         {/* Section and Filter Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 overflow-x-auto scrollbar-none pb-1 sm:pb-0">
           {sections.length > 2 && (
-            <div className="flex items-center gap-1 bg-theme p-1 rounded-xl border border-theme">
+            <div className="flex items-center gap-1 bg-surface-raised p-1 rounded-xl border border-theme overflow-x-auto scrollbar-none max-w-full">
               {sections.map((sec) => (
                 <button
                   key={sec}
                   onClick={() => setSelectedSection(sec)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     selectedSection === sec
-                      ? "bg-surface text-primary shadow-xs"
+                      ? "bg-surface text-primary border border-theme"
                       : "text-secondary hover:text-theme"
                   }`}
                 >
@@ -112,13 +112,13 @@ export default function LiveCounterTab({
 
           <button
             onClick={onToggleUrgentFilter}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
               filterUrgentOnly
-                ? "bg-amber-500 text-white shadow-xs"
+                ? "bg-amber-600 text-white"
                 : "bg-surface border border-theme text-secondary hover:text-theme"
             }`}
           >
-            <BellRing size={13} className={filterUrgentOnly ? "animate-bounce" : ""} />
+            <BellRing size={13} />
             <span>Bills Requested</span>
           </button>
         </div>
@@ -163,10 +163,10 @@ export default function LiveCounterTab({
             return (
               <div
                 key={session.id || session._id}
-                className={`bg-surface rounded-2xl border p-4.5 shadow-xs flex flex-col justify-between transition-all duration-200 hover:shadow-md ${
+                className={`bg-surface rounded-2xl border p-4 flex flex-col justify-between transition-colors ${
                   isUrgent
-                    ? "border-amber-500/60 ring-1 ring-amber-500/20 bg-gradient-to-b from-amber-500/5 to-transparent"
-                    : "border-theme"
+                    ? "border-amber-500/60 bg-amber-500/5"
+                    : "border-theme hover:border-theme-strong"
                 }`}
               >
                 {/* Card Top: Table & Status Header */}
@@ -197,9 +197,9 @@ export default function LiveCounterTab({
                     </div>
 
                     {isUrgent && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500 text-white shadow-xs animate-pulse">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-700 dark:text-amber-400">
                         <BellRing size={12} />
-                        Bill Called
+                        Bill called
                       </span>
                     )}
                   </div>
@@ -226,10 +226,10 @@ export default function LiveCounterTab({
                 {/* Card Bottom: Total & Action Buttons */}
                 <div className="pt-2 space-y-3">
                   <div className="flex items-baseline justify-between">
-                    <span className="text-xs font-semibold text-secondary uppercase tracking-wider">
-                      Payable Amount
+                    <span className="text-xs font-medium text-secondary">
+                      Payable amount
                     </span>
-                    <span className="text-xl font-black text-theme font-mono">
+                    <span className="text-xl font-semibold text-theme font-mono-tabular">
                       {formatCurrency(session.total || 0)}
                     </span>
                   </div>

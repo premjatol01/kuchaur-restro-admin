@@ -15,19 +15,19 @@ export default function Drawer({ isOpen, onClose, title, children, size = "md" }
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <div className="absolute inset-0 bg-black/45" onClick={onClose} />
-      <div className={`relative bg-surface border-l border-theme w-full ${sizes[size]} max-w-lg h-full flex flex-col shadow-[0_8px_24px_rgba(0,0,0,0.12)]`}>
-        <div className="flex items-center justify-between px-6 py-4 border-b border-theme">
-          <h2 className="text-base font-medium text-theme">{title}</h2>
+      <div className={`relative bg-surface border-0 sm:border-l border-theme w-full ${sizes[size]} sm:max-w-lg h-dvh flex flex-col shadow-[0_8px_24px_rgba(0,0,0,0.12)]`}>
+        <div className="flex items-center justify-between px-4 py-3.5 sm:px-6 sm:py-4 border-b border-theme shrink-0">
+          <h2 className="text-base font-medium text-theme truncate pr-2">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close drawer"
-            className="p-1.5 text-muted hover:text-theme hover:bg-surface-raised rounded-lg transition-colors duration-150 cursor-pointer"
+            className="p-2 text-muted hover:text-theme hover:bg-surface-raised rounded-lg transition-colors duration-150 cursor-pointer shrink-0"
           >
             <X size={16} strokeWidth={1.5} />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto p-6">{children}</div>
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))]">{children}</div>
       </div>
     </div>
   );

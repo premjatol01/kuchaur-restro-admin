@@ -76,7 +76,40 @@ export default function CombosTab() {
         </div>
       ) : (
         <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-2xl overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
+          {/* Mobile List View */}
+          <div className="md:hidden divide-y divide-theme-faded flex-1 overflow-y-auto">
+            {paginatedCombos.map((combo) => (
+              <div key={combo.id} className="p-4 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="w-11 h-11 rounded-xl bg-surface-raised border border-theme flex items-center justify-center text-secondary shrink-0 overflow-hidden">
+                    {combo.image || combo.imageUrl ? (
+                      <img src={getImageUrl(combo.image || combo.imageUrl)} alt={combo.name} className="w-full h-full object-cover rounded-xl" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+                    ) : (
+                      <Package size={16} strokeWidth={1.5} />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-sm text-theme truncate">{combo.name}</p>
+                    <div className="flex items-center gap-2.5 mt-1 text-xs flex-wrap">
+                      <span className="font-medium font-mono-tabular text-theme">₹{combo.price}</span>
+                      <span className="text-secondary font-mono-tabular">{getItemsCount(combo.itemIds)} items</span>
+                      <span className={`inline-flex items-center gap-1 font-medium ${combo.status === "available" ? "text-[#16a34a]" : "text-muted"}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${combo.status === "available" ? "bg-[#16a34a]" : "bg-theme-strong"}`} />
+                        {combo.status === "available" ? "Available" : "Unavailable"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <ActionsMenu
+                  onEdit={() => { setEditCombo(combo); setShowForm(true); }}
+                  onToggle={() => handleToggleStatus(combo)}
+                  onDelete={() => setDeleteComboData(combo)}
+                />
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block flex-1 min-h-0 overflow-y-auto overflow-x-auto">
             <table className="w-full text-sm border-collapse text-left">
               <thead className="bg-surface-raised border-b border-theme sticky top-0 z-10">
                 <tr>

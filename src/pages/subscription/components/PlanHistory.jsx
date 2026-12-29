@@ -31,9 +31,9 @@ export default function PlanHistory({ requests, onViewScreenshot }) {
   const sorted = [...requests].sort((a, b) => parseDate(b.requestedAt) - parseDate(a.requestedAt));
 
   return (
-    <div className="bg-surface rounded-xl border border-theme p-6 space-y-4">
+    <div className="bg-surface rounded-xl border border-theme p-4 sm:p-6 space-y-4">
       <div>
-        <h2 className="text-base font-semibold text-theme">Plan History</h2>
+        <h2 className="text-base font-semibold text-theme">Plan history</h2>
         <p className="text-sm text-secondary">All your past renewal requests and their review outcomes.</p>
       </div>
 
@@ -44,51 +44,88 @@ export default function PlanHistory({ requests, onViewScreenshot }) {
           description="Your renewal requests will appear here once you submit one."
         />
       ) : (
-        <div className="overflow-x-auto border border-theme rounded-lg">
-          <table className="w-full text-sm">
-            <thead className="bg-primary-light/30 border-b border-theme">
-              <tr>
-                <th className="text-left px-4 py-3 font-medium text-theme whitespace-nowrap">Requested On</th>
-                <th className="text-left px-4 py-3 font-medium text-theme whitespace-nowrap">Plan</th>
-                <th className="text-left px-4 py-3 font-medium text-theme whitespace-nowrap">Amount</th>
-                <th className="text-left px-4 py-3 font-medium text-theme whitespace-nowrap">UTR / Ref</th>
-                <th className="text-left px-4 py-3 font-medium text-theme whitespace-nowrap">Status</th>
-                <th className="text-left px-4 py-3 font-medium text-theme whitespace-nowrap">Remarks</th>
-                <th className="text-left px-4 py-3 font-medium text-theme whitespace-nowrap">Receipt</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sorted.map((request) => (
-                <tr
-                  key={request.id}
-                  className="border-b border-theme last:border-0 hover:bg-primary-light/10 align-middle"
-                >
-                  <td className="px-4 py-3 text-theme whitespace-nowrap">{formatDateTime(request.requestedAt)}</td>
-                  <td className="px-4 py-3 text-theme font-medium whitespace-nowrap">{request.planName || "—"}</td>
-                  <td className="px-4 py-3 text-theme whitespace-nowrap">{formatCurrency(request.amount)}</td>
-                  <td className="px-4 py-3 text-secondary">{request.transactionRef || "—"}</td>
-                  <td className="px-4 py-3">
-                    <StatusBadge status={request.status} />
-                  </td>
-                  <td className="px-4 py-3 text-secondary min-w-[12rem]">{getRemarks(request)}</td>
-                  <td className="px-4 py-3">
-                    {request.screenshot?.dataUrl && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => onViewScreenshot(request)}
-                        aria-label="View payment receipt"
-                      >
-                        <Eye size={13} />
-                        View
-                      </Button>
-                    )}
-                  </td>
+        <>
+          {/* Mobile List */}
+          <div className="md:hidden divide-y divide-theme-faded border border-theme rounded-xl overflow-hidden">
+            {sorted.map((request) => (
+              <div key={request.id} className="p-3.5 space-y-2.5 bg-surface">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-theme truncate">{request.planName || "—"}</p>
+                    <p className="text-xs text-secondary mt-0.5">{formatDateTime(request.requestedAt)}</p>
+                  </div>
+                  <StatusBadge status={request.status} />
+                </div>
+                <div className="flex items-center justify-between text-xs gap-2">
+                  <span className="font-mono-tabular font-semibold text-theme">{formatCurrency(request.amount)}</span>
+                  <span className="text-secondary truncate">{request.transactionRef || "No UTR"}</span>
+                </div>
+                <p className="text-xs text-secondary leading-relaxed">{getRemarks(request)}</p>
+                {request.screenshot?.dataUrl && (
+                  <div className="pt-1">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="w-full justify-center"
+                      onClick={() => onViewScreenshot(request)}
+                      aria-label="View payment receipt"
+                    >
+                      <Eye size={13} />
+                      View receipt
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block overflow-x-auto border border-theme rounded-lg">
+            <table className="w-full text-sm">
+              <thead className="bg-surface-raised border-b border-theme">
+                <tr>
+                  <th className="text-left px-4 py-3 font-medium text-theme whitespace-nowrap">Requested on</th>
+                  <th className="text-left px-4 py-3 font-medium text-theme whitespace-nowrap">Plan</th>
+                  <th className="text-left px-4 py-3 font-medium text-theme whitespace-nowrap">Amount</th>
+                  <th className="text-left px-4 py-3 font-medium text-theme whitespace-nowrap">UTR / Ref</th>
+                  <th className="text-left px-4 py-3 font-medium text-theme whitespace-nowrap">Status</th>
+                  <th className="text-left px-4 py-3 font-medium text-theme whitespace-nowrap">Remarks</th>
+                  <th className="text-left px-4 py-3 font-medium text-theme whitespace-nowrap">Receipt</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-theme-faded">
+                {sorted.map((request) => (
+                  <tr
+                    key={request.id}
+                    className="hover:bg-surface-raised/50 align-middle"
+                  >
+                    <td className="px-4 py-3 text-theme whitespace-nowrap">{formatDateTime(request.requestedAt)}</td>
+                    <td className="px-4 py-3 text-theme font-medium whitespace-nowrap">{request.planName || "—"}</td>
+                    <td className="px-4 py-3 text-theme whitespace-nowrap font-mono-tabular">{formatCurrency(request.amount)}</td>
+                    <td className="px-4 py-3 text-secondary">{request.transactionRef || "—"}</td>
+                    <td className="px-4 py-3">
+                      <StatusBadge status={request.status} />
+                    </td>
+                    <td className="px-4 py-3 text-secondary min-w-[12rem]">{getRemarks(request)}</td>
+                    <td className="px-4 py-3">
+                      {request.screenshot?.dataUrl && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => onViewScreenshot(request)}
+                          aria-label="View payment receipt"
+                        >
+                          <Eye size={13} />
+                          View
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );

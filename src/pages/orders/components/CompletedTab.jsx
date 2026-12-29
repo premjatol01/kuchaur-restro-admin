@@ -128,7 +128,51 @@ export default function CompletedTab() {
         </div>
       ) : (
         <div className="flex-1 min-h-0 flex flex-col bg-surface border border-theme rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
+          {/* Mobile Completed Sessions List */}
+          <div className="md:hidden divide-y divide-theme-faded flex-1 overflow-y-auto">
+            {filteredSessions.length === 0 ? (
+              <div className="p-8 text-center text-sm text-muted">
+                No sessions match your filters
+              </div>
+            ) : (
+              paginatedSessions.map((session) => (
+                <div key={session.id} className="p-4 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-medium text-sm font-mono-tabular text-theme">{session.sessionNumber}</p>
+                      <p className="text-xs text-secondary mt-0.5">
+                        {getTableName(session.tableId)} · {session.orderIds.length} orders
+                      </p>
+                    </div>
+                    <span className="font-semibold font-mono-tabular text-sm text-theme">₹{session.total}</span>
+                  </div>
+                  <div className="flex items-center justify-between pt-1 text-xs">
+                    <span className="text-secondary">
+                      Closed {session.closedAt ? new Date(session.closedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}
+                    </span>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setReceiptSession(session)}
+                        className="text-secondary hover:text-theme font-medium cursor-pointer"
+                      >
+                        Slip
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setViewSession(session)}
+                        className="text-primary hover:underline font-semibold cursor-pointer"
+                      >
+                        View →
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="hidden md:block flex-1 min-h-0 overflow-y-auto overflow-x-auto">
             <table className="w-full text-sm border-collapse text-left">
               <thead className="bg-surface border-b border-theme sticky top-0 z-10">
                 <tr>

@@ -245,7 +245,7 @@ export default function SettingsPage() {
     <div className="max-w-4xl mx-auto space-y-6 pb-12 pt-2">
       {/* Main GST Control Section */}
       <section className="bg-surface rounded-2xl border border-theme overflow-hidden">
-        <div className="p-6 border-b border-theme bg-surface-raised/60">
+        <div className="p-4 sm:p-6 border-b border-theme bg-surface-raised/60">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-surface border border-theme flex items-center justify-center text-primary shrink-0 mt-0.5">
@@ -272,7 +272,7 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="p-6 space-y-6">
+        <div className="p-4 sm:p-6 space-y-6">
           {!gstEnabled ? (
             <div className="rounded-xl border border-dashed border-theme p-5 bg-surface/50 text-center space-y-2">
               <div className="w-10 h-10 rounded-full bg-theme/10 flex items-center justify-center mx-auto text-secondary">
@@ -354,7 +354,7 @@ export default function SettingsPage() {
                   })}
                 </div>
 
-                <div className="w-48">
+                <div className="w-full sm:w-48">
                   <div className="relative">
                     <input
                       type="number"
@@ -387,7 +387,7 @@ export default function SettingsPage() {
                     onClick={() => setChargeType("exclusive")}
                     className={`cursor-pointer rounded-xl p-4 border transition-colors ${
                       chargeType === "exclusive"
-                        ? "border-primary bg-surface-raised shadow-[inset_2px_0_0_var(--color-primary)]"
+                        ? "border-primary bg-primary-light/15"
                         : "border-theme bg-surface hover:border-theme-strong"
                     }`}
                   >
@@ -404,7 +404,7 @@ export default function SettingsPage() {
                     onClick={() => setChargeType("inclusive")}
                     className={`cursor-pointer rounded-xl p-4 border transition-colors ${
                       chargeType === "inclusive"
-                        ? "border-primary bg-surface-raised shadow-[inset_2px_0_0_var(--color-primary)]"
+                        ? "border-primary bg-primary-light/15"
                         : "border-theme bg-surface hover:border-theme-strong"
                     }`}
                   >
@@ -448,7 +448,7 @@ export default function SettingsPage() {
       </section>
 
       {/* Operations & Ordering Controls */}
-      <section className="bg-surface rounded-2xl border border-theme p-6 space-y-5">
+      <section className="bg-surface rounded-2xl border border-theme p-4 sm:p-6 space-y-5">
         <div className="flex items-center gap-3 pb-3 border-b border-theme">
           <div className="w-10 h-10 rounded-xl bg-surface-raised border border-theme flex items-center justify-center text-primary">
             <UtensilsCrossed size={18} strokeWidth={1.5} />
@@ -501,8 +501,8 @@ export default function SettingsPage() {
       </section>
 
       {/* Floor / Section Management */}
-      <section className="bg-surface rounded-2xl border border-theme p-6 space-y-5">
-        <div className="flex items-start justify-between gap-3 pb-3 border-b border-theme">
+      <section className="bg-surface rounded-2xl border border-theme p-4 sm:p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3 border-b border-theme">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl bg-surface-raised border border-theme flex items-center justify-center text-secondary shrink-0 mt-0.5">
               <Layers size={18} strokeWidth={1.5} />
@@ -603,11 +603,11 @@ export default function SettingsPage() {
       </section>
 
       {/* Save Button */}
-      <div className="flex justify-end pt-2">
+      <div className="flex sm:justify-end pt-2">
         <Button
           onClick={handleSave}
           disabled={saving}
-          className="flex items-center gap-2 px-6 py-2.5"
+          className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5"
         >
           <Save size={16} />
           {saving ? "Saving Changes..." : "Save Settings"}

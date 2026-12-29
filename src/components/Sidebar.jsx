@@ -103,7 +103,7 @@ export default function Sidebar({ mobileOpen = false, onClose }) {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 lg:static lg:z-auto flex flex-col h-screen bg-surface border-r border-theme transition-[width,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 ${
+        className={`fixed inset-y-0 left-0 z-50 lg:static lg:z-auto flex flex-col h-dvh bg-surface border-r border-theme transition-[width,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 ${
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         } ${collapsed ? "lg:w-16 w-64" : "w-64"}`}
       >

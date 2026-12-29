@@ -21,7 +21,7 @@ export default function MenuPage() {
 
   if (loading) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-12 text-center h-[calc(100vh-7rem)]">
+      <div className="flex-1 flex flex-col items-center justify-center p-6 sm:p-12 text-center min-h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-7rem)]">
         <div className="inline-block w-7 h-7 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
         <p className="text-sm text-secondary">Loading menu...</p>
       </div>
@@ -44,7 +44,7 @@ export default function MenuPage() {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-7rem)]">
+    <div className="flex flex-col min-h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-7rem)]">
       {/* Tabs Bar & Content Card */}
       <div className="flex-1 min-h-0 flex flex-col bg-surface rounded-2xl border border-theme overflow-hidden">
         <div className="flex-none flex items-center gap-1 px-4 py-2.5 border-b border-theme overflow-x-auto bg-surface-raised">

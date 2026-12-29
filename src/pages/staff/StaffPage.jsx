@@ -249,18 +249,18 @@ export default function StaffPage() {
                 showCount
               />
             </div>
-            <div className="flex items-center gap-2.5 flex-wrap">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full lg:w-auto">
               <Select
                 value={roleFilter}
                 onChange={setRoleFilter}
                 options={roleSelectOptions}
-                className="w-56 min-w-[210px]"
+                className="w-full sm:w-52"
               />
               <Select
                 value={statusFilter}
                 onChange={setStatusFilter}
                 options={statusSelectOptions}
-                className="w-48 min-w-[185px]"
+                className="w-full sm:w-44"
               />
               <Button
                 variant="primary"
@@ -268,7 +268,7 @@ export default function StaffPage() {
                   setEditingMember(null);
                   setShowInviteModal(true);
                 }}
-                className="shrink-0"
+                className="w-full sm:w-auto shrink-0"
               >
                 <UserPlus size={16} />
                 <span>Invite Team Member</span>
@@ -295,7 +295,56 @@ export default function StaffPage() {
             </div>
           ) : (
             <div className="bg-surface border border-theme rounded-2xl overflow-hidden">
-              <div className="w-full overflow-x-auto lg:overflow-x-visible">
+              {/* Mobile Staff Cards */}
+              <div className="md:hidden divide-y divide-theme-faded">
+                {filteredStaff.map((member) => {
+                  const isPending = member.status === "pending_activation";
+                  const isActive = member.status === "active";
+                  const roleObj = roles.find((r) => r.id === member.roleId);
+                  return (
+                    <div key={member.id || member._id} className="p-4 flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3 min-w-0 flex-1">
+                        <div className="w-9 h-9 rounded-lg bg-surface-raised border border-theme text-theme font-medium text-xs flex items-center justify-center shrink-0">
+                          {member.name.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-medium text-sm text-theme truncate">{member.name}</span>
+                            {member.isOwner && (
+                              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-primary-light text-primary">Owner</span>
+                            )}
+                          </div>
+                          <p className="text-xs text-secondary truncate mt-0.5">{member.email}</p>
+                          <div className="flex items-center gap-2 mt-2 flex-wrap">
+                            <span className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md font-medium border ${roleObj?.badgeColor || "bg-surface-raised text-theme border-theme"}`}>
+                              <Shield size={11} />
+                              {member.roleName}
+                            </span>
+                            <span className={`inline-flex items-center gap-1 text-xs font-medium ${isPending ? "text-[#c27803]" : isActive ? "text-[#16a34a]" : "text-muted"}`}>
+                              <span className={`w-1.5 h-1.5 rounded-full ${isPending ? "bg-[#c27803]" : isActive ? "bg-[#16a34a]" : "bg-theme-strong"}`} />
+                              {isPending ? "Pending" : isActive ? "Active" : "Suspended"}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <StaffActionsMenu
+                        member={member}
+                        isResending={resendingId === (member.id || member._id)}
+                        onViewDetails={(m) => setSelectedMember(m)}
+                        onEdit={(m) => {
+                          setEditingMember(m);
+                          setShowInviteModal(true);
+                        }}
+                        onResendActivation={(m) => handleResendActivation(m)}
+                        onToggleStatus={(m) => handleToggleStatus(m)}
+                        onDelete={(m) => handleDelete(m)}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block w-full overflow-x-auto lg:overflow-x-visible">
                 <table className="w-full text-xs text-left border-collapse">
                   <thead className="bg-surface-raised border-b border-theme sticky top-0 z-10">
                     <tr className="text-secondary font-medium text-[12px]">
