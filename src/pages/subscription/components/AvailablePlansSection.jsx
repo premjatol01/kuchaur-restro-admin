@@ -55,9 +55,9 @@ export default function AvailablePlansSection({
   });
 
   return (
-    <div id="available-packages-section" className="bg-surface rounded-2xl border border-theme p-4 sm:p-6 space-y-5 sm:space-y-6">
+    <div id="available-packages-section" className="space-y-5">
       {/* Header & Duration Selector Buttons */}
-      <div className="flex flex-col gap-4 border-b border-theme-faded pb-5">
+      <div className="flex flex-col gap-3.5">
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h2 className="text-base sm:text-lg font-semibold text-theme">Subscription Packages</h2>
@@ -83,7 +83,7 @@ export default function AvailablePlansSection({
         </div>
 
         {/* Duration / Payment Cycle Selector Buttons */}
-        <div className="flex items-center gap-1.5 p-1 bg-surface-raised border border-theme rounded-xl w-full sm:w-fit max-w-full overflow-x-auto scrollbar-none">
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
           {durationOptions.map((opt) => {
             const isSelected = selectedDuration === opt.key;
             return (
@@ -91,10 +91,10 @@ export default function AvailablePlansSection({
                 key={opt.key}
                 type="button"
                 onClick={() => setSelectedDuration(opt.key)}
-                className={`h-9 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`h-9 px-3.5 rounded-xl border text-xs font-medium inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
                   isSelected
-                    ? "bg-primary text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
-                    : "text-secondary hover:text-theme hover:bg-surface/70"
+                    ? "bg-primary text-white border-primary"
+                    : "bg-surface text-secondary border-theme hover:text-theme hover:bg-surface-raised"
                 }`}
               >
                 <span>{opt.label}</span>

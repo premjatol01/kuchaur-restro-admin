@@ -21,17 +21,17 @@ export default function PlanHistoryAndTickets({ history = [], tickets = [], onVi
   const [activeTab, setActiveTab] = useState("history"); // "history" | "tickets"
 
   return (
-    <div className="bg-surface rounded-2xl border border-theme overflow-hidden">
-      {/* Tabs Header */}
-      <div className="p-4 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-theme-faded">
-        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none w-full sm:w-auto">
+    <div className="space-y-3.5">
+      {/* Tabs Row */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
           <button
             type="button"
             onClick={() => setActiveTab("history")}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-1.5 h-9 px-3 sm:px-3.5 rounded-xl border text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === "history"
-                ? "bg-primary text-white"
-                : "text-secondary hover:text-theme hover:bg-surface-raised"
+                ? "bg-primary text-white border-primary"
+                : "bg-surface text-secondary border-theme hover:text-theme hover:bg-surface-raised"
             }`}
           >
             <History size={15} className="shrink-0" />
@@ -40,10 +40,10 @@ export default function PlanHistoryAndTickets({ history = [], tickets = [], onVi
           <button
             type="button"
             onClick={() => setActiveTab("tickets")}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-1.5 h-9 px-3 sm:px-3.5 rounded-xl border text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === "tickets"
-                ? "bg-primary text-white"
-                : "text-secondary hover:text-theme hover:bg-surface-raised"
+                ? "bg-primary text-white border-primary"
+                : "bg-surface text-secondary border-theme hover:text-theme hover:bg-surface-raised"
             }`}
           >
             <MessageSquare size={15} className="shrink-0" />
@@ -58,6 +58,9 @@ export default function PlanHistoryAndTickets({ history = [], tickets = [], onVi
           </Button>
         )}
       </div>
+
+      {/* Content */}
+      <div className="bg-surface rounded-2xl border border-theme overflow-hidden">
 
       {/* Tab 1: Payment & Plan History */}
       {activeTab === "history" && (
@@ -257,6 +260,7 @@ export default function PlanHistoryAndTickets({ history = [], tickets = [], onVi
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }

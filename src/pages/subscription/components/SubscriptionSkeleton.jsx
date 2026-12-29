@@ -36,14 +36,14 @@ export default function SubscriptionSkeleton() {
       </div>
 
       {/* Available Plans section skeleton */}
-      <div className="bg-surface rounded-xl border border-theme p-6 space-y-4">
+      <div className="space-y-4">
         <div className="space-y-1.5">
           <Bar className="h-4 w-32" />
           <Bar className="h-3 w-64" />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[0, 1].map((i) => (
-            <div key={i} className="rounded-xl border border-theme p-5 space-y-3">
+            <div key={i} className="bg-surface rounded-xl border border-theme p-5 space-y-3">
               <Bar className="h-5 w-24" />
               <Bar className="h-8 w-20" />
               <div className="space-y-2">
