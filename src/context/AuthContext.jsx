@@ -4,6 +4,11 @@ import axios from "axios";
 import { apiClient, clear404Cache } from "../api/client";
 import { clearCachedSubscription } from "../hooks/useSubscriptionPlan";
 
+const REMEMBER_INACTIVITY_LIMIT_MS = 3 * 24 * 60 * 60 * 1000; // 3 days without activity -> logout
+const SLIDING_REFRESH_BELOW_MS = 66 * 60 * 60 * 1000; // slide 3d token forward after >= 6h elapsed while active
+const ACTIVITY_THROTTLE_MS = 60 * 1000;
+const LAST_ACTIVITY_KEY = "restaurant_admin_last_activity";
+
 export const AuthContext = createContext();
 
 const decodeToken = (tokenStr) => {
@@ -55,6 +60,7 @@ export const AuthProvider = ({ children }) => {
 
       if (urlToken) {
         localStorage.setItem("restaurant_admin_token", urlToken);
+        localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
 
         if (urlRemember === "1") {
           localStorage.setItem("restaurant_admin_remember", "true");
@@ -117,6 +123,7 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem("restaurant_admin_token");
     localStorage.removeItem("restaurant_admin_refresh_token");
     localStorage.removeItem("restaurant_admin_remember");
+    localStorage.removeItem(LAST_ACTIVITY_KEY);
     localStorage.removeItem("restaurant_token");
     localStorage.removeItem("restaurant_refresh_token");
     localStorage.removeItem("restaurant_user");
@@ -135,6 +142,12 @@ export const AuthProvider = ({ children }) => {
     const remember = localStorage.getItem("restaurant_admin_remember") === "true";
     if (!remember || !refreshToken || refreshingRef.current) return;
 
+    const lastActivity = Number(localStorage.getItem(LAST_ACTIVITY_KEY) || 0);
+    if (lastActivity && Date.now() - lastActivity >= REMEMBER_INACTIVITY_LIMIT_MS) {
+      forceExpireSession("session_expired");
+      return;
+    }
+
     refreshingRef.current = true;
     try {
       const res = await axios.post(
@@ -151,6 +164,7 @@ export const AuthProvider = ({ children }) => {
       }
 
       localStorage.setItem("restaurant_admin_token", newAccessToken);
+      localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
       if (newRefreshToken) {
         localStorage.setItem("restaurant_admin_refresh_token", newRefreshToken);
       }
@@ -214,37 +228,69 @@ export const AuthProvider = ({ children }) => {
       };
     }
 
-    // Remember Me checked: continuously refresh before access token expires
-    const REFRESH_BUFFER_MS = 5 * 60 * 1000;
-    if (msRemaining <= REFRESH_BUFFER_MS) {
-      refreshSession();
-    } else {
-      timerId = setTimeout(() => {
-        refreshSession();
-      }, msRemaining - REFRESH_BUFFER_MS);
+    // Remember Me checked: keep 3-day access token sliding continuously while active;
+    // log out if user does not use the panel for 3 days.
+    if (!localStorage.getItem(LAST_ACTIVITY_KEY)) {
+      localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
     }
 
-    const handleResumeCheck = () => {
-      if (document.visibilityState === "hidden") return;
+    let lastRecorded = Number(localStorage.getItem(LAST_ACTIVITY_KEY) || Date.now());
+    if (Date.now() - lastRecorded >= REMEMBER_INACTIVITY_LIMIT_MS) {
+      forceExpireSession("session_expired");
+      return;
+    }
+
+    const maybeSlideOrExpire = (userInitiated = false) => {
+      const now = Date.now();
+      const storedLast = Number(localStorage.getItem(LAST_ACTIVITY_KEY) || now);
+      if (now - storedLast >= REMEMBER_INACTIVITY_LIMIT_MS) {
+        forceExpireSession("session_expired");
+        return;
+      }
+      if (userInitiated && now - lastRecorded >= ACTIVITY_THROTTLE_MS) {
+        lastRecorded = now;
+        localStorage.setItem(LAST_ACTIVITY_KEY, String(now));
+      }
       const latestExp = decodeToken(localStorage.getItem("restaurant_admin_token"))?.exp;
-      if (latestExp && latestExp * 1000 - Date.now() <= REFRESH_BUFFER_MS) {
+      if (!latestExp) return;
+      const remaining = latestExp * 1000 - now;
+      if (remaining <= 0) {
+        refreshSession();
+      } else if (remaining <= SLIDING_REFRESH_BELOW_MS && (userInitiated || now - storedLast < 6 * 60 * 60 * 1000)) {
         refreshSession();
       }
     };
 
-    window.addEventListener("focus", handleResumeCheck);
-    document.addEventListener("visibilitychange", handleResumeCheck);
+    if (msRemaining <= SLIDING_REFRESH_BELOW_MS) {
+      refreshSession();
+    }
+
+    const onUserActivity = () => maybeSlideOrExpire(true);
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState !== "hidden") {
+        maybeSlideOrExpire(true);
+      }
+    };
+
+    timerId = setInterval(() => maybeSlideOrExpire(false), 5 * 60 * 1000);
+    window.addEventListener("pointerdown", onUserActivity, { passive: true });
+    window.addEventListener("keydown", onUserActivity, { passive: true });
+    window.addEventListener("focus", onVisibilityOrFocus);
+    document.addEventListener("visibilitychange", onVisibilityOrFocus);
 
     return () => {
       if (timerId) clearTimeout(timerId);
-      window.removeEventListener("focus", handleResumeCheck);
-      document.removeEventListener("visibilitychange", handleResumeCheck);
+      window.removeEventListener("pointerdown", onUserActivity);
+      window.removeEventListener("keydown", onUserActivity);
+      window.removeEventListener("focus", onVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", onVisibilityOrFocus);
     };
   }, [token, forceExpireSession, refreshSession]);
 
   const login = useCallback((newToken, newUser, newRefreshToken = null, rememberMe = false) => {
     clear404Cache();
     localStorage.setItem("restaurant_admin_token", newToken);
+    localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
     if (rememberMe) {
       localStorage.setItem("restaurant_admin_remember", "true");
       if (newRefreshToken) {
@@ -283,6 +329,7 @@ export const AuthProvider = ({ children }) => {
     }
 
     localStorage.setItem("restaurant_admin_token", authToken);
+    localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
     clear404Cache();
     if (rememberMe) {
       localStorage.setItem("restaurant_admin_remember", "true");
@@ -317,6 +364,7 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem("restaurant_admin_token");
     localStorage.removeItem("restaurant_admin_refresh_token");
     localStorage.removeItem("restaurant_admin_remember");
+    localStorage.removeItem(LAST_ACTIVITY_KEY);
     localStorage.removeItem("restaurant_token");
     localStorage.removeItem("restaurant_refresh_token");
     localStorage.removeItem("restaurant_user");

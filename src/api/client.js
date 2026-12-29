@@ -107,6 +107,7 @@ const clearAuthAndRedirect = (reason = "") => {
   localStorage.removeItem("restaurant_admin_token");
   localStorage.removeItem("restaurant_admin_refresh_token");
   localStorage.removeItem("restaurant_admin_remember");
+  localStorage.removeItem("restaurant_admin_last_activity");
   localStorage.removeItem("restaurant_token");
   localStorage.removeItem("restaurant_user");
 
@@ -199,11 +200,16 @@ apiClient.interceptors.response.use(
 
       const remember = localStorage.getItem("restaurant_admin_remember") === "true";
       const refreshToken = localStorage.getItem("restaurant_admin_refresh_token");
+      const lastActivity = Number(localStorage.getItem("restaurant_admin_last_activity") || 0);
+      const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
 
-      // Case A: User did NOT check "Remember Me", or has no refresh token.
-      // 1-day session has expired -> prompt login immediately.
+      // Case A: User did NOT check "Remember Me", has no refresh token, or was inactive for >= 3 days.
       if (!remember || !refreshToken) {
         clearAuthAndRedirect("token_expired");
+        return Promise.reject(error);
+      }
+      if (lastActivity && Date.now() - lastActivity >= THREE_DAYS_MS) {
+        clearAuthAndRedirect("session_expired");
         return Promise.reject(error);
       }
 
@@ -243,6 +249,7 @@ apiClient.interceptors.response.use(
 
         // Store new access token (and rotated refresh token if issued)
         localStorage.setItem("restaurant_admin_token", newAccessToken);
+        localStorage.setItem("restaurant_admin_last_activity", String(Date.now()));
         if (newRefreshToken) {
           localStorage.setItem("restaurant_admin_refresh_token", newRefreshToken);
         }
