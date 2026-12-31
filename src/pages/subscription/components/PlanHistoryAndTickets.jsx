@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Clock, CheckCircle, XCircle, History, Eye, MessageSquare, Plus, CornerDownRight } from "lucide-react";
+import { Clock, CheckCircle, FileText, XCircle, History, Eye, MessageSquare, Plus, CornerDownRight } from "lucide-react";
 import Button from "../../../components/ui/Button";
+import InvoiceList from "./InvoiceList";
 
 function formatDate(dateStr) {
   if (!dateStr) return "—";
@@ -17,14 +18,26 @@ function formatDate(dateStr) {
   }
 }
 
-export default function PlanHistoryAndTickets({ history = [], tickets = [], onViewScreenshot, onRaiseTicket }) {
-  const [activeTab, setActiveTab] = useState("history"); // "history" | "tickets"
+export default function PlanHistoryAndTickets({ invoices = [], history = [], tickets = [], onPayInvoice, onViewScreenshot, onRaiseTicket }) {
+  const [activeTab, setActiveTab] = useState("invoices"); // "invoices" | "history" | "tickets"
 
   return (
     <div className="space-y-3.5">
       {/* Tabs Row */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
+          <button
+            type="button"
+            onClick={() => setActiveTab("invoices")}
+            className={`inline-flex items-center gap-1.5 h-9 px-3 sm:px-3.5 rounded-xl border text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              activeTab === "invoices"
+                ? "bg-primary text-white border-primary"
+                : "bg-surface text-secondary border-theme hover:text-theme hover:bg-surface-raised"
+            }`}
+          >
+            <FileText size={15} className="shrink-0" />
+            <span>Invoices ({invoices.length})</span>
+          </button>
           <button
             type="button"
             onClick={() => setActiveTab("history")}
@@ -35,7 +48,7 @@ export default function PlanHistoryAndTickets({ history = [], tickets = [], onVi
             }`}
           >
             <History size={15} className="shrink-0" />
-            <span>Payment History ({history.length})</span>
+            <span>UPI payments ({history.length})</span>
           </button>
           <button
             type="button"
@@ -47,14 +60,14 @@ export default function PlanHistoryAndTickets({ history = [], tickets = [], onVi
             }`}
           >
             <MessageSquare size={15} className="shrink-0" />
-            <span>Support Tickets ({tickets.length})</span>
+            <span>Tickets ({tickets.length})</span>
           </button>
         </div>
 
         {activeTab === "tickets" && (
           <Button size="sm" onClick={onRaiseTicket} className="w-full sm:w-auto shrink-0 whitespace-nowrap">
             <Plus size={14} className="shrink-0" />
-            <span>Raise Ticket</span>
+            <span>Raise ticket</span>
           </Button>
         )}
       </div>
@@ -62,14 +75,16 @@ export default function PlanHistoryAndTickets({ history = [], tickets = [], onVi
       {/* Content */}
       <div className="bg-surface rounded-2xl border border-theme overflow-hidden">
 
+      {activeTab === "invoices" && <InvoiceList invoices={invoices} onPay={onPayInvoice} />}
+
       {/* Tab 1: Payment & Plan History */}
       {activeTab === "history" && (
         <div>
           {history.length === 0 ? (
             <div className="text-center py-12 px-4">
               <History size={30} className="mx-auto text-secondary opacity-50 mb-2" />
-              <h4 className="text-sm font-medium text-theme">No payment history yet</h4>
-              <p className="text-xs text-secondary mt-1">Your payment requests and renewals will show here.</p>
+              <h4 className="text-sm font-medium text-theme">No UPI payments yet</h4>
+              <p className="text-xs text-secondary mt-1">Payments you send as a screenshot show here.</p>
             </div>
           ) : (
             <>
@@ -169,7 +184,7 @@ export default function PlanHistoryAndTickets({ history = [], tickets = [], onVi
                             )}
                           </td>
                           <td className="px-4 py-3 text-xs text-secondary max-w-xs truncate">
-                            {isPending ? "Awaiting super admin verification" : req.reviewNote || "Payment verified successfully"}
+                            {isPending ? "We are checking it" : req.reviewNote || ""}
                           </td>
                           <td className="px-5 py-3 text-right whitespace-nowrap">
                             {(req.screenshotUrl || req.screenshot?.url || req.screenshot?.dataUrl) ? (
@@ -200,7 +215,7 @@ export default function PlanHistoryAndTickets({ history = [], tickets = [], onVi
               <MessageSquare size={30} className="mx-auto text-secondary opacity-50 mb-2" />
               <h4 className="text-sm font-medium text-theme">No tickets or notes yet</h4>
               <p className="text-xs text-secondary mt-1">
-                Have a question or need an update on your payment? Click "Raise Ticket".
+                Have a question or need an update on your payment? Click "Raise ticket".
               </p>
             </div>
           ) : (
@@ -248,7 +263,7 @@ export default function PlanHistoryAndTickets({ history = [], tickets = [], onVi
                       <div className="mt-2 border-l-2 border-[#16a34a] pl-3 space-y-1">
                         <div className="flex items-center gap-1.5 text-xs font-medium text-[#16a34a]">
                           <CornerDownRight size={13} />
-                          <span>Super Admin Reply ({formatDate(tkt.repliedAt)})</span>
+                          <span>KuchAur support ({formatDate(tkt.repliedAt)})</span>
                         </div>
                         <p className="text-xs text-theme leading-relaxed">{tkt.adminReply}</p>
                       </div>

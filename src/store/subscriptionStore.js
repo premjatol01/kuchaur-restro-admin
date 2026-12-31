@@ -16,6 +16,9 @@ export const useSubscriptionStore = create((set, get) => ({
   packages: [],
   durations: DEFAULT_DURATIONS,
   paymentConfig: null,
+  onlinePayment: false,
+  gstRate: 0,
+  invoices: [],
   hasPendingPayment: false,
   pendingPayment: null,
   latestRejectedRequest: null,
@@ -62,6 +65,9 @@ export const useSubscriptionStore = create((set, get) => ({
         packages: catalogPackages,
         durations: catalogDurations,
         paymentConfig: payload.paymentConfig || null,
+        onlinePayment: Boolean(payload.onlinePayment),
+        gstRate: Number(payload.gstRate) || 0,
+        invoices: payload.invoices || [],
         hasPendingPayment: Boolean(payload.hasPendingPayment),
         pendingPayment: payload.pendingPayment || null,
         latestRejectedRequest: payload.latestRejectedRequest || null,
@@ -79,14 +85,36 @@ export const useSubscriptionStore = create((set, get) => ({
     }
   },
 
+  /**
+   * Starts an online payment for a plan or an open invoice.
+   * Returns { url } to send the owner to, or { activated: true } when nothing is left to pay.
+   */
+  payOnline: async ({ invoiceId, packageId, duration }) => {
+    set({ submitting: true });
+    try {
+      const res = invoiceId
+        ? await subscriptionApi.payInvoice(invoiceId)
+        : await subscriptionApi.checkout({ packageId, duration });
+      if (res.data?.activated) await get().loadSubscription();
+      return { ...res.data, message: res.message };
+    } finally {
+      set({ submitting: false });
+    }
+  },
+
+  /** Asks the server whether Razorpay has received the payment. */
+  verifyInvoice: async (id) => {
+    const res = await subscriptionApi.verifyInvoice(id);
+    await get().loadSubscription();
+    return res.data;
+  },
+
   submitPayment: async (formData) => {
     set({ submitting: true });
     try {
       const res = await subscriptionApi.submitPayment(formData);
       await get().loadSubscription();
       return res;
-    } catch (err) {
-      throw err;
     } finally {
       set({ submitting: false });
     }
@@ -98,8 +126,6 @@ export const useSubscriptionStore = create((set, get) => ({
       const res = await subscriptionApi.createTicket({ subject, message, paymentRequestId });
       await get().loadSubscription();
       return res;
-    } catch (err) {
-      throw err;
     } finally {
       set({ submitting: false });
     }

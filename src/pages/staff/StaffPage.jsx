@@ -133,14 +133,13 @@ export default function StaffPage() {
     );
   }
 
-  // Guard check: Multi-Staff & Role Access Control is an Enterprise Plan capability
+  // Staff accounts are a module; the plan decides
   if (!hasFeature("multi_staff")) {
     return (
       <FeatureLockedScreen
         featureKey="multi_staff"
         title="Multi-Staff & Role Access Control (RBAC)"
         description="Invite restaurant managers, kitchen chefs, waiters, and cashiers with custom permissions and email-based activation links."
-        requiredTier="Enterprise Plan"
       />
     );
   }

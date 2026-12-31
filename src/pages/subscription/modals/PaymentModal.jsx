@@ -1,16 +1,27 @@
 import { useState, useEffect } from "react";
-import { Upload, X, Copy, Check, AlertCircle, Gift } from "lucide-react";
+import { Upload, X, Copy, Check, AlertCircle, ArrowUpRight } from "lucide-react";
 import { toast } from "sonner";
 import { useSubscriptionStore } from "../../../store/subscriptionStore";
 import Modal from "../../../components/ui/Modal";
 import Button from "../../../components/ui/Button";
 import Input from "../../../components/ui/Input";
 import { getImageUrl } from "../../../utils/getImageUrl";
-import { DUMMY_PAYMENT_QR } from "../data/paymentQr";
+import { subscriptionApi } from "../../../api/subscription.api";
+import { formatDate } from "../utils/dateUtils";
+import { formatCurrency } from "../utils/subscriptionUtils";
 
-export default function PaymentModal({ isOpen, onClose, targetPackage, selectedPricing, requestType = "renew" }) {
-  const { paymentConfig, submitPayment, submitting } = useSubscriptionStore();
+const errorText = (err, fallback) => err.response?.data?.message || fallback;
 
+/** Pays for a plan (`pkg` and `tier`) or for an open `invoice`. Prices always come from the server. */
+export default function PaymentModal({ pkg, tier, invoice, onClose }) {
+  const { paymentConfig, onlinePayment, submitPayment, payOnline, submitting } = useSubscriptionStore();
+  const packageId = pkg?._id;
+  const duration = tier?.durationDays;
+
+  const [method, setMethod] = useState(onlinePayment ? "online" : "upi");
+  const [quote, setQuote] = useState(null);
+  const [quoteError, setQuoteError] = useState("");
+  const [leaving, setLeaving] = useState(false);
   const [screenshotFile, setScreenshotFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [transactionRef, setTransactionRef] = useState("");
@@ -20,16 +31,16 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
   const [fileError, setFileError] = useState("");
 
   useEffect(() => {
-    if (isOpen) {
-      setScreenshotFile(null);
-      setPreviewUrl(null);
-      setTransactionRef("");
-      setUserNote("");
-      setTouched({ ref: false, note: false });
-      setFileError("");
-      setCopied(false);
-    }
-  }, [isOpen]);
+    if (!packageId) return undefined;
+    let current = true;
+    subscriptionApi
+      .getQuote({ packageId, duration })
+      .then((res) => current && setQuote(res.data))
+      .catch((err) => current && setQuoteError(errorText(err, "Couldn't get the price. Please try again.")));
+    return () => {
+      current = false;
+    };
+  }, [packageId, duration]);
 
   const validateFields = () => {
     const errs = {};
@@ -56,26 +67,21 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
   const refError = touched.ref || transactionRef.length > 0 ? liveErrors.ref : "";
   const noteError = touched.note || userNote.length > 0 ? liveErrors.note : "";
 
-  if (!targetPackage) return null;
+  const total = invoice ? invoice.total : quote?.total;
+  const ready = invoice ? true : Boolean(quote);
+  const isFree = ready && total === 0;
+  const paying = submitting || leaving;
 
-  const packageName = targetPackage.name;
-  const packageId = targetPackage._id || targetPackage.id;
-  const price = selectedPricing?.price ?? targetPackage.price ?? 0;
-  const duration = selectedPricing?.duration ?? targetPackage.duration ?? "30_days";
-  const durationDays = selectedPricing?.durationDays ?? targetPackage.durationDays ?? 30;
-  const durationDisplay = selectedPricing?.durationDisplay ?? targetPackage.durationDisplay ?? `${durationDays} Days`;
-  const isTrial = Number(price) === 0 || packageName.toLowerCase().includes("trial");
-
-  const upiId = paymentConfig?.paymentUpiId || "kuchaur@upi";
-  const accountName = paymentConfig?.paymentAccountName || "KuchAur Technologies";
-  const bankDetails = paymentConfig?.paymentBankDetails || "";
-  const instructions = paymentConfig?.paymentInstructions || "Scan the QR code using any UPI app (GPay, PhonePe, Paytm), pay the amount, and upload the screenshot.";
-  const qrImage = paymentConfig?.paymentQrUrl ? getImageUrl(paymentConfig.paymentQrUrl) : DUMMY_PAYMENT_QR;
+  const upiId = paymentConfig?.paymentUpiId;
+  const accountName = paymentConfig?.paymentAccountName;
+  const bankDetails = paymentConfig?.paymentBankDetails;
+  const instructions = paymentConfig?.paymentInstructions;
+  const qrImage = paymentConfig?.paymentQrUrl ? getImageUrl(paymentConfig.paymentQrUrl) : null;
 
   const handleCopyUpi = () => {
     navigator.clipboard.writeText(upiId);
     setCopied(true);
-    toast.success("UPI ID copied to clipboard!");
+    toast.success("UPI ID copied");
     setTimeout(() => setCopied(false), 2500);
   };
 
@@ -112,111 +118,148 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
     }
   };
 
+  const handlePayOnline = async () => {
+    try {
+      const res = await payOnline({ invoiceId: invoice?._id, packageId, duration });
+      if (res.activated) {
+        toast.success(res.message || "Your plan is active");
+        onClose();
+        return;
+      }
+      setLeaving(true);
+      window.location.assign(res.url);
+    } catch (err) {
+      toast.error(errorText(err, "Couldn't open the payment page. Please try again."));
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isFree || method === "online") {
+      await handlePayOnline();
+      return;
+    }
     setTouched({ ref: true, note: true });
-    if (!isTrial && !screenshotFile) {
+    if (!screenshotFile) {
       setFileError("Please upload your payment screenshot.");
       return;
     }
     const errs = validateFields();
-    const firstErr = errs.ref || errs.note;
-    if (firstErr) {
-      toast.error(firstErr);
-      return;
-    }
+    if (errs.ref || errs.note) return;
 
-    try {
-      const formData = new FormData();
-      if (screenshotFile) {
-        formData.append("screenshot", screenshotFile);
-      }
+    const formData = new FormData();
+    formData.append("screenshot", screenshotFile);
+    if (invoice) {
+      formData.append("invoiceId", invoice._id);
+    } else {
       formData.append("packageId", packageId);
-      formData.append("packageName", packageName);
       formData.append("duration", duration);
-      formData.append("durationDays", durationDays);
-      formData.append("durationDisplay", durationDisplay);
-      formData.append("amount", price);
-      formData.append("transactionRef", transactionRef.trim());
-      formData.append("userNote", userNote.trim());
-      formData.append("requestType", requestType);
-
+    }
+    formData.append("transactionRef", transactionRef.trim());
+    formData.append("userNote", userNote.trim());
+    try {
       const res = await submitPayment(formData);
-      if (isTrial) {
-        toast.success(res?.message || "1-Month Free Trial activated successfully!");
-      } else {
-        toast.success("Payment submitted! Super admin will verify your screenshot and confirm your subscription.");
-      }
+      toast.success(res?.message || "Screenshot sent. We will check your payment.");
       onClose();
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || "Failed to submit request");
+      toast.error(errorText(err, "Couldn't send your payment. Please try again."));
     }
   };
 
+  const lines = invoice
+    ? invoice.lines.map((l) => [l.label, l.amount])
+    : quote
+    ? [
+        [`${quote.packageName}, ${quote.durationDisplay}`, quote.price],
+        ...(quote.credit > 0 ? [["Credit for unused days", -quote.credit]] : []),
+      ]
+    : [];
+  if (invoice?.discount > 0) lines.push(["Discount", -invoice.discount]);
+  const tax = invoice ? invoice.tax : quote?.tax;
+  if (tax > 0) lines.push([`GST ${invoice ? invoice.taxRate : quote.gstRate}%`, tax]);
+
+  const title = invoice ? `Pay invoice ${invoice.number}` : quote?.kind === "renew" ? `Renew ${pkg.name}` : `Get ${pkg.name}`;
+  const submitLabel = isFree
+    ? quote?.isTrial ? "Start free trial" : "Activate plan"
+    : method === "online" ? "Continue to payment" : "Send screenshot";
+
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={isTrial ? "Activate 1-Month Free Trial" : requestType === "renew" ? "Renew Subscription Plan" : `Buy ${packageName} Plan`} size="lg">
+    <Modal isOpen onClose={onClose} title={title} size="lg">
       <form onSubmit={handleSubmit} className="space-y-5">
-        {/* Package & Amount Summary */}
-        <div className="pb-4 border-b border-theme-faded flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div>
-            <span className="text-xs font-medium text-primary">Selected package</span>
-            <h3 className="text-lg font-semibold text-theme">{packageName}</h3>
-            <p className="text-xs text-secondary mt-0.5">Billing duration: <strong className="font-medium text-theme">{durationDisplay}</strong></p>
-          </div>
-          <div className="sm:text-right">
-            <span className="text-xs text-secondary block">Payable amount</span>
-            <div className="text-xl font-semibold font-mono-tabular text-theme">
-              {isTrial ? (
-                <span className="text-[#16a34a]">₹0 · Free</span>
-              ) : (
-                `₹${Number(price).toLocaleString("en-IN")}`
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* If Free Trial: Show Instant Free Activation Summary */}
-        {isTrial ? (
-          <div className="space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-[#16a34a] flex items-center justify-center shrink-0">
-                <Gift size={18} strokeWidth={1.75} />
-              </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-medium text-theme">Full Access Included for 30 Days</h4>
-                <p className="text-xs text-secondary leading-relaxed">
-                  Start your 30 days free trial with zero payment and no credit card required. You get up to 15 tables capacity, digital QR ordering, table games, waiter calling, and marketing features immediately.
-                </p>
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-theme-faded">
-              <Input
-                label="Optional Note / Remarks"
-                maxLength={500}
-                showCount
-                placeholder="e.g., Excited to try KuchAur for our cafe!"
-                value={userNote}
-                onChange={(e) => {
-                  setTouched((prev) => ({ ...prev, note: true }));
-                  setUserNote(e.target.value.slice(0, 500));
-                }}
-                onBlur={() => setTouched((prev) => ({ ...prev, note: true }))}
-                error={noteError}
-              />
-            </div>
+        {quoteError ? (
+          <p role="alert" className="text-sm text-red-600 flex items-start gap-2">
+            <AlertCircle size={16} strokeWidth={1.5} className="shrink-0 mt-0.5" /> {quoteError}
+          </p>
+        ) : !ready ? (
+          <div className="space-y-3 animate-pulse" aria-label="Loading price">
+            <div className="h-4 w-2/3 rounded bg-surface-raised" />
+            <div className="h-6 w-1/3 rounded bg-surface-raised" />
           </div>
         ) : (
+          <div className="space-y-2">
+            {lines.map(([label, amount], i) => (
+              <div key={i} className="flex justify-between gap-4 text-sm text-secondary">
+                <span>{label}</span>
+                <span className="font-mono-tabular shrink-0">
+                  {amount < 0 ? "-" : ""}
+                  {formatCurrency(Math.abs(amount))}
+                </span>
+              </div>
+            ))}
+            <div className="flex justify-between gap-4 pt-2 border-t border-theme-faded text-base font-medium text-theme">
+              <span>Total</span>
+              <span className="font-mono-tabular">{formatCurrency(total)}</span>
+            </div>
+            {quote && (
+              <p className="text-xs text-secondary">
+                Runs from {formatDate(quote.startsAt)} to {formatDate(quote.endsAt)}
+              </p>
+            )}
+          </div>
+        )}
+
+        {ready && !isFree && onlinePayment && (
+          <div role="radiogroup" aria-label="How to pay" className="flex gap-2">
+            {[
+              ["online", "Pay online"],
+              ["upi", "UPI screenshot"],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={method === id}
+                onClick={() => setMethod(id)}
+                className={`h-11 flex-1 px-3 rounded-lg border text-sm font-medium transition-colors cursor-pointer ${
+                  method === id
+                    ? "border-[var(--color-primary)] text-theme bg-surface-raised"
+                    : "border-theme text-secondary hover:text-theme"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {ready && !isFree && method === "online" && (
+          <p className="text-sm text-secondary">
+            Pay by UPI, card or net banking on Razorpay. Your plan updates as soon as the payment goes through.
+          </p>
+        )}
+
+        {ready && !isFree && method === "upi" && (
           <>
-            {/* Step 1: Scan QR Code & Pay */}
+            {/* Step 1: Pay by UPI */}
             <div className="space-y-3.5">
               <div className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center text-[11px] font-medium shrink-0">1</span>
-                <h4 className="text-sm font-medium text-theme">Scan QR Code & Pay</h4>
+                <h4 className="text-sm font-medium text-theme">Pay by UPI</h4>
               </div>
 
               <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
                 {/* QR Code Container */}
+                {qrImage && (
                 <div className="p-2 bg-white border border-theme rounded-xl shrink-0 flex flex-col items-center">
                   <img
                     src={qrImage}
@@ -225,6 +268,7 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
                   />
                   <span className="text-[10px] text-gray-500 font-medium mt-1">GPay / PhonePe / Paytm</span>
                 </div>
+                )}
 
                 {/* UPI & Bank Details */}
                 <div className="flex-1 space-y-2.5 w-full min-w-0">
@@ -246,8 +290,8 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
                   </div>
 
                   <div className="text-xs space-y-1 text-secondary">
-                    <p><strong className="text-theme font-medium">Account Name:</strong> {accountName}</p>
-                    {bankDetails && <p><strong className="text-theme font-medium">Bank Details:</strong> {bankDetails}</p>}
+                    {accountName && <p><strong className="text-theme font-medium">Account name:</strong> {accountName}</p>}
+                    {bankDetails && <p><strong className="text-theme font-medium">Bank details:</strong> {bankDetails}</p>}
                     <p className="text-[11px] leading-relaxed">{instructions}</p>
                   </div>
                 </div>
@@ -258,12 +302,12 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
             <div className="pt-4 border-t border-theme-faded space-y-3.5">
               <div className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center text-[11px] font-medium shrink-0">2</span>
-                <h4 className="text-sm font-medium text-theme">Upload Payment Proof & Reference</h4>
+                <h4 className="text-sm font-medium text-theme">Send the screenshot</h4>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input
-                  label="Transaction ID / UTR Number"
+                  label="UTR or transaction ID"
                   maxLength={100}
                   showCount
                   placeholder="e.g., 402198765432"
@@ -277,7 +321,7 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
                   error={refError}
                 />
                 <Input
-                  label="Optional Note"
+                  label="Note (optional)"
                   maxLength={500}
                   showCount
                   placeholder="e.g., Paid via HDFC account"
@@ -294,7 +338,7 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
               {/* Screenshot Uploader */}
               <div>
                 <label className="text-xs font-medium text-theme block mb-1">
-                  Payment Screenshot <span className="text-red-500">*</span>
+                  Payment screenshot <span className="text-red-500">*</span>
                 </label>
 
                 {!previewUrl ? (
@@ -346,8 +390,7 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
               </div>
 
               <p className="text-xs text-secondary leading-relaxed">
-                Uploading your payment screenshot immediately keeps your outlet active under a{" "}
-                <strong className="text-theme font-medium">72-hour verification grace window</strong> while Super Admin verifies your transaction.
+                Your service stays on for 72 hours while we check the payment.
               </p>
             </div>
           </>
@@ -355,11 +398,17 @@ export default function PaymentModal({ isOpen, onClose, targetPackage, selectedP
 
         {/* Action Buttons */}
         <div className="flex flex-col-reverse sm:flex-row gap-2.5 pt-3 border-t border-theme-faded">
-          <Button type="button" variant="secondary" className="w-full sm:flex-1 whitespace-nowrap" onClick={onClose} disabled={submitting}>
+          <Button type="button" variant="secondary" className="w-full sm:flex-1 whitespace-nowrap" onClick={onClose} disabled={paying}>
             Cancel
           </Button>
-          <Button type="submit" className="w-full sm:flex-1 whitespace-nowrap" loading={submitting} disabled={submitting || (!isTrial && !screenshotFile)}>
-            {isTrial ? "Activate Free Trial" : "Submit Payment"}
+          <Button
+            type="submit"
+            className="w-full sm:flex-1 whitespace-nowrap"
+            loading={paying}
+            disabled={paying || !ready || Boolean(quoteError)}
+          >
+            {submitLabel}
+            {ready && !isFree && method === "online" && <ArrowUpRight size={15} strokeWidth={1.5} />}
           </Button>
         </div>
       </form>

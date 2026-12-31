@@ -209,7 +209,7 @@ export default function BulkImportTablesModal({ isOpen, onClose }) {
                   key={tId}
                   onClick={() => {
                     if (!canUseDesignerQR) {
-                      toast.error("Designer QR Standees are included in the Pro Growth and Enterprise plans. Upgrade to unlock this standee.");
+                      toast.error("Designer QR standees are not in your plan. You can upgrade on the Subscription page.");
                       return;
                     }
                     setSelectedTemplateId(tId);
@@ -221,10 +221,10 @@ export default function BulkImportTablesModal({ isOpen, onClose }) {
                       ? "border-theme bg-surface opacity-70 hover:opacity-90 hover:border-amber-500/50"
                       : "border-theme bg-surface hover:border-primary/40"
                   }`}
-                  title={!canUseDesignerQR ? "Requires Pro Growth Plan" : template.name}
+                  title={!canUseDesignerQR ? "Not in your plan" : template.name}
                 >
                   {!canUseDesignerQR && (
-                    <span className="absolute top-2 right-2 p-1 rounded-full bg-amber-500 text-white shadow-xs z-10" title="Locked - Pro Growth Plan">
+                    <span className="absolute top-2 right-2 p-1 rounded-full bg-amber-500 text-white shadow-xs z-10" title="Not in your plan">
                       <Lock size={10} />
                     </span>
                   )}

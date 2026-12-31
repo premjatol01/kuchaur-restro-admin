@@ -35,7 +35,7 @@ export default function ExportControls() {
 
   const handleExport = async () => {
     if (!canExport) {
-      toast.error("Detailed Order & GST Excel Reports are an Enterprise Plan feature. Please upgrade your package in Subscription to unlock.");
+      toast.error("Order exports are not in your plan. You can upgrade on the Subscription page.");
       return;
     }
 
@@ -84,7 +84,7 @@ export default function ExportControls() {
         onClick={handleExport}
         disabled={exporting}
         className="w-full sm:w-auto justify-center shrink-0"
-        title={!canExport ? "Requires Enterprise Plan" : undefined}
+        title={!canExport ? "Not in your plan" : undefined}
       >
         <FileSpreadsheet size={16} /> {exporting ? "Exporting..." : "Export Excel"}
         {!canExport && <Lock size={12} className="ml-1 text-amber-500" />}

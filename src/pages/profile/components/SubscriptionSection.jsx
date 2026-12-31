@@ -6,9 +6,11 @@ import { useProfileStore } from "../../../store/profileStore";
 
 const STATUS = {
   active: { label: "Active", badge: "bg-green-100 text-green-700", dot: "bg-green-500" },
-  expiring: { label: "Expiring Soon", badge: "bg-amber-100 text-amber-700", dot: "bg-amber-500" },
+  expiring: { label: "Ends soon", badge: "bg-amber-100 text-amber-700", dot: "bg-amber-500" },
+  grace: { label: "Ended, renew soon", badge: "bg-amber-100 text-amber-700", dot: "bg-amber-500" },
+  scheduled: { label: "Not started yet", badge: "bg-blue-100 text-blue-700", dot: "bg-blue-500" },
   trial: { label: "Trial", badge: "bg-blue-100 text-blue-700", dot: "bg-blue-500" },
-  expired: { label: "Expired", badge: "bg-red-100 text-red-700", dot: "bg-red-500" },
+  expired: { label: "Ended", badge: "bg-red-100 text-red-700", dot: "bg-red-500" },
   pending: { label: "Pending Verification", badge: "bg-amber-100 text-amber-700", dot: "bg-amber-500" },
   cancelled: { label: "Cancelled", badge: "bg-gray-100 text-gray-500", dot: "bg-gray-400" },
 };
@@ -120,7 +122,7 @@ export default function SubscriptionSection() {
 
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           <Detail label="Started on">{formatDate(sub.startDate)}</Detail>
-          <Detail label={sub.status === "expired" || sub.status === "cancelled" ? "Ended on" : "Renews on"}>
+          <Detail label={["expired", "cancelled", "grace"].includes(sub.status) ? "Ended on" : "Ends on"}>
             <span className="inline-flex items-center gap-1.5">
               <CalendarClock size={14} className="text-secondary" />
               {formatDate(sub.renewalDate)}

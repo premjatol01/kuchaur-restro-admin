@@ -17,15 +17,35 @@ import { useSubscriptionPlan } from "../hooks/useSubscriptionPlan";
 
 const ALWAYS_ALLOWED_PATHS = ["/", "/subscription", "/account", "/profile", "/settings"];
 
+// Pages that are a module as a whole. Other module pages check for themselves.
+const MODULE_PATHS = {
+  "/orders": "live_orders",
+  "/pos-settlement": "live_orders",
+  "/floor-map": "table_sessions",
+  "/tables": "table_sessions",
+  "/menu": "qr_menu",
+};
+
+const LOCKED_TEXT = {
+  cancelled: "Your plan was cancelled",
+  scheduled: "Your plan has not started yet",
+  none: "You don't have a plan yet",
+};
+
+const showDate = (value) =>
+  value ? new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "";
+
 export default function AdminLayout() {
   const { isAuthenticated, isLoggingOut, user } = useAuth();
   const location = useLocation();
   const {
     isInitialLoading,
     isInGraceWindow,
-    graceHoursRemaining,
+    waitingForProof,
+    graceUntil,
     isLocked,
-    planName,
+    status: planStatus,
+    hasFeature,
   } = useSubscriptionPlan();
   const [maintenanceInfo, setMaintenanceInfo] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -34,6 +54,9 @@ export default function AdminLayout() {
   const isRouteAllowedWhenLocked = ALWAYS_ALLOWED_PATHS.some((p) =>
     p === "/" ? location.pathname === "/" : location.pathname.startsWith(p)
   );
+
+  const pageModule = Object.entries(MODULE_PATHS).find(([p]) => location.pathname.startsWith(p))?.[1];
+  const lockedTitle = LOCKED_TEXT[planStatus] || "Your plan has ended";
 
   useEffect(() => {
     if (isAuthenticated && user?.role === "restaurant_admin") {
@@ -122,15 +145,24 @@ export default function AdminLayout() {
             <div className="flex items-start sm:items-center gap-2 min-w-0">
               <Clock size={15} strokeWidth={1.5} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
               <span>
-                <strong className="font-medium">Verification grace window active ({graceHoursRemaining}h left):</strong>{" "}
-                Your subscription expired, and your restaurant services remain uninterrupted while Super Admin verifies your payment screenshot.
+                {waitingForProof ? (
+                  <>
+                    <strong className="font-medium">Checking your payment.</strong>{" "}
+                    Everything stays on until {showDate(graceUntil)}
+                  </>
+                ) : (
+                  <>
+                    <strong className="font-medium">Your plan has ended.</strong>{" "}
+                    Renew before {showDate(graceUntil)} to keep everything on
+                  </>
+                )}
               </span>
             </div>
             <Link
               to="/subscription"
               className="text-xs font-medium text-primary hover:underline shrink-0"
             >
-              View status →
+              {waitingForProof ? "View status" : "Renew plan"}
             </Link>
           </div>
         )}
@@ -139,15 +171,15 @@ export default function AdminLayout() {
             <div className="flex items-start sm:items-center gap-2 min-w-0">
               <AlertTriangle size={15} strokeWidth={1.5} className="text-red-600 shrink-0 mt-0.5 sm:mt-0" />
               <span>
-                <strong className="font-medium">Subscription expired:</strong>{" "}
-                Renew your plan and upload your payment screenshot to immediately unlock a 72-hour verification grace window.
+                <strong className="font-medium">{lockedTitle}.</strong>{" "}
+                Choose a plan to open your pages again
               </span>
             </div>
             <Link
               to="/subscription"
               className="px-3 py-1.5 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-medium shrink-0 transition-colors"
             >
-              Renew now
+              View plans
             </Link>
           </div>
         )}
@@ -164,11 +196,11 @@ export default function AdminLayout() {
             </div>
           ) : isLocked && !isRouteAllowedWhenLocked ? (
             <div className="max-w-[1480px] mx-auto w-full">
-              <FeatureLockedScreen
-                title="Subscription Expired"
-                description="Your current subscription plan has ended and the verification grace window is not active. Upload your renewal payment screenshot on the Subscription page to resume service immediately under our 72-hour grace window."
-                requiredTier={`${planName || "Active"} Renewal`}
-              />
+              <FeatureLockedScreen title={lockedTitle} description="Choose a plan on the Subscription page to open this page again." />
+            </div>
+          ) : pageModule && !hasFeature(pageModule) ? (
+            <div className="max-w-[1480px] mx-auto w-full">
+              <FeatureLockedScreen featureKey={pageModule} />
             </div>
           ) : (
             <div

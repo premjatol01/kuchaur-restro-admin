@@ -18,6 +18,14 @@ export const subscriptionApi = {
     return res.data;
   },
 
+  getQuote: async (body) => (await apiClient.post("/restaurant/subscription/quote", body)).data,
+
+  checkout: async (body) => (await apiClient.post("/restaurant/subscription/checkout", body)).data,
+
+  payInvoice: async (id) => (await apiClient.post(`/restaurant/subscription/invoices/${id}/pay`)).data,
+
+  verifyInvoice: async (id) => (await apiClient.post(`/restaurant/subscription/invoices/${id}/verify`)).data,
+
   createTicket: async (ticketData) => {
     const res = await apiClient.post("/restaurant/subscription/ticket", ticketData);
     return res.data;

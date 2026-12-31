@@ -205,7 +205,7 @@ export default function PortalHandlerPage() {
                   </div>
                   {isLocked ? (
                     <span className="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded bg-amber-500/10 text-[#c27803] shrink-0">
-                      <Lock size={10} /> Pro
+                      <Lock size={10} /> Locked
                     </span>
                   ) : badge ? (
                     <span
@@ -238,11 +238,12 @@ export default function PortalHandlerPage() {
                 featureKey="offers_promos"
                 title="Offers & Promo Codes on Guest Portal"
                 description="Showcase live banner discounts, coupon codes, and special table promotions on your customer ordering portal."
-                requiredTier="Pro Growth Plan"
               />
             )
           )}
-          {currentSection === "waiter" && <RequestWaiterTab />}
+          {currentSection === "waiter" && (
+            hasFeature("waiter_request") ? <RequestWaiterTab /> : <FeatureLockedScreen featureKey="waiter_request" />
+          )}
           {currentSection === "social" && (
             isInitialLoading ? (
               <div className="flex-1 flex items-center justify-center min-h-[250px]">
@@ -253,7 +254,6 @@ export default function PortalHandlerPage() {
                 featureKey="social_campaign"
                 title="Social Media & Guest Wi-Fi Sharing"
                 description="Drive Instagram follows with instant dining discount incentives and share guest Wi-Fi credentials seamlessly."
-                requiredTier="Pro Growth Plan"
               />
             )
           )}
@@ -267,7 +267,6 @@ export default function PortalHandlerPage() {
                 featureKey="table_games"
                 title="Interactive Table Games Hub"
                 description="Foodie Trivia Showdown, Table Dare & Spin Wheel, and Table Tic-Tac-Toe vs Chef Bot to entertain diners while they wait."
-                requiredTier="Pro Growth Plan"
               />
             )
           )}

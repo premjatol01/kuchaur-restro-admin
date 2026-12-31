@@ -551,7 +551,7 @@ export const useProfileStore = create((set, get) => ({
       const subMaxTables = currentSub?.maxTables || tablesRes?.data?.maxTables || get().profile?.subscription?.maxTables || 50;
       const subPlanName = currentSub?.packageName || tablesRes?.data?.planName || get().profile?.subscription?.packageName || "Standard";
 
-      if (currentSub) {
+      if (currentSub && currentSub.status !== "none") {
         set({
           subscription: {
             planName: subPlanName,
@@ -566,7 +566,7 @@ export const useProfileStore = create((set, get) => ({
             isExpired: currentSub.isExpired,
             isExpiring: currentSub.isExpiring,
             maxTables: subMaxTables,
-            features: currentSub.features || [],
+            features: (currentSub.modules || []).filter((m) => m.available).map((m) => m.name),
             usage: {
               tables: {
                 used: tableCount,

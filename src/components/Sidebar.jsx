@@ -41,8 +41,8 @@ const NAV_GROUPS = [
   {
     label: "Growth & store",
     items: [
-      { label: "Offers & promos", icon: Tag, path: "/offers-promos", featureKey: "offers_promos", tag: "Pro", requiredPerm: "offers_manage" },
-      { label: "Reviews", icon: Star, path: "/reviews", featureKey: "google_review", tag: "Pro", requiredPerm: "reviews_manage" },
+      { label: "Offers & promos", icon: Tag, path: "/offers-promos", featureKey: "offers_promos", requiredPerm: "offers_manage" },
+      { label: "Reviews", icon: Star, path: "/reviews", featureKey: "google_review", requiredPerm: "reviews_manage" },
       { label: "Website", icon: Globe, path: "/website", featureKey: "website", adminOnly: true },
       { label: "Restaurant profile", icon: Store, path: "/profile", adminOnly: true },
     ],
@@ -50,7 +50,7 @@ const NAV_GROUPS = [
   {
     label: "Administration",
     items: [
-      { label: "Staff & RBAC", icon: Users, path: "/staff", featureKey: "multi_staff", tag: "Ent", requiredPerm: "staff_manage" },
+      { label: "Staff & RBAC", icon: Users, path: "/staff", featureKey: "multi_staff", requiredPerm: "staff_manage" },
       { label: "Subscription", icon: CreditCard, path: "/subscription", adminOnly: true },
     ],
   },
@@ -61,7 +61,7 @@ export default function Sidebar({ mobileOpen = false, onClose }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout, isLoggingOut } = useAuth();
-  const { hasFeature } = useSubscriptionPlan();
+  const { hasFeature, getModule } = useSubscriptionPlan();
 
   const isAccountActive = location.pathname.startsWith("/account");
   const isSettingsActive = location.pathname.startsWith("/settings");
@@ -173,7 +173,7 @@ export default function Sidebar({ mobileOpen = false, onClose }) {
                   </p>
                 )}
                 <div className="space-y-0.5">
-                  {visibleItems.map(({ label, icon: Icon, path, featureKey, tag }) => {
+                  {visibleItems.map(({ label, icon: Icon, path, featureKey }) => {
                     const isLocked = featureKey && !hasFeature(featureKey);
 
                     return (
@@ -211,7 +211,7 @@ export default function Sidebar({ mobileOpen = false, onClose }) {
                             {!collapsed && isLocked && (
                               <span className="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded bg-surface border border-theme text-muted shrink-0">
                                 <Lock size={10} strokeWidth={1.5} />
-                                <span>{tag || "Pro"}</span>
+                                <span>{getModule(featureKey)?.reason === "maintenance" ? "Paused" : "Locked"}</span>
                               </span>
                             )}
                           </>

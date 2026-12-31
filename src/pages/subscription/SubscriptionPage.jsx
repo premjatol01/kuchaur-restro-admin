@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
-import { AlertTriangle, Clock, RefreshCw, XCircle } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { AlertTriangle, CalendarClock, Clock, RefreshCw, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useSubscriptionStore } from "../../store/subscriptionStore";
+import Button from "../../components/ui/Button";
 import SubscriptionSkeleton from "./components/SubscriptionSkeleton";
 import SubscriptionOverviewCard from "./components/SubscriptionOverviewCard";
 import AvailablePlansSection from "./components/AvailablePlansSection";
@@ -10,9 +12,38 @@ import StateMessage from "./components/StateMessage";
 import PaymentModal from "./modals/PaymentModal";
 import TicketModal from "./modals/TicketModal";
 import ScreenshotPreviewModal from "./modals/ScreenshotPreviewModal";
+import { formatDate, formatDateTime } from "./utils/dateUtils";
+import { formatCurrency } from "./utils/subscriptionUtils";
+
+const TONES = {
+  amber: "border-amber-500/30 bg-amber-500/10 text-[#c27803]",
+  red: "border-red-500/30 bg-red-500/10 text-[#dc2626]",
+  neutral: "border-theme bg-surface text-secondary",
+};
+
+function Notice({ tone, icon: Icon, title, children, actionLabel, onAction }) {
+  return (
+    <div className={`flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border p-4 ${TONES[tone]}`}>
+      <div className="flex items-start gap-3 flex-1 min-w-0">
+        <Icon size={18} strokeWidth={1.5} className="shrink-0 mt-0.5" />
+        <div className="min-w-0">
+          <h4 className="text-sm font-medium text-theme">{title}</h4>
+          <p className="text-xs text-secondary mt-0.5">{children}</p>
+        </div>
+      </div>
+      {actionLabel && (
+        <Button size="sm" variant="secondary" onClick={onAction} className="w-full sm:w-auto shrink-0">
+          {actionLabel}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+const scrollToPlans = () =>
+  document.getElementById("available-packages-section")?.scrollIntoView({ behavior: "smooth" });
 
 export default function SubscriptionPage() {
-  const store = useSubscriptionStore();
   const {
     subscription,
     trialEligibility,
@@ -22,225 +53,160 @@ export default function SubscriptionPage() {
     pendingPayment,
     latestRejectedRequest,
     history,
+    invoices,
     tickets,
     status,
     error,
     loadSubscription,
-  } = store;
+    verifyInvoice,
+  } = useSubscriptionStore();
 
-  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
-  const [selectedPackageData, setSelectedPackageData] = useState(null); // { pkg, pricingTier, requestType }
+  const [searchParams, setSearchParams] = useSearchParams();
+  const returnedInvoice = searchParams.get("invoice");
+  const checkedInvoice = useRef(null);
+  const [payFor, setPayFor] = useState(null); // { pkg, tier } or { invoice }
   const [ticketModalOpen, setTicketModalOpen] = useState(false);
   const [previewRequest, setPreviewRequest] = useState(null);
 
-  const load = async (force = false) => {
-    const ok = await loadSubscription(force);
-    if (!ok && force && useSubscriptionStore.getState().status === "error") {
-      toast.error("Couldn't load your subscription. Please try again.");
-    }
-  };
+  const load = useCallback(
+    async (force = false) => {
+      const ok = await loadSubscription(force);
+      if (!ok && force && useSubscriptionStore.getState().status === "error") {
+        toast.error("Couldn't load your subscription. Please try again.");
+      }
+    },
+    [loadSubscription]
+  );
 
   useEffect(() => {
     load(false);
-  }, []);
+  }, [load]);
 
-  const currentPkgLower = (subscription?.packageName || subscription?.planName || "").toLowerCase();
-  const isCurrentFreeTrial = currentPkgLower.includes("trial") || Number(subscription?.price) === 0;
-  const isTrialEligible = trialEligibility ? Boolean(trialEligibility.isEligible) : false;
+  // Back from the Razorpay page: confirm the payment with the server once
+  useEffect(() => {
+    if (!returnedInvoice || checkedInvoice.current === returnedInvoice) return;
+    checkedInvoice.current = returnedInvoice;
+    verifyInvoice(returnedInvoice)
+      .then((data) => {
+        if (data?.status === "paid") toast.success(`Payment received for ${data.number}`);
+        else toast.info("Payment not received yet. If you paid, this page updates in a few minutes.");
+      })
+      .catch((err) => toast.error(err.response?.data?.message || "Couldn't check your payment. Please refresh in a minute."))
+      .finally(() => setSearchParams({}, { replace: true }));
+  }, [returnedInvoice, verifyInvoice, setSearchParams]);
 
-  // Quick handler to renew current plan
+  const canPay = () => {
+    if (!hasPendingPayment) return true;
+    toast.error("Your last payment is still being checked. Please wait for that first.");
+    return false;
+  };
+
   const handleRenewCurrent = () => {
-    if (hasPendingPayment) {
-      toast.error("A payment verification request is already pending super admin review.");
+    if (!canPay()) return;
+    const pkg = packages.find((p) => p._id === subscription?.packageId);
+    if (!pkg || pkg.isTrial) {
+      if (pkg?.isTrial) toast.info("The free trial can be used once. Choose a paid plan to continue.");
+      scrollToPlans();
       return;
     }
-    if (isCurrentFreeTrial) {
-      toast.info("The 1-Month Free Trial is a one-time offer and cannot be renewed. Please choose a paid plan to continue.");
-      handleChangePlan();
-      return;
-    }
-    const currentPkg = packages.find(
-      (p) => p.name.toLowerCase() === currentPkgLower
-    ) || packages.find((p) => Number(p.price) > 0) || packages[0];
-
-    const defaultTier = currentPkg?.pricing?.[0];
-    setSelectedPackageData({
-      pkg: currentPkg,
-      pricingTier: defaultTier || {
-        duration: subscription?.duration || "3_months",
-        durationDays: subscription?.duration ? Number(subscription.duration) : 90,
-        durationDisplay: subscription?.durationDisplay || "3 Months (90 Days)",
-        price: subscription?.price || subscription?.amount || currentPkg?.price || 1497,
-      },
-      requestType: "renew",
-    });
-    setPaymentModalOpen(true);
+    const days = Number(subscription.duration);
+    setPayFor({ pkg, tier: pkg.pricing?.find((t) => Number(t.durationDays) === days) || pkg.pricing?.[0] });
   };
 
-  // Handler to buy any package from the packages section
-  const handleSelectPackage = (pkg, pricingTier) => {
-    if (hasPendingPayment) {
-      toast.error("A payment verification request is already pending super admin review.");
-      return;
-    }
-    const selectingTrial = Number(pkg?.price ?? 0) === 0 || (pkg?.name || "").toLowerCase().includes("trial");
-    if (selectingTrial && !isTrialEligible) {
-      toast.error(
-        trialEligibility?.message ||
-          "Your restaurant is not eligible for the 1-Month Free Trial. Please select a paid plan."
-      );
-      return;
-    }
-    const isSamePlan = currentPkgLower === pkg.name.toLowerCase();
-    setSelectedPackageData({
-      pkg,
-      pricingTier,
-      requestType: isSamePlan ? "renew" : "buy",
-    });
-    setPaymentModalOpen(true);
+  const handleSelectPackage = (pkg, tier) => {
+    if (canPay()) setPayFor({ pkg, tier });
   };
 
-  // Scroll to packages section
-  const handleChangePlan = () => {
-    const el = document.getElementById("available-packages-section");
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth" });
-    }
+  const handlePayInvoice = (invoice) => {
+    if (canPay()) setPayFor({ invoice });
   };
+
+  const openTicket = () => setTicketModalOpen(true);
+  const waitingForProof = subscription?.waitingForProof || hasPendingPayment;
+  const dueInvoice = invoices.find((i) => i.status === "issued" && i.source !== "checkout" && i.dueAt);
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Loading state */}
       {(status === "idle" || status === "loading") && <SubscriptionSkeleton />}
 
-      {/* Error state */}
       {status === "error" && (
         <StateMessage
           tone="error"
           icon={AlertTriangle}
           title="Couldn't load your subscription"
           description={error || "Something went wrong while loading your subscription details."}
-          actionLabel="Try Again"
+          actionLabel="Try again"
           actionIcon={RefreshCw}
           onAction={() => load(true)}
         />
       )}
 
-      {/* Ready State */}
       {status === "ready" && (
         <>
-          {/* Top Alerts */}
-          {subscription?.isInGraceWindow && (
-            <div className="flex flex-col sm:flex-row sm:items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-amber-800 dark:text-amber-300">
-              <div className="flex items-start gap-3 flex-1 min-w-0">
-                <Clock size={18} strokeWidth={1.5} className="shrink-0 mt-0.5 text-amber-600" />
-                <div className="min-w-0">
-                  <h4 className="text-sm font-medium text-theme">
-                    Grace period active ({subscription.graceHoursRemaining} hours remaining)
-                  </h4>
-                  <p className="text-xs text-secondary mt-0.5">
-                    Your subscription expired, but all restaurant operations stay active until{" "}
-                    <strong className="font-medium text-theme">
-                      {subscription.graceUntil
-                        ? new Date(subscription.graceUntil).toLocaleString("en-IN", {
-                            day: "2-digit",
-                            month: "short",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })
-                        : "verification completes"}
-                    </strong>{" "}
-                    while Super Admin verifies your submitted payment screenshot.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setTicketModalOpen(true)}
-                className="w-full sm:w-auto text-xs font-medium px-3.5 py-2 rounded-lg bg-surface border border-theme hover:bg-surface-raised text-theme shrink-0 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                Send note
-              </button>
-            </div>
+          {waitingForProof && (
+            <Notice tone="amber" icon={Clock} title="We are checking your payment" actionLabel="Send note" onAction={openTicket}>
+              {pendingPayment
+                ? `${formatCurrency(pendingPayment.amount)} for ${pendingPayment.planName}${
+                    pendingPayment.transactionRef ? `, reference ${pendingPayment.transactionRef}` : ""
+                  }. `
+                : ""}
+              {subscription?.isInGraceWindow && subscription.graceUntil
+                ? `Everything stays on until ${formatDateTime(subscription.graceUntil)}.`
+                : "Your plan updates as soon as it is confirmed."}
+            </Notice>
           )}
 
-          {hasPendingPayment && pendingPayment && !subscription?.isInGraceWindow && (
-            <div className="flex flex-col sm:flex-row sm:items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-[#c27803]">
-              <div className="flex items-start gap-3 flex-1 min-w-0">
-                <Clock size={18} strokeWidth={1.5} className="shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <h4 className="text-sm font-medium text-theme">Payment verification pending</h4>
-                  <p className="text-xs text-secondary mt-0.5">
-                    You submitted payment of <strong className="font-medium font-mono-tabular text-theme">₹{Number(pendingPayment.amount).toLocaleString("en-IN")}</strong> for the <strong className="font-medium text-theme">{pendingPayment.planName}</strong> plan (Ref: <span className="font-mono-tabular">{pendingPayment.transactionRef || "N/A"}</span>).
-                    Super admin is reviewing your screenshot. Your plan will be confirmed shortly.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setTicketModalOpen(true)}
-                className="w-full sm:w-auto text-xs font-medium px-3.5 py-2 rounded-lg bg-surface border border-theme hover:bg-surface-raised text-theme shrink-0 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                Send note
-              </button>
-            </div>
+          {!waitingForProof && latestRejectedRequest && (
+            <Notice tone="red" icon={XCircle} title="Payment screenshot not accepted" actionLabel="Pay again" onAction={handleRenewCurrent}>
+              {latestRejectedRequest.reviewNote || `We could not confirm your payment for ${latestRejectedRequest.planName}.`}
+            </Notice>
           )}
 
-          {!hasPendingPayment && latestRejectedRequest && (
-            <div className="flex flex-col sm:flex-row sm:items-start gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-[#dc2626]">
-              <div className="flex items-start gap-3 flex-1 min-w-0">
-                <XCircle size={18} strokeWidth={1.5} className="shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <h4 className="text-sm font-medium text-theme">Payment screenshot rejected</h4>
-                  <p className="text-xs text-secondary mt-0.5">
-                    Your recent payment proof for <strong className="text-theme">{latestRejectedRequest.planName}</strong> was not approved
-                    {latestRejectedRequest.reviewNote ? `: "${latestRejectedRequest.reviewNote}".` : "."} Please upload a valid payment screenshot.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={handleRenewCurrent}
-                className="w-full sm:w-auto text-xs font-medium px-3.5 py-2 rounded-lg bg-[#dc2626] hover:bg-[#b91c1c] text-white shrink-0 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                Upload again
-              </button>
-            </div>
+          {!waitingForProof && subscription?.isInGraceWindow && (
+            <Notice tone="amber" icon={Clock} title="Your plan has ended" actionLabel="Renew plan" onAction={handleRenewCurrent}>
+              Renew before {formatDateTime(subscription.graceUntil)} to keep everything on.
+            </Notice>
           )}
 
-          {!hasPendingPayment && !subscription?.isInGraceWindow && subscription?.isExpired && (
-            <div className="flex flex-col sm:flex-row sm:items-start gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-[#dc2626]">
-              <div className="flex items-start gap-3 flex-1 min-w-0">
-                <XCircle size={18} strokeWidth={1.5} className="shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <h4 className="text-sm font-medium text-theme">Subscription plan expired</h4>
-                  <p className="text-xs text-secondary mt-0.5">
-                    Your subscription period ended. Renew your plan and upload your payment screenshot to immediately start a 72-hour verification grace window.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={handleRenewCurrent}
-                className="w-full sm:w-auto text-xs font-medium px-3.5 py-2 rounded-lg bg-[#dc2626] hover:bg-[#b91c1c] text-white shrink-0 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                {isCurrentFreeTrial ? "Choose paid plan" : "Renew now"}
-              </button>
-            </div>
+          {!waitingForProof && ["expired", "cancelled"].includes(subscription?.status) && (
+            <Notice
+              tone="red"
+              icon={XCircle}
+              title={subscription.status === "cancelled" ? "Your plan was cancelled" : "Your plan has ended"}
+              actionLabel="View plans"
+              onAction={scrollToPlans}
+            >
+              Choose a plan to open your pages again.
+            </Notice>
           )}
 
-          {/* Section 1: Current Plan Overview */}
+          {subscription?.scheduled && (
+            <Notice tone="neutral" icon={CalendarClock} title={`${subscription.scheduled.packageName} is booked`}>
+              Starts on {formatDate(subscription.scheduled.startDate)} and runs until {formatDate(subscription.scheduled.endDate)}.
+            </Notice>
+          )}
+
+          {!waitingForProof && dueInvoice && (
+            <Notice
+              tone="neutral"
+              icon={CalendarClock}
+              title={`${formatCurrency(dueInvoice.total)} due by ${formatDate(dueInvoice.dueAt)}`}
+              actionLabel="Pay invoice"
+              onAction={() => handlePayInvoice(dueInvoice)}
+            >
+              Invoice {dueInvoice.number}
+              {dueInvoice.order?.packageName ? ` for ${dueInvoice.order.packageName}` : ""}
+            </Notice>
+          )}
+
           <SubscriptionOverviewCard
             subscription={subscription}
-            trialEligibility={trialEligibility}
             hasPendingPayment={hasPendingPayment}
-            pendingPayment={pendingPayment}
             onRenew={handleRenewCurrent}
-            onChangePlan={handleChangePlan}
-            onRaiseTicket={() => setTicketModalOpen(true)}
+            onChangePlan={scrollToPlans}
+            onRaiseTicket={openTicket}
           />
 
-          {/* Section 2: Available Packages (Buy according to new package details) */}
           <AvailablePlansSection
             packages={packages}
             durations={durations}
@@ -249,37 +215,18 @@ export default function SubscriptionPage() {
             onSelectPackage={handleSelectPackage}
           />
 
-          {/* Section 3: Payment History & Support Tickets */}
           <PlanHistoryAndTickets
+            invoices={invoices}
             history={history}
             tickets={tickets}
-            onViewScreenshot={(req) => setPreviewRequest(req)}
-            onRaiseTicket={() => setTicketModalOpen(true)}
+            onPayInvoice={handlePayInvoice}
+            onViewScreenshot={setPreviewRequest}
+            onRaiseTicket={openTicket}
           />
 
-          {/* Modals */}
-          {selectedPackageData && (
-            <PaymentModal
-              isOpen={paymentModalOpen}
-              onClose={() => {
-                setPaymentModalOpen(false);
-                setSelectedPackageData(null);
-              }}
-              targetPackage={selectedPackageData.pkg}
-              selectedPricing={selectedPackageData.pricingTier}
-              requestType={selectedPackageData.requestType}
-            />
-          )}
-
-          <TicketModal
-            isOpen={ticketModalOpen}
-            onClose={() => setTicketModalOpen(false)}
-          />
-
-          <ScreenshotPreviewModal
-            request={previewRequest}
-            onClose={() => setPreviewRequest(null)}
-          />
+          {payFor && <PaymentModal {...payFor} onClose={() => setPayFor(null)} />}
+          <TicketModal isOpen={ticketModalOpen} onClose={() => setTicketModalOpen(false)} />
+          <ScreenshotPreviewModal request={previewRequest} onClose={() => setPreviewRequest(null)} />
         </>
       )}
     </div>

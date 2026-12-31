@@ -142,7 +142,7 @@ export default function AssignQRDialog({ table, onClose, onAssigned }) {
                   type="button"
                   onClick={() => {
                     if (!canUseDesignerQR) {
-                      toast.error("Branded Designer QR Standees are available in the Pro Growth and Enterprise plans. Please upgrade to unlock.");
+                      toast.error("Designer QR standees are not in your plan. You can upgrade on the Subscription page.");
                       return;
                     }
                     setSelectedTemplateId(tId);
@@ -154,10 +154,10 @@ export default function AssignQRDialog({ table, onClose, onAssigned }) {
                       ? "border-theme opacity-70 hover:opacity-90 hover:border-amber-500/50"
                       : "border-theme hover:border-primary/40"
                   }`}
-                  title={!canUseDesignerQR ? "Requires Pro Growth Plan" : tpl.name}
+                  title={!canUseDesignerQR ? "Not in your plan" : tpl.name}
                 >
                   {!canUseDesignerQR && (
-                    <span className="absolute top-1.5 right-1.5 p-1 rounded-full bg-amber-500 text-white shadow-xs z-10" title="Locked - Pro Growth Plan">
+                    <span className="absolute top-1.5 right-1.5 p-1 rounded-full bg-amber-500 text-white shadow-xs z-10" title="Not in your plan">
                       <Lock size={10} />
                     </span>
                   )}

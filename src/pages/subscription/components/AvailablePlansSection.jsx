@@ -2,39 +2,14 @@ import { useState } from "react";
 import { Check, Crown, Zap, Layers, ArrowUpRight, Gift } from "lucide-react";
 import Button from "../../../components/ui/Button";
 
-const FEATURE_NAMES = {
-  qr: "Digital QR Menu & Ordering",
-  qr_menu: "Digital QR Menu & Contactless Ordering",
-  plain_qr: "Printable QR Code Generation & PNG Downloads",
-  premium_qr: "Custom Branded QR Standee Templates",
-  designer_qr: "Custom Branded Designer QR Standee Templates",
-  sharp_download: "High-Res Sharp PNG & ZIP Batch Downloads",
-  additional_qr: "Multi-Zone QR Codes",
-  table_sessions: "Live Table Sessions & Bill Calculation",
-  waiter_request: "Request Waiter Handler (Call, Water, Bill)",
-  live_orders: "Live Kitchen Display & Order Management",
-  table_games: "Interactive Table Games (Trivia, Dare Spin, Tic-Tac-Toe)",
-  website: "Dedicated Restaurant Website & Subdomain",
-  inquiry: "Customer Inquiries & Lead Capture",
-  offers: "Special Offers & Promotional Banners",
-  offers_promos: "Promotional Offers & Coupon Code Engine",
-  social_campaign: "Instagram Follow & Win 10% Discount Campaign",
-  wifi_sharing: "Guest Wi-Fi QR Code Sharing",
-  google_review: "Google Review Booster (Boost 5-Star Dine-In Ratings)",
-  biz_growth: "Biz Growth Hub & Masterclasses",
-  multi_staff: "Multi-Staff & Role Access Control",
-  gst_reports: "Advanced Billing, GST Management & Sales Reports",
-  vip_support: "Dedicated Account Manager & 24/7 VIP Support",
-  priority_support: "Priority WhatsApp & Phone Support",
-  email_support: "Email & Community Support",
-  trial_full_access: "Full Platform Access for 30 Days",
-};
-
 const DEFAULT_DURATIONS = [
   { key: "3_months", label: "3 Months (90 Days)", durationDays: 90 },
   { key: "6_months", label: "6 Months (180 Days)", durationDays: 180 },
   { key: "12_months", label: "12 Months (1 Year)", durationDays: 365, badge: "Best Value" },
 ];
+
+const tierFor = (pkg, option) =>
+  pkg.pricing?.find((t) => t.duration === option.key || Number(t.durationDays) === Number(option.durationDays));
 
 export default function AvailablePlansSection({
   packages = [],
@@ -43,49 +18,34 @@ export default function AvailablePlansSection({
   trialEligibility,
   onSelectPackage,
 }) {
-  const durationOptions = Array.isArray(durations) && durations.length > 0 ? durations : DEFAULT_DURATIONS;
-  const [selectedDuration, setSelectedDuration] = useState(durationOptions[0]?.key || "3_months");
+  const onSale = durations.length > 0 ? durations : DEFAULT_DURATIONS;
+  // Only offer lengths that at least one paid plan is sold for
+  const durationOptions = onSale.filter((d) => packages.some((p) => !p.isTrial && tierFor(p, d)));
+  const [selectedDuration, setSelectedDuration] = useState(durationOptions[0]?.key || "");
 
-  const currentPlanName = (currentSubscription?.packageName || currentSubscription?.planName || "").toLowerCase();
-  const canActivateFreeTrial = trialEligibility ? Boolean(trialEligibility.isEligible) : false;
+  const activeDuration = durationOptions.find((d) => d.key === selectedDuration) || durationOptions[0];
+  const canActivateFreeTrial = Boolean(trialEligibility?.isEligible);
+  const moduleNames = Object.fromEntries((currentSubscription?.modules || []).map((m) => [m.key, m.name]));
 
-  const visiblePackages = packages.filter((pkg) => {
-    const isTrialPkg = pkg.price === 0 || (pkg.name || "").toLowerCase().includes("trial");
-    return !isTrialPkg || canActivateFreeTrial;
-  });
+  const visiblePackages = packages.filter((pkg) =>
+    pkg.isTrial ? canActivateFreeTrial : activeDuration && tierFor(pkg, activeDuration)
+  );
 
   return (
     <div id="available-packages-section" className="space-y-5">
       {/* Header & Duration Selector Buttons */}
       <div className="flex flex-col gap-3.5">
         <div>
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <h2 className="text-base sm:text-lg font-semibold text-theme">Subscription Packages</h2>
-            {canActivateFreeTrial ? (
-              <span className="px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-emerald-500/10 text-[#16a34a] border border-emerald-500/20">
-                1-Month Free Trial Available (One-Time Offer)
-              </span>
-            ) : trialEligibility?.reason === "trial_active" ? (
-              <span className="px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-amber-500/10 text-[#c27803] border border-amber-500/20">
-                Free Trial Active · Choose a Paid Plan to Upgrade
-              </span>
-            ) : (
-              <span className="px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-surface-raised text-secondary border border-theme">
-                Free Trial Already Used · Paid Plans Only
-              </span>
-            )}
-          </div>
+          <h2 className="text-base sm:text-lg font-semibold text-theme">Plans</h2>
           <p className="text-xs text-secondary mt-1">
-            {canActivateFreeTrial
-              ? "Start with your one-time 30-day free trial or select a paid plan based on table capacity."
-              : "Select any paid subscription package based on your restaurant table capacity and feature requirements."}
+            {canActivateFreeTrial ? "Try everything free once, or choose a paid plan" : "Prices are for the whole period"}
           </p>
         </div>
 
         {/* Duration / Payment Cycle Selector Buttons */}
         <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
           {durationOptions.map((opt) => {
-            const isSelected = selectedDuration === opt.key;
+            const isSelected = activeDuration?.key === opt.key;
             return (
               <button
                 key={opt.key}
@@ -115,40 +75,21 @@ export default function AvailablePlansSection({
         </div>
       </div>
 
+      {visiblePackages.length === 0 && (
+        <p className="text-sm text-secondary">No plans are on sale right now. Raise a ticket and we will help you.</p>
+      )}
+
       {/* Packages Grid: 2 cards per row on desktop/tablet */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
         {visiblePackages.map((pkg) => {
-          const isFreeTrial = pkg.price === 0 || pkg.name.toLowerCase().includes("trial");
-          const isCurrentPlan = currentPlanName === pkg.name.toLowerCase() || (isFreeTrial && currentPlanName.includes("trial"));
-
-          // Match pricing tier for selected duration
-          let pricingTier = null;
-          if (isFreeTrial) {
-            pricingTier = pkg.pricing?.[0] || {
-              duration: "free_trial",
-              durationDays: 30,
-              durationDisplay: "1 Month Free Trial (30 Days)",
-              price: 0,
-            };
-          } else {
-            const activeOpt = durationOptions.find((d) => d.key === selectedDuration) || durationOptions[0];
-            pricingTier =
-              pkg.pricing?.find(
-                (p) => p.duration === selectedDuration || Number(p.durationDays) === Number(activeOpt?.durationDays)
-              ) ||
-              pkg.pricing?.[0] || {
-                duration: selectedDuration,
-                durationDays: activeOpt?.durationDays || 90,
-                durationDisplay: activeOpt?.label || "3 Months (90 Days)",
-                price: pkg.price || 0,
-              };
-          }
-
-          const isPopular = pkg.name.toLowerCase().includes("growth") || pkg.name.toLowerCase() === "standard" || (!isFreeTrial && pricingTier?.isPopular);
+          const isFreeTrial = Boolean(pkg.isTrial);
+          const isCurrentPlan = currentSubscription?.packageId === pkg._id;
+          const pricingTier = isFreeTrial ? pkg.pricing?.[0] : tierFor(pkg, activeDuration);
+          const isPopular = !isFreeTrial && Boolean(pricingTier.isPopular);
 
           return (
             <div
-              key={pkg._id || pkg.id || pkg.name}
+              key={pkg._id}
               className={`relative rounded-xl border p-5 sm:p-6 flex flex-col justify-between transition-colors ${
                 isCurrentPlan
                   ? "border-primary bg-primary-light/10"
@@ -192,25 +133,23 @@ export default function AvailablePlansSection({
                       {isFreeTrial ? "₹0" : `₹${Number(pricingTier.price).toLocaleString("en-IN")}`}
                     </span>
                     <span className="text-xs text-secondary font-medium">
-                      {isFreeTrial ? "/ 30 Days" : `/ ${pricingTier.durationDisplay}`}
+                      for {pricingTier?.durationDisplay || `${pricingTier?.durationDays || 30} days`}
                     </span>
                   </div>
                   <div className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
                     <Layers size={13} strokeWidth={1.5} />
-                    <span>Up to {pkg.maxTables || 15} tables</span>
+                    <span>Up to {pkg.maxTables} tables</span>
                   </div>
                 </div>
 
                 {/* Feature Checklist */}
                 <div className="space-y-2 mb-5">
-                  <p className="text-xs font-medium text-secondary">Included features</p>
+                  <p className="text-xs font-medium text-secondary">Included</p>
                   <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
-                    {(pkg.features || [])
-                      .filter((featKey) => featKey !== "biz_growth")
-                      .map((featKey) => (
+                    {(pkg.features || []).filter((key) => moduleNames[key]).map((featKey) => (
                       <li key={featKey} className="flex items-start gap-2 text-xs text-theme">
                         <Check size={14} className="text-[#16a34a] shrink-0 mt-0.5" strokeWidth={2} />
-                        <span className="leading-snug">{FEATURE_NAMES[featKey] || featKey}</span>
+                        <span className="leading-snug">{moduleNames[featKey]}</span>
                       </li>
                     ))}
                   </ul>
@@ -223,14 +162,13 @@ export default function AvailablePlansSection({
                   size="md"
                   variant={isCurrentPlan ? "secondary" : "primary"}
                   className="w-full cursor-pointer"
-                  disabled={isFreeTrial && !canActivateFreeTrial}
                   onClick={() => onSelectPackage(pkg, pricingTier)}
                 >
                   <span>
                     {isCurrentPlan
-                      ? "Renew Current Plan"
+                      ? "Renew plan"
                       : isFreeTrial
-                      ? "Activate 1-Month Free Trial"
+                      ? "Start free trial"
                       : `Choose ${pkg.name}`}
                   </span>
                   <ArrowUpRight size={15} strokeWidth={1.5} />

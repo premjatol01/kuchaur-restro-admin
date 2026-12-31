@@ -247,11 +247,14 @@ export default function OffersPromosPage() {
       <FeatureLockedScreen
         featureKey="offers_promos"
         title="Offers & Promo Code Engine"
-        requiredTier="Pro Growth Plan"
       />
     );
   }
 
+  return <OffersContent />;
+}
+
+function OffersContent() {
   const { offers, filteredOffers: storeFilteredOffers, fetchOffers, fetchFilteredOffers, deleteOffer, loading, error, loaded } = useOffersStore();
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");

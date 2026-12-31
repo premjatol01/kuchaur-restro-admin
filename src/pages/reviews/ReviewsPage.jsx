@@ -91,11 +91,14 @@ export default function ReviewsPage() {
       <FeatureLockedScreen
         featureKey="google_review"
         title="Google Review Booster & Ratings"
-        requiredTier="Pro Growth Plan"
       />
     );
   }
 
+  return <ReviewsContent />;
+}
+
+function ReviewsContent() {
   const {
     reviews, total, stats, filters, shownPage, pageSize, loading, loaded, error,
     fetchReviews, setFilters, clearFilters, setPage, moderateReview, togglePortfolio,
