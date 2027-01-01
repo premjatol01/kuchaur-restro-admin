@@ -18,6 +18,8 @@ import {
   X,
   RotateCcw
 } from "lucide-react";
+import { computeBill } from "../orders/utils/billing";
+import { formatCurrency } from "../orders/utils/orderUtils";
 import { toast } from "sonner";
 import { useProfileStore } from "../../store/profileStore";
 import Button from "../../components/ui/Button";
@@ -50,10 +52,13 @@ const YoutubeIcon = () => (
 );
 
 const GST_PRESETS = [
-  { label: "0% (Exempt)", value: 0 },
-  { label: "5% (Standard F&B)", value: 5 },
-  { label: "12% (AC / Packaged)", value: 12 },
-  { label: "18% (Luxury / Bar)", value: 18 },
+  { label: "5% (most restaurants)", value: 5 },
+  { label: "18% (inside a hotel that is \"specified premises\")", value: 18 },
+];
+
+const GST_SCHEMES = [
+  { value: "regular", title: "Regular GST", text: "You charge GST on the bill as CGST and SGST and print a tax invoice." },
+  { value: "composition", title: "Composition scheme", text: "You pay a fixed share of sales yourself. No GST is charged and the diner gets a bill of supply." },
 ];
 
 export default function SettingsPage() {
@@ -65,6 +70,7 @@ export default function SettingsPage() {
   const [gstEnabled, setGstEnabled] = useState(false);
   const [gstPercentage, setGstPercentage] = useState(5);
   const [gstNumber, setGstNumber] = useState("");
+  const [gstScheme, setGstScheme] = useState("regular");
   const [chargeType, setChargeType] = useState("exclusive");
 
   const [acceptOrders, setAcceptOrders] = useState(true);
@@ -79,15 +85,17 @@ export default function SettingsPage() {
   const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
   const trimmedGstNumber = gstNumber.trim().toUpperCase();
   const gstNumberError =
-    gstEnabled && trimmedGstNumber.length > 0 && !GSTIN_REGEX.test(trimmedGstNumber)
-      ? `Enter a valid 15-character GSTIN (${trimmedGstNumber.length}/15, e.g. 27AAAAA0000A1Z5).`
+    gstEnabled && !GSTIN_REGEX.test(trimmedGstNumber)
+      ? trimmedGstNumber.length === 0
+        ? "Enter your GSTIN. Only a registered restaurant may charge GST."
+        : `Enter a valid 15-character GSTIN (${trimmedGstNumber.length}/15, e.g. 27AAAAA0000A1Z5).`
       : "";
 
-  const rawGstPct = String(gstPercentage ?? "").trim();
-  const numGstPct = Number(rawGstPct);
+  const isComposition = gstScheme === "composition";
+  const numGstPct = Number(gstPercentage);
   const gstPercentageError =
-    gstEnabled && (rawGstPct === "" || Number.isNaN(numGstPct) || numGstPct < 0 || numGstPct > 100)
-      ? "GST rate must be between 0% and 100%."
+    gstEnabled && !isComposition && !GST_PRESETS.some((p) => p.value === numGstPct)
+      ? "Choose 5% or 18%. Other rates do not apply to restaurant food."
       : "";
 
   const trimmedSection = newSectionInput.trim();
@@ -126,6 +134,7 @@ export default function SettingsPage() {
       setGstEnabled(Boolean(profile.gstSettings?.enabled));
       setGstPercentage(profile.gstSettings?.percentage ?? 5);
       setGstNumber(profile.gstSettings?.gstNumber || "");
+      setGstScheme(profile.gstSettings?.scheme || "regular");
       setChargeType(profile.gstSettings?.chargeType || "exclusive");
       setAcceptOrders(profile.settings?.acceptOrders !== false);
       setIsActive(profile.settings?.isActive !== false);
@@ -199,13 +208,18 @@ export default function SettingsPage() {
 
     setSaving(true);
     try {
+      const gstSettings = {
+        enabled: Boolean(gstEnabled),
+        scheme: gstScheme,
+        percentage: numGstPct || 0,
+        gstNumber: trimmedGstNumber,
+        chargeType: chargeType || "exclusive",
+      };
+      // Only the owner may change GST, so other staff can still save the rest of this page
+      const saved = { scheme: "regular", ...profile?.gstSettings };
+      const gstChanged = Object.entries(gstSettings).some(([key, value]) => (saved[key] ?? "") !== value);
       const payload = {
-        gstSettings: {
-          enabled: Boolean(gstEnabled),
-          percentage: Math.max(0, Number(gstPercentage) || 0),
-          gstNumber: gstNumber.trim().toUpperCase(),
-          chargeType: chargeType || "exclusive",
-        },
+        ...(gstChanged ? { gstSettings } : {}),
         settings: {
           acceptOrders: Boolean(acceptOrders),
           isActive: Boolean(isActive),
@@ -227,19 +241,11 @@ export default function SettingsPage() {
     }
   };
 
-  // Preview calculations for an illustrative ₹500 order
-  const previewSubtotal = 500;
-  let previewGst = 0;
-  let previewTotal = previewSubtotal;
-  if (gstEnabled && gstPercentage > 0) {
-    if (chargeType === "inclusive") {
-      previewGst = Math.round(previewSubtotal * (gstPercentage / (100 + gstPercentage)));
-      previewTotal = previewSubtotal;
-    } else {
-      previewGst = Math.round(previewSubtotal * (gstPercentage / 100));
-      previewTotal = previewSubtotal + previewGst;
-    }
-  }
+  // The same sum the server does for a real bill
+  const preview = computeBill({
+    subtotal: 499,
+    gstSettings: { enabled: gstEnabled, scheme: gstScheme, percentage: gstPercentageError ? 0 : numGstPct, chargeType },
+  });
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-12 pt-2">
@@ -329,12 +335,39 @@ export default function SettingsPage() {
                 )}
               </div>
 
+              <fieldset>
+                <legend className="block text-sm font-medium text-theme mb-2">GST scheme</legend>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {GST_SCHEMES.map((scheme) => (
+                    <label
+                      key={scheme.value}
+                      className={`cursor-pointer rounded-xl p-4 border transition-colors ${
+                        gstScheme === scheme.value ? "border-primary bg-primary-light/15" : "border-theme bg-surface hover:border-theme-strong"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 text-sm font-semibold text-theme">
+                        <input
+                          type="radio"
+                          name="gst-scheme"
+                          checked={gstScheme === scheme.value}
+                          onChange={() => setGstScheme(scheme.value)}
+                          className="accent-[var(--color-primary)]"
+                        />
+                        {scheme.title}
+                      </span>
+                      <span className="block text-xs text-secondary leading-relaxed mt-1">{scheme.text}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              {!isComposition && (<>
               {/* Tax Percentage */}
               <div>
                 <label className="block text-sm font-medium text-theme mb-1.5">
-                  GST Rate Percentage (%)
+                  GST rate
                 </label>
-                <div className="flex flex-wrap items-center gap-2 mb-3">
+                <div className="flex flex-wrap items-center gap-2">
                   {GST_PRESETS.map((preset) => {
                     const isSelected = Number(gstPercentage) === preset.value;
                     return (
@@ -354,26 +387,6 @@ export default function SettingsPage() {
                   })}
                 </div>
 
-                <div className="w-full sm:w-48">
-                  <div className="relative">
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      step={0.1}
-                      value={gstPercentage}
-                      onChange={(e) => setGstPercentage(e.target.value)}
-                      className={`w-full pr-8 pl-3.5 py-2 rounded-xl border bg-surface text-theme text-sm font-semibold focus:outline-none focus:ring-2 ${
-                        gstPercentageError
-                          ? "border-red-400 focus:ring-red-200 focus:border-red-500"
-                          : "border-theme focus:ring-primary/20 focus:border-primary"
-                      }`}
-                    />
-                    <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-secondary text-sm font-bold">
-                      %
-                    </div>
-                  </div>
-                </div>
                 {gstPercentageError && <p className="text-xs text-red-500 mt-1">{gstPercentageError}</p>}
               </div>
 
@@ -396,7 +409,7 @@ export default function SettingsPage() {
                       {chargeType === "exclusive" && <CheckCircle2 size={16} strokeWidth={1.5} className="text-primary" />}
                     </div>
                     <p className="text-xs text-secondary leading-relaxed">
-                      GST is added to the subtotal during checkout and billing (e.g. ₹500 dish + {gstPercentage}% GST = ₹{Math.round(500 * (1 + (gstPercentage/100)))} total). Recommended for restaurants.
+                      GST is added on top of the menu price when the bill is made.
                     </p>
                   </div>
 
@@ -419,26 +432,33 @@ export default function SettingsPage() {
                 </div>
               </div>
 
+              </>)}
+
               {/* Bill Simulation Preview */}
               <div className="rounded-xl border border-theme bg-surface-raised p-4 space-y-2.5">
                 <div className="flex items-center gap-2 text-xs font-medium text-primary">
                   <Sparkles size={14} strokeWidth={1.5} />
-                  Live bill preview example
+                  Example: food worth ₹499
                 </div>
                 <div className="text-xs space-y-1.5 pt-1 font-mono-tabular">
-                  <div className="flex justify-between text-secondary">
-                    <span>Sample order subtotal</span>
-                    <span className="font-medium text-theme">₹{previewSubtotal}</span>
-                  </div>
-                  <div className="flex justify-between text-secondary">
-                    <span>
-                      Taxes (GST {gstPercentage}% {chargeType === "inclusive" ? "inclusive" : "exclusive"})
-                    </span>
-                    <span className="font-medium text-theme">₹{previewGst}</span>
-                  </div>
+                  {[
+                    ["Taxable value", preview.taxableValue],
+                    ...(preview.gst > 0
+                      ? [
+                          [`CGST ${numGstPct / 2}%`, preview.cgst],
+                          [`SGST ${numGstPct / 2}%`, preview.sgst],
+                        ]
+                      : []),
+                    ...(preview.roundOff ? [["Round off", preview.roundOff]] : []),
+                  ].map(([label, value]) => (
+                    <div key={label} className="flex justify-between text-secondary">
+                      <span>{label}</span>
+                      <span className="font-medium text-theme">{formatCurrency(value)}</span>
+                    </div>
+                  ))}
                   <div className="flex justify-between text-sm font-semibold text-theme pt-1.5 border-t border-theme">
                     <span>Final bill total</span>
-                    <span>₹{previewTotal}</span>
+                    <span>{formatCurrency(preview.total)}</span>
                   </div>
                 </div>
               </div>

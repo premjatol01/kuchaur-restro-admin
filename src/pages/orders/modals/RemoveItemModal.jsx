@@ -5,7 +5,7 @@ import { useOrdersStore } from "../../../store/ordersStore";
 import Select from "../../../components/ui/Select";
 import ModalShell from "./ModalShell";
 import { CANCEL_REASONS, TINT_SOFT, btn } from "../constants";
-import { formatCurrency, getActiveQty, isItemCancellable } from "../utils/orderUtils";
+import { formatCurrency, getActiveQty, isItemCancellable, itemLabel } from "../utils/orderUtils";
 import FieldCounterLabel from "../components/FieldCounterLabel";
 import {
   ORDER_FIELD_LIMITS,
@@ -67,10 +67,11 @@ function RemoveForm({ order, item, onClose }) {
 
     setSubmitting(true);
     try {
-      await removeItem(order.id, item.id, {
+      const res = await removeItem(order.id, item.id, {
         reason,
         comment: comment.trim(),
       });
+      if (!res.ok) return;
       toast.success(`${item.name} removed from ${order.orderNumber}.`);
       onClose();
     } finally {
@@ -98,7 +99,7 @@ function RemoveForm({ order, item, onClose }) {
         <TriangleAlert size={18} className="mt-0.5 shrink-0 text-amber-600" />
         <div className="text-sm">
           <p className="font-medium text-theme">
-            {item.name} <span className="text-secondary">× {quantity}</span>
+            {itemLabel(item)} <span className="text-secondary">× {quantity}</span>
           </p>
           <p className="text-secondary">
             {formatCurrency(item.price * quantity)} will be taken off the bill. This can&apos;t be undone.

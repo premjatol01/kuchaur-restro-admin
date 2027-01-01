@@ -137,30 +137,12 @@ export const getSessionOrders = (session, orders) => {
   return matched.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
 };
 
-export const getSessionSubtotal = (sessionOrders) =>
+// The server's total. The sum of the orders is only a stand-in for a session it has not priced.
+export const getSessionTotal = (sessionOrders, session = null) =>
+  session?.total ??
   sessionOrders
     .filter((order) => order.status !== "cancelled")
-    .reduce((sum, order) => sum + (order.subtotal ?? order.total ?? 0), 0);
-
-export const getSessionDiscount = (sessionOrders) =>
-  sessionOrders
-    .filter((order) => order.status !== "cancelled")
-    .reduce((sum, order) => sum + (order.discount || 0), 0);
-
-export const getSessionGst = (sessionOrders, session = null) => {
-  if (session && typeof session.gst === "number") return session.gst;
-  return 0;
-};
-
-export const getSessionTotal = (sessionOrders, session = null) => {
-  if (session && typeof session.total === "number") {
-    return session.total;
-  }
-  const subtotal = getSessionSubtotal(sessionOrders);
-  const discount = getSessionDiscount(sessionOrders);
-  const gst = session && typeof session.gst === "number" ? session.gst : 0;
-  return Math.max(0, subtotal + gst - discount);
-};
+    .reduce((sum, order) => sum + (order.total ?? order.subtotal ?? 0), 0);
 
 // Every pending / under-process item across the session's orders.
 export function getUnresolvedItems(sessionOrders) {
@@ -190,7 +172,14 @@ export function nextSequence(labels, start) {
 // Formatting
 // ---------------------------------------------------------------------------
 
-export const formatCurrency = (amount) => `₹${Number(amount || 0).toLocaleString("en-IN")}`;
+// ₹1,250 or ₹1,250.50. Paise show only when there are any.
+export const formatCurrency = (amount) => {
+  const value = Math.round(Number(amount || 0) * 100) / 100;
+  return `₹${value.toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 })}`;
+};
+
+// "Biryani (Half)": the portion is part of what was ordered.
+export const itemLabel = (item) => (item?.variantName ? `${item.name} (${item.variantName})` : item?.name || "Item");
 
 export const formatTime = (iso) =>
   new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });

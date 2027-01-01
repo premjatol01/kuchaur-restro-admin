@@ -8,6 +8,7 @@ import Drawer from "../../../components/ui/Drawer";
 import Select from "../../../components/ui/Select";
 import Button from "../../../components/ui/Button";
 import SearchInput from "../../../components/ui/SearchInput";
+import { formatCurrency, itemLabel } from "../utils/orderUtils";
 import FieldCounterLabel from "./FieldCounterLabel";
 import {
   ORDER_FIELD_LIMITS,
@@ -19,7 +20,28 @@ import {
 
 export default function ManualOrderDrawer({ isOpen, onClose, initialTableId = "" }) {
   const { addOrder, sessions } = useOrdersStore();
-  const { menuItems } = useMenuStore();
+  const { menuItems, combos } = useMenuStore();
+
+  // One row for each thing that can be ordered: a dish, each portion of a dish, or a combo.
+  const orderable = useMemo(() => {
+    const rows = [];
+    menuItems.forEach((item) => {
+      if (item.status !== "available") return;
+      if (item.hasVariants && item.variants?.length) {
+        item.variants
+          .filter((v) => v.status !== "unavailable")
+          .forEach((v) => rows.push({ key: `${item.id}|${v.name}`, menuItemId: item.id, name: item.name, variantName: v.name, price: v.price }));
+      } else {
+        rows.push({ key: item.id, menuItemId: item.id, name: item.name, variantName: null, price: item.price });
+      }
+    });
+    combos.forEach((combo) => {
+      if (combo.status === "available") {
+        rows.push({ key: combo.id, menuItemId: combo.id, name: combo.name, variantName: null, price: combo.price, isCombo: true });
+      }
+    });
+    return rows;
+  }, [menuItems, combos]);
   const tablesList = useTablesQRStore((state) => state.tables);
 
   const tables = useMemo(() => {
@@ -47,6 +69,11 @@ export default function ManualOrderDrawer({ isOpen, onClose, initialTableId = ""
   const [mobileInputWarning, setMobileInputWarning] = useState("");
   const [qtyLimitMsg, setQtyLimitMsg] = useState("");
 
+  // The floor map does not load the menu by itself
+  useEffect(() => {
+    if (isOpen) useMenuStore.getState().fetchMenuData();
+  }, [isOpen]);
+
   useEffect(() => {
     if (isOpen) {
       if (initialTableId) setSelectedTable(initialTableId);
@@ -70,20 +97,20 @@ export default function ManualOrderDrawer({ isOpen, onClose, initialTableId = ""
   const activeSession = sessions.find((s) => s.tableId === selectedTable && s.status === "active");
 
   const filteredMenuItems = useMemo(() => {
-    if (!menuSearch) return menuItems;
+    if (!menuSearch) return orderable;
     const term = menuSearch.toLowerCase();
-    return menuItems.filter((item) => item.name.toLowerCase().includes(term));
-  }, [menuItems, menuSearch]);
+    return orderable.filter((item) => itemLabel(item).toLowerCase().includes(term));
+  }, [orderable, menuSearch]);
 
   const cartItems = useMemo(() => {
     return Object.entries(cart)
       .filter(([_, qty]) => qty > 0)
-      .map(([id, qty]) => {
-        const item = menuItems.find((m) => m.id === id);
+      .map(([key, qty]) => {
+        const item = orderable.find((m) => m.key === key);
         return item ? { ...item, quantity: qty } : null;
       })
       .filter(Boolean);
-  }, [cart, menuItems]);
+  }, [cart, orderable]);
 
   const cartTotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
@@ -189,20 +216,20 @@ export default function ManualOrderDrawer({ isOpen, onClose, initialTableId = ""
           mobile: customerMobile || null,
         },
         items: cartItems.map((item) => ({
-          menuItemId: item.id,
+          menuItemId: item.menuItemId,
           name: item.name,
+          variantName: item.variantName || undefined,
           quantity: item.quantity,
           price: item.price,
         })),
-        subtotal: cartTotal,
-        discount: 0,
-        total: cartTotal,
       });
 
       if (res?.ok) {
         toast.success("Manual order added successfully.");
         handleClose();
       } else {
+        // The menu may have changed since it was loaded here
+        useMenuStore.getState().fetchMenuData(true);
         toast.error(res?.error || "Failed to add manual order");
       }
     } finally {
@@ -239,7 +266,7 @@ export default function ManualOrderDrawer({ isOpen, onClose, initialTableId = ""
           {selectedTable && activeSession && (
             <div className="mt-2 p-3 bg-purple-50 border border-purple-200 rounded-lg">
               <p className="text-sm text-purple-700 font-medium">● Active Session</p>
-              <p className="text-xs text-purple-600">Current Session Total: ₹{activeSession.total}</p>
+              <p className="text-xs text-purple-600">Current Session Total: {formatCurrency(activeSession.total)}</p>
               <p className="text-xs text-purple-600 mt-1">This order will add to the existing session.</p>
             </div>
           )}
@@ -342,22 +369,22 @@ export default function ManualOrderDrawer({ isOpen, onClose, initialTableId = ""
               <p className="text-center text-secondary py-4 text-sm">No menu items found.</p>
             ) : (
               filteredMenuItems.map((item) => {
-                const currentQty = cart[item.id] || 0;
+                const currentQty = cart[item.key] || 0;
                 return (
                   <div
-                    key={item.id}
+                    key={item.key}
                     className="flex items-center justify-between p-2 hover:bg-primary-light/20 rounded"
                   >
                     <div>
-                      <p className="text-sm font-medium text-theme">{item.name}</p>
-                      <p className="text-xs text-secondary">₹{item.price}</p>
+                      <p className="text-sm font-medium text-theme">{itemLabel(item)}{item.isCombo && <span className="ml-1.5 text-[11px] font-normal text-secondary">Combo</span>}</p>
+                      <p className="text-xs text-secondary">{formatCurrency(item.price)}</p>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() => updateQuantity(item.id, -1)}
+                        onClick={() => updateQuantity(item.key, -1)}
                         disabled={currentQty === 0}
-                        aria-label={`Decrease ${item.name}`}
+                        aria-label={`Decrease ${itemLabel(item)}`}
                         className="w-7 h-7 rounded-full bg-gray-200 text-theme hover:bg-gray-300 flex items-center justify-center disabled:opacity-40 cursor-pointer"
                       >
                         −
@@ -367,15 +394,15 @@ export default function ManualOrderDrawer({ isOpen, onClose, initialTableId = ""
                         min={0}
                         max={ORDER_FIELD_LIMITS.ITEM_QUANTITY_MAX}
                         value={currentQty}
-                        onChange={(e) => setItemQuantity(item.id, e.target.value)}
-                        aria-label={`${item.name} quantity`}
+                        onChange={(e) => setItemQuantity(item.key, e.target.value)}
+                        aria-label={`${itemLabel(item)} quantity`}
                         className="w-12 h-7 text-center text-sm text-theme bg-surface border border-theme rounded-md focus:outline-none focus:border-[var(--color-primary)]"
                       />
                       <button
                         type="button"
-                        onClick={() => updateQuantity(item.id, 1)}
+                        onClick={() => updateQuantity(item.key, 1)}
                         disabled={currentQty >= ORDER_FIELD_LIMITS.ITEM_QUANTITY_MAX}
-                        aria-label={`Increase ${item.name}`}
+                        aria-label={`Increase ${itemLabel(item)}`}
                         className="w-7 h-7 rounded-full bg-primary text-white hover:bg-primary-light flex items-center justify-center disabled:opacity-40 cursor-pointer"
                       >
                         +
@@ -395,16 +422,16 @@ export default function ManualOrderDrawer({ isOpen, onClose, initialTableId = ""
             <h4 className="font-medium text-theme mb-3">Order Summary</h4>
             <div className="space-y-2">
               {cartItems.map((item) => (
-                <div key={item.id} className="flex justify-between text-sm">
+                <div key={item.key} className="flex justify-between text-sm">
                   <span className="text-theme">
-                    {item.name} × {item.quantity}
+                    {itemLabel(item)} × {item.quantity}
                   </span>
-                  <span className="text-theme">₹{item.price * item.quantity}</span>
+                  <span className="text-theme">{formatCurrency(item.price * item.quantity)}</span>
                 </div>
               ))}
               <div className="border-t border-theme pt-2 flex justify-between font-medium">
-                <span className="text-theme">Total</span>
-                <span className="text-theme">₹{cartTotal}</span>
+                <span className="text-theme">Total before offers and GST</span>
+                <span className="text-theme">{formatCurrency(cartTotal)}</span>
               </div>
             </div>
           </div>

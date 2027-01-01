@@ -1,123 +1,136 @@
-import React, { useState, useMemo } from "react";
-import { 
-  Download, 
-  Printer, 
-  Calendar, 
-  Banknote, 
-  Smartphone, 
-  CreditCard, 
-  Layers, 
-  Receipt,
-  FileSpreadsheet,
-  ExternalLink
-} from "lucide-react";
+import { useMemo, useState } from "react";
+import { Banknote, CreditCard, FileSpreadsheet, Layers, Printer, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import SearchInput from "../../../components/ui/SearchInput";
 import { ORDER_FIELD_LIMITS } from "../../orders/utils/orderValidation";
 import { formatCurrency } from "../../orders/utils/orderUtils";
+import { billPayments, isPaid, methodLabel, moneyMoves, paidOn, paymentStatusLabel, refundedTotal, round2, startOfToday, sumMoves } from "../../orders/utils/billing";
+import { downloadCsv } from "../../../utils/downloadCsv";
+
+const DAY = 24 * 60 * 60 * 1000;
+
+const METHOD_STYLES = {
+  cash: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+  upi: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20",
+  card: "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20",
+};
+const METHOD_ICONS = { cash: Banknote, upi: Smartphone, card: CreditCard };
+
+function PaymentBadge({ session }) {
+  if (!isPaid(session)) {
+    return (
+      <span className="inline-flex px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20">
+        {paymentStatusLabel(session)}
+      </span>
+    );
+  }
+  const rows = billPayments(session);
+  const method = rows.length > 1 ? "split" : rows[0].method;
+  const Icon = METHOD_ICONS[method] || Layers;
+  return (
+    <span
+      title={rows.map((p) => `${methodLabel(p.method)} ${formatCurrency(p.amount)}`).join(" + ")}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${METHOD_STYLES[method] || "bg-zinc-500/10 text-zinc-600 border-zinc-500/20"}`}
+    >
+      <Icon size={12} />
+      {rows.length > 1 ? rows.map((p) => methodLabel(p.method)).join(" + ") : methodLabel(method)}
+    </span>
+  );
+}
+
+function RowActions({ session, onReprintReceipt, onRefund, onCorrect }) {
+  const button = "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-theme bg-surface hover:bg-surface-raised text-theme text-xs font-semibold transition-colors cursor-pointer";
+  if (!isPaid(session)) return <span className="text-secondary">{session.closeReason || "—"}</span>;
+  return (
+    <div className="inline-flex flex-wrap justify-end gap-1.5">
+      <button type="button" onClick={() => onReprintReceipt(session)} className={button}>
+        <Printer size={13} /> Bill
+      </button>
+      {refundedTotal(session) < session.total && (
+        <button type="button" onClick={() => onRefund(session)} className={button}>Refund</button>
+      )}
+      <button type="button" onClick={() => onCorrect(session)} className={button} title="Correct the payment method">
+        Fix method
+      </button>
+    </div>
+  );
+}
 
 export default function SettlementRegisterTab({
   completedSessions = [],
   getTableName,
-  onReprintReceipt
+  onReprintReceipt,
+  onRefund,
+  onCorrect,
 }) {
   const [search, setSearch] = useState("");
   const [paymentFilter, setPaymentFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState("today"); // 'today' | 'yesterday' | '7days' | 'month' | 'all'
 
-  // Date filtering logic
-  const filteredSessions = useMemo(() => {
-    const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    const startOfYesterday = startOfToday - 24 * 60 * 60 * 1000;
-    const startOf7Days = startOfToday - 7 * 24 * 60 * 60 * 1000;
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  // [from, to) of the chosen dates
+  const [from, to] = useMemo(() => {
+    const today = startOfToday();
+    if (dateFilter === "today") return [today, Infinity];
+    if (dateFilter === "yesterday") return [today - DAY, today];
+    if (dateFilter === "7days") return [today - 6 * DAY, Infinity];
+    if (dateFilter === "month") return [new Date(new Date(today).getFullYear(), new Date(today).getMonth(), 1).getTime(), Infinity];
+    return [0, Infinity];
+  }, [dateFilter]);
 
+  // Everything but the date. A refund counts on the day it was given, so the totals need bills
+  // that were paid on another day too.
+  const matching = useMemo(() => {
+    const q = search.trim().toLowerCase();
     return completedSessions.filter((s) => {
-      const settledDate = new Date(s.paidAt || s.closedAt || s.updatedAt || 0).getTime();
-
-      // Date check
-      if (dateFilter === "today" && settledDate < startOfToday) return false;
-      if (dateFilter === "yesterday" && (settledDate < startOfYesterday || settledDate >= startOfToday)) return false;
-      if (dateFilter === "7days" && settledDate < startOf7Days) return false;
-      if (dateFilter === "month" && settledDate < startOfMonth) return false;
-
-      // Payment method check
-      if (paymentFilter !== "all") {
-        const method = (s.paymentMethod || "cash").toLowerCase();
-        if (method !== paymentFilter) return false;
+      if (s.paymentStatus === "not_required") return false;
+      if (paymentFilter === "unpaid" && s.paymentStatus !== "unpaid") return false;
+      if (paymentFilter !== "all" && paymentFilter !== "unpaid") {
+        const methods = billPayments(s).map((p) => p.method);
+        const known = ["cash", "upi", "card"];
+        if (paymentFilter === "split" ? methods.length < 2 : paymentFilter === "other" ? !methods.some((m) => !known.includes(m)) : !methods.includes(paymentFilter)) return false;
       }
+      if (!q) return true;
+      return [getTableName(s.tableId), s.sessionNumber, s.billNumber, s.customerMobile, s.customerName, ...billPayments(s).map((p) => p.ref)]
+        .some((text) => String(text || "").toLowerCase().includes(q));
+    });
+  }, [completedSessions, paymentFilter, search, getTableName]);
 
-      // Search check
-      if (search.trim()) {
-        const q = search.toLowerCase();
-        const tName = getTableName(s.tableId).toLowerCase();
-        const sNum = (s.sessionNumber || "").toLowerCase();
-        const phone = (s.customerMobile || "").toLowerCase();
-        const guestName = (s.customerName || "").toLowerCase();
-        const pRef = (s.paymentRef || "").toLowerCase();
-        return tName.includes(q) || sNum.includes(q) || phone.includes(q) || guestName.includes(q) || pRef.includes(q);
-      }
+  const filteredSessions = useMemo(
+    () =>
+      matching
+        .map((session) => ({ session, at: new Date(paidOn(session) || 0).getTime() }))
+        .filter(({ at }) => at >= from && at < to)
+        .sort((a, b) => b.at - a.at)
+        .map(({ session }) => session),
+    [matching, from, to]
+  );
 
-      return true;
-    }).sort((a, b) => new Date(b.paidAt || b.closedAt || 0) - new Date(a.paidAt || a.closedAt || 0));
-  }, [completedSessions, dateFilter, paymentFilter, search, getTableName]);
+  const totals = useMemo(() => sumMoves(moneyMoves(matching).filter((m) => m.at >= from && m.at < to)), [matching, from, to]);
 
-  // Aggregates for filtered set
-  const totalSettled = filteredSessions.reduce((sum, s) => sum + (s.total || 0), 0);
-  const totalDiscount = filteredSessions.reduce((sum, s) => sum + (s.discount || 0), 0);
-  const totalGst = filteredSessions.reduce((sum, s) => sum + (s.gst || 0), 0);
-  const totalSubtotal = filteredSessions.reduce((sum, s) => sum + (s.subtotal || s.total || 0), 0);
-
-  // Export to CSV
   const handleExportCSV = () => {
     if (filteredSessions.length === 0) {
       toast.error("No settlement records to export.");
       return;
     }
-
     const headers = [
-      "Receipt / Session #",
-      "Date",
-      "Time",
-      "Table",
-      "Customer Phone",
-      "Customer Name",
-      "Payment Mode",
-      "Payment Ref",
-      "Subtotal",
-      "Discount",
-      "GST",
-      "Net Settled Total",
+      "Bill no.", "Session", "Date", "Time", "Table", "Customer mobile", "Customer name", "Status", "Payment", "Payment ref",
+      "Subtotal", "Discount", "Taxable value", "CGST", "SGST", "Round off", "Bill total", "Refunded", "Net received",
     ];
-
     const rows = filteredSessions.map((s) => {
-      const d = new Date(s.paidAt || s.closedAt || Date.now());
+      const d = new Date(paidOn(s));
+      const pays = billPayments(s);
+      const refunded = refundedTotal(s);
       return [
-        `"${s.sessionNumber || ""}"`,
-        `"${d.toLocaleDateString("en-IN")}"`,
-        `"${d.toLocaleTimeString("en-IN")}"`,
-        `"${getTableName(s.tableId)}"`,
-        `"${s.customerMobile || ""}"`,
-        `"${s.customerName || ""}"`,
-        `"${(s.paymentMethod || "CASH").toUpperCase()}"`,
-        `"${s.paymentRef || ""}"`,
-        s.subtotal || 0,
-        s.discount || 0,
-        s.gst || 0,
-        s.total || 0,
-      ].join(",");
+        s.billNumber, s.sessionNumber, d.toLocaleDateString("en-IN"), d.toLocaleTimeString("en-IN"), getTableName(s.tableId),
+        s.customerMobile, s.customerName, paymentStatusLabel(s),
+        pays.map((p) => (pays.length > 1 ? `${methodLabel(p.method)} ${p.amount}` : methodLabel(p.method))).join(" + "),
+        pays.map((p) => p.ref).filter(Boolean).join(" + "),
+        s.subtotal || 0, s.discount || 0, s.bill?.taxableValue ?? "", s.bill?.cgst ?? round2((s.gst || 0) / 2), s.bill?.sgst ?? round2((s.gst || 0) / 2),
+        s.roundOff || 0, s.total || 0, refunded, isPaid(s) ? round2((s.total || 0) - refunded) : 0,
+      ];
     });
-
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `POS_Settlements_${dateFilter}_${Date.now()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast.success("Settlements CSV exported successfully!");
+    downloadCsv(`settlements-${dateFilter}.csv`, [headers, ...rows]);
+    toast.success("Settlements exported.");
   };
 
   return (
@@ -168,10 +181,12 @@ export default function SettlementRegisterTab({
             className="flex-1 sm:flex-initial px-3 py-2 text-xs rounded-xl bg-surface border border-theme text-theme focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer font-medium"
           >
             <option value="all">All Payment Modes</option>
-            <option value="cash">Cash Only</option>
-            <option value="upi">UPI / QR Only</option>
-            <option value="card">Card POS Only</option>
-            <option value="other">Split / Other</option>
+            <option value="cash">Cash</option>
+            <option value="upi">UPI</option>
+            <option value="card">Card</option>
+            <option value="split">Split payments</option>
+            <option value="other">Online / Other</option>
+            <option value="unpaid">Closed without payment</option>
           </select>
 
           {/* Export Button */}
@@ -186,24 +201,28 @@ export default function SettlementRegisterTab({
       </div>
 
       {/* Aggregate Statistics Ribbon */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-primary-light/20 border border-theme p-3.5 rounded-2xl text-xs">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-primary-light/20 border border-theme p-3.5 rounded-2xl text-xs">
         <div>
-          <span className="text-secondary block">Settled Receipts</span>
-          <span className="text-base font-bold text-theme">{filteredSessions.length} bills</span>
+          <span className="text-secondary block">Paid bills</span>
+          <span className="text-base font-bold text-theme">{totals.bills} bills</span>
         </div>
         <div>
           <span className="text-secondary block">Total Discounts</span>
           <span className="text-base font-bold text-emerald-600 dark:text-emerald-400">
-            {formatCurrency(totalDiscount)}
+            {formatCurrency(totals.discount)}
           </span>
         </div>
         <div>
           <span className="text-secondary block">Total GST Collected</span>
-          <span className="text-base font-bold text-theme">{formatCurrency(totalGst)}</span>
+          <span className="text-base font-bold text-theme">{formatCurrency(totals.gst)}</span>
         </div>
         <div>
-          <span className="text-secondary block">Net Collected Revenue</span>
-          <span className="text-base font-bold text-primary font-mono">{formatCurrency(totalSettled)}</span>
+          <span className="text-secondary block">Refunds</span>
+          <span className="text-base font-bold text-theme">{formatCurrency(totals.refunds)}</span>
+        </div>
+        <div>
+          <span className="text-secondary block">Net collected</span>
+          <span className="text-base font-bold text-primary font-mono">{formatCurrency(totals.net)}</span>
         </div>
       </div>
 
@@ -220,13 +239,12 @@ export default function SettlementRegisterTab({
               const d = new Date(session.paidAt || session.closedAt || session.updatedAt || Date.now());
               const formattedD = d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
               const formattedT = d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
-              const method = (session.paymentMethod || "cash").toLowerCase();
 
               return (
                 <div key={session.id || session._id} className="p-4 space-y-2 text-xs">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="font-semibold text-sm text-theme">{session.sessionNumber || "—"} · {getTableName(session.tableId)}</p>
+                      <p className="font-semibold text-sm text-theme">{session.billNumber || session.sessionNumber || "—"} · {getTableName(session.tableId)}</p>
                       <p className="text-secondary mt-0.5">{formattedD}, {formattedT}</p>
                     </div>
                     <span className="text-sm font-bold font-mono text-theme shrink-0">
@@ -234,17 +252,10 @@ export default function SettlementRegisterTab({
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2 flex-wrap pt-1">
-                    <span className="text-secondary">
-                      {session.customerMobile ? `+91 ${session.customerMobile}` : "Counter Guest"} · <strong className="uppercase text-theme">{method}</strong>
+                    <span className="flex items-center gap-2 text-secondary">
+                      {session.customerMobile ? `+91 ${session.customerMobile}` : "Counter guest"} <PaymentBadge session={session} />
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => onReprintReceipt(session)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-theme bg-surface hover:bg-surface-raised text-theme font-semibold cursor-pointer"
-                    >
-                      <Printer size={13} />
-                      <span>Receipt</span>
-                    </button>
+                    <RowActions session={session} onReprintReceipt={onReprintReceipt} onRefund={onRefund} onCorrect={onCorrect} />
                   </div>
                 </div>
               );
@@ -256,7 +267,7 @@ export default function SettlementRegisterTab({
           <table className="w-full text-left text-xs">
             <thead className="bg-theme/50 border-b border-theme text-secondary font-semibold uppercase tracking-wider text-[11px]">
               <tr>
-                <th className="px-4 py-3.5">Receipt #</th>
+                <th className="px-4 py-3.5">Bill no.</th>
                 <th className="px-4 py-3.5">Date & Time</th>
                 <th className="px-4 py-3.5">Table</th>
                 <th className="px-4 py-3.5">Customer</th>
@@ -264,8 +275,8 @@ export default function SettlementRegisterTab({
                 <th className="px-4 py-3.5 text-right">Subtotal</th>
                 <th className="px-4 py-3.5 text-right">Discount</th>
                 <th className="px-4 py-3.5 text-right">GST</th>
-                <th className="px-4 py-3.5 text-right">Net Paid</th>
-                <th className="px-4 py-3.5 text-center">Actions</th>
+                <th className="px-4 py-3.5 text-right">Bill total</th>
+                <th className="px-4 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-theme">
@@ -288,12 +299,11 @@ export default function SettlementRegisterTab({
                     hour12: true,
                   });
 
-                  const method = (session.paymentMethod || "cash").toLowerCase();
-
                   return (
                     <tr key={session.id || session._id} className="hover:bg-theme/30 transition-colors">
                       <td className="px-4 py-3 font-semibold text-theme">
-                        {session.sessionNumber || "—"}
+                        {session.billNumber || "—"}
+                        <div className="text-[10px] font-normal text-secondary">{session.sessionNumber}</div>
                       </td>
                       <td className="px-4 py-3 text-secondary">
                         <div>{formattedD}</div>
@@ -303,9 +313,9 @@ export default function SettlementRegisterTab({
                         <span className="font-semibold text-theme">
                           {getTableName(session.tableId)}
                         </span>
-                        {session.tableId?.section && (
+                        {session.section && (
                           <span className="text-[10px] text-secondary block">
-                            {session.tableId.section}
+                            {session.section}
                           </span>
                         )}
                       </td>
@@ -324,23 +334,7 @@ export default function SettlementRegisterTab({
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase ${
-                            method === "cash"
-                              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
-                              : method === "upi"
-                              ? "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20"
-                              : method === "card"
-                              ? "bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20"
-                              : "bg-zinc-500/10 text-zinc-600 border border-zinc-500/20"
-                          }`}
-                        >
-                          {method === "cash" && <Banknote size={12} />}
-                          {method === "upi" && <Smartphone size={12} />}
-                          {method === "card" && <CreditCard size={12} />}
-                          {method === "other" && <Layers size={12} />}
-                          {method}
-                        </span>
+                        <PaymentBadge session={session} />
                         {session.paymentRef && (
                           <span className="text-[10px] text-secondary block mt-0.5 truncate max-w-[120px]" title={session.paymentRef}>
                             Ref: {session.paymentRef}
@@ -358,17 +352,12 @@ export default function SettlementRegisterTab({
                       </td>
                       <td className="px-4 py-3 text-right font-bold text-theme font-mono">
                         {formatCurrency(session.total || 0)}
+                        {refundedTotal(session) > 0 && (
+                          <div className="text-[10px] font-normal text-red-500">-{formatCurrency(refundedTotal(session))} refunded</div>
+                        )}
                       </td>
-                      <td className="px-4 py-3 text-center">
-                        <button
-                          type="button"
-                          onClick={() => onReprintReceipt(session)}
-                          title="Reprint receipt slip"
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-theme bg-surface hover:bg-theme text-theme text-xs font-semibold transition-colors cursor-pointer shadow-xs"
-                        >
-                          <Printer size={13} />
-                          <span>Receipt</span>
-                        </button>
+                      <td className="px-4 py-3 text-right">
+                        <RowActions session={session} onReprintReceipt={onReprintReceipt} onRefund={onRefund} onCorrect={onCorrect} />
                       </td>
                     </tr>
                   );

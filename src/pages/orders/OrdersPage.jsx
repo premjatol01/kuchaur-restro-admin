@@ -1,5 +1,4 @@
-import { useState, useEffect } from "react";
-import { isToday } from "date-fns";
+import { useState, useEffect, useMemo } from "react";
 import { useOrdersStore } from "../../store/ordersStore";
 import { useTablesQRStore } from "../../store/tablesQRStore";
 import { useMenuStore } from "../../store/menuStore";
@@ -11,8 +10,8 @@ import AnimatedCount from "./components/AnimatedCount";
 import OrderDetailsDrawer from "./components/OrderDetailsDrawer";
 import CancelOrderModal from "./modals/CancelOrderModal";
 import { formatCurrency } from "./utils/orderUtils";
-import { connectAdminSocket } from "../../services/socket";
-import { useProfileStore } from "../../store/profileStore";
+import { moneyMoves, startOfToday, sumMoves } from "./utils/billing";
+import { useLiveOrders } from "../../hooks/useLiveOrders";
 
 const TABS = [
   { id: "pending", label: "Pending orders" },
@@ -23,12 +22,15 @@ const TABS = [
 function SummaryCards() {
   const orders = useOrdersStore((state) => state.orders);
   const sessions = useOrdersStore((state) => state.sessions);
+  const completedSessions = useOrdersStore((state) => state.completedSessions);
 
   const pendingCount = orders.filter((o) => o.status === "pending").length;
   const processingCount = orders.filter((o) => o.status === "processing").length;
-  const todayRevenue = orders
-    .filter((o) => isToday(new Date(o.createdAt)) && o.status !== "cancelled")
-    .reduce((sum, o) => sum + (o.total || 0), 0);
+  // Money received today less refunds, the same figure as POS settlement and the dashboard
+  const todayRevenue = useMemo(() => {
+    const from = startOfToday();
+    return sumMoves(moneyMoves(completedSessions).filter((m) => m.at >= from)).net;
+  }, [completedSessions]);
 
   return (
     <div className="bg-surface rounded-2xl border border-theme grid grid-cols-2 lg:grid-cols-4 overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
@@ -93,48 +95,7 @@ export default function OrdersPage() {
     useMenuStore.getState().fetchMenuData();
   }, [activeTab, fetchData]);
 
-  useEffect(() => {
-    let isMounted = true;
-    let cleanupSocket = null;
-
-    // Connect real-time WebSocket for live table & order refresh
-    const setupSocket = async () => {
-      let rId = useProfileStore.getState().profile?._id;
-      if (!rId) {
-        await useProfileStore.getState().fetchProfile();
-        rId = useProfileStore.getState().profile?._id;
-      }
-
-      if (!isMounted) return;
-
-      cleanupSocket = connectAdminSocket(rId, {
-        onOrderCreated: () => {
-          useOrdersStore.getState().fetchData();
-        },
-        onOrderUpdated: () => {
-          useOrdersStore.getState().fetchData();
-          useTablesQRStore.getState().fetchData();
-        },
-        onOrderStatusUpdated: () => {
-          useOrdersStore.getState().fetchData();
-        },
-        onSessionUpdated: () => {
-          useOrdersStore.getState().fetchData();
-          useTablesQRStore.getState().fetchData();
-        },
-        onSessionCompleted: () => {
-          useOrdersStore.getState().fetchData();
-        },
-      });
-    };
-
-    setupSocket();
-
-    return () => {
-      isMounted = false;
-      if (cleanupSocket) cleanupSocket();
-    };
-  }, []);
+  useLiveOrders();
 
   return (
     <div className="flex flex-col min-h-[calc(100dvh-8.25rem)] lg:h-[calc(100dvh-8.25rem)]">

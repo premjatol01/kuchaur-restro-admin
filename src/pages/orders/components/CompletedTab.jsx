@@ -7,8 +7,26 @@ import Button from "../../../components/ui/Button";
 import EmptyState from "../../../components/ui/EmptyState";
 import Pagination from "../../../components/ui/Pagination";
 import CompletedSessionDetails from "./CompletedSessionDetails";
-import PaymentSlipModal from "../modals/PaymentSlipModal";
+import BillModal from "../modals/BillModal";
+import { formatCurrency } from "../utils/orderUtils";
+import { isPaid, paymentStatusLabel } from "../utils/billing";
 import { ORDER_FIELD_LIMITS } from "../utils/orderValidation";
+
+const closedAt = (session) =>
+  session.closedAt
+    ? new Date(session.closedAt).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true })
+    : "—";
+
+const STATUS_TONE = {
+  successful: "bg-green-100 text-green-700",
+  unpaid: "bg-red-100 text-red-700",
+};
+
+const PaymentChip = ({ session }) => (
+  <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_TONE[session.paymentStatus] || "bg-gray-100 text-gray-600"}`}>
+    {paymentStatusLabel(session)}
+  </span>
+);
 
 export default function CompletedTab() {
   const { completedSessions, getTableName, orders } = useOrdersStore();
@@ -30,6 +48,7 @@ export default function CompletedTab() {
         !term ||
         session.sessionNumber?.toLowerCase().includes(term) ||
         getTableName(session.tableId).toLowerCase().includes(term) ||
+        session.billNumber?.toLowerCase().includes(term) ||
         session.customerMobile?.includes(term) ||
         session.customerName?.toLowerCase().includes(term);
 
@@ -141,25 +160,27 @@ export default function CompletedTab() {
                 <div key={session.id} className="p-4 space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-medium text-sm font-mono-tabular text-theme">{session.sessionNumber}</p>
+                      <p className="font-medium text-sm font-mono-tabular text-theme">{session.billNumber || session.sessionNumber}</p>
                       <p className="text-xs text-secondary mt-0.5">
                         {getTableName(session.tableId)} · {session.orderIds.length} orders
                       </p>
                     </div>
-                    <span className="font-semibold font-mono-tabular text-sm text-theme">₹{session.total}</span>
+                    <span className="font-semibold font-mono-tabular text-sm text-theme">{formatCurrency(session.total)}</span>
                   </div>
                   <div className="flex items-center justify-between pt-1 text-xs">
                     <span className="text-secondary">
-                      Closed {session.closedAt ? new Date(session.closedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}
+                      Closed {closedAt(session)} <PaymentChip session={session} />
                     </span>
                     <div className="flex items-center gap-3">
+                      {isPaid(session) && (
                       <button
                         type="button"
                         onClick={() => setReceiptSession(session)}
                         className="text-secondary hover:text-theme font-medium cursor-pointer"
                       >
-                        Slip
+                        Bill
                       </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => setViewSession(session)}
@@ -182,6 +203,7 @@ export default function CompletedTab() {
                   <th className="text-left px-4 py-3 text-xs font-medium text-muted">Table</th>
                   <th className="text-left px-4 py-3 text-xs font-medium text-muted">Orders</th>
                   <th className="text-left px-4 py-3 text-xs font-medium text-muted">Total</th>
+                  <th className="text-left px-4 py-3 text-xs font-medium text-muted">Payment</th>
                   <th className="text-left px-4 py-3 text-xs font-medium text-muted">Closed at</th>
                   <th className="text-right px-5 py-3 text-xs font-medium text-muted">Actions</th>
                 </tr>
@@ -189,30 +211,36 @@ export default function CompletedTab() {
               <tbody>
                 {filteredSessions.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-20 text-center text-sm text-muted">
+                    <td colSpan={7} className="px-4 py-20 text-center text-sm text-muted">
                       No sessions match your filters
                     </td>
                   </tr>
                 ) : (
                   paginatedSessions.map((session) => (
                     <tr key={session.id} className="border-b border-theme-faded last:border-0 hover:bg-surface-raised/45 transition-colors duration-150">
-                      <td className="px-5 py-3.5 font-medium font-mono-tabular text-theme">{session.sessionNumber}</td>
+                      <td className="px-5 py-3.5 font-medium font-mono-tabular text-theme">
+                        {session.sessionNumber}
+                        {session.billNumber && <span className="block text-xs font-normal text-secondary">{session.billNumber}</span>}
+                      </td>
                       <td className="px-4 py-3.5 text-theme">{getTableName(session.tableId)}</td>
                       <td className="px-4 py-3.5 font-mono-tabular text-secondary">{session.orderIds.length}</td>
-                      <td className="px-4 py-3.5 font-medium font-mono-tabular text-theme">₹{session.total}</td>
+                      <td className="px-4 py-3.5 font-medium font-mono-tabular text-theme">{formatCurrency(session.total)}</td>
+                      <td className="px-4 py-3.5"><PaymentChip session={session} /></td>
                       <td className="px-4 py-3.5 text-secondary">
-                        {session.closedAt ? new Date(session.closedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}
+                        {closedAt(session)}
                       </td>
                       <td className="px-5 py-3.5 text-right space-x-2">
+                        {isPaid(session) && (
                         <button
                           type="button"
                           onClick={() => setReceiptSession(session)}
                           className="text-secondary hover:text-theme text-sm font-medium cursor-pointer"
-                          title="View Receipt"
+                          title="View bill"
                         >
-                          Slip
+                          Bill
                         </button>
-                        <span className="text-secondary/40">·</span>
+                        )}
+                        {isPaid(session) && <span className="text-secondary/40">·</span>}
                         <button
                           type="button"
                           onClick={() => setViewSession(session)}
@@ -246,13 +274,7 @@ export default function CompletedTab() {
         />
       )}
 
-      {receiptSession && (
-        <PaymentSlipModal
-          session={receiptSession}
-          isOpen={Boolean(receiptSession)}
-          onClose={() => setReceiptSession(null)}
-        />
-      )}
+      {receiptSession && <BillModal session={receiptSession} onClose={() => setReceiptSession(null)} />}
     </div>
   );
 }

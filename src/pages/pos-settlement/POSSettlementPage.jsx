@@ -1,10 +1,9 @@
-import React, { useEffect, useState, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { 
   LayoutList, 
   History, 
   Coins
 } from "lucide-react";
-import { toast } from "sonner";
 import { useOrdersStore } from "../../store/ordersStore";
 import { useTablesQRStore } from "../../store/tablesQRStore";
 import { useProfileStore } from "../../store/profileStore";
@@ -13,17 +12,23 @@ import LiveCounterTab from "./components/LiveCounterTab";
 import SettlementRegisterTab from "./components/SettlementRegisterTab";
 import ShiftSummaryTab from "./components/ShiftSummaryTab";
 import POSCheckoutDrawer from "./components/POSCheckoutDrawer";
-import ProvisionalBillModal from "./components/ProvisionalBillModal";
-import POSReceiptModal from "./components/POSReceiptModal";
+import BillModal from "../orders/modals/BillModal";
+import EndSessionModal from "../orders/modals/EndSessionModal";
+import PaidBillModal from "../orders/modals/PaidBillModal";
+import { moneyMoves, startOfToday } from "../orders/utils/billing";
+import { useLiveOrders } from "../../hooks/useLiveOrders";
 
 export default function POSSettlementPage() {
   const [activeTab, setActiveTab] = useState("counter"); // 'counter' | 'register' | 'shift'
   const [filterUrgentOnly, setFilterUrgentOnly] = useState(false);
 
   // Modal / Drawer states
-  const [checkoutSession, setCheckoutSession] = useState(null);
-  const [provisionalSession, setProvisionalSession] = useState(null);
-  const [receiptSession, setReceiptSession] = useState(null);
+  const [checkoutId, setCheckoutId] = useState(null);
+  const [billSession, setBillSession] = useState(null);
+  const [endingSession, setEndingSession] = useState(null);
+  const [paidAction, setPaidAction] = useState(null); // { session, mode: 'refund' | 'correct' }
+
+  useLiveOrders();
 
   // Stores
   const sessions = useOrdersStore((state) => state.sessions);
@@ -34,7 +39,6 @@ export default function POSSettlementPage() {
   const ordersError = useOrdersStore((state) => state.error);
   const fetchTablesData = useTablesQRStore((state) => state.fetchData);
   const fetchProfile = useProfileStore((state) => state.fetchProfile);
-  const endSession = useOrdersStore((state) => state.endSession);
 
   // On render & tab switch, fetch latest data
   useEffect(() => {
@@ -48,49 +52,36 @@ export default function POSSettlementPage() {
     return sessions.filter((s) => s.billRequested);
   }, [sessions]);
 
-  // Today's completed settlements
-  const todaySettledSessions = useMemo(() => {
-    const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    return completedSessions.filter((s) => {
-      const settledDate = new Date(s.paidAt || s.closedAt || s.updatedAt || 0).getTime();
-      return settledDate >= startOfToday;
-    });
+  // Read from the store, so the drawer shows what the table orders while it is open
+  const checkoutSession = useMemo(
+    () => (checkoutId && [...sessions, ...completedSessions].find((s) => s.id === checkoutId)) || null,
+    [checkoutId, sessions, completedSessions]
+  );
+
+  // Money received and given back today
+  const todayMoves = useMemo(() => {
+    const from = startOfToday();
+    return moneyMoves(completedSessions).filter((m) => m.at >= from);
+  }, [completedSessions]);
+  const todayUnpaid = useMemo(() => {
+    const from = startOfToday();
+    return completedSessions.filter((s) => s.paymentStatus === "unpaid" && new Date(s.closedAt || 0).getTime() >= from);
   }, [completedSessions]);
 
-  // Audio alert chime when bill is requested
+  // Chime only when one more table asks for its bill
+  const lastUrgent = useRef(null);
   useEffect(() => {
-    if (urgentSessions.length > 0) {
-      // Optional browser audio chime
-      try {
-        const audio = new Audio("https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3");
-        audio.volume = 0.3;
-        audio.play().catch(() => {});
-      } catch (e) {}
-    }
+    const before = lastUrgent.current;
+    lastUrgent.current = urgentSessions.length;
+    if (before === null || urgentSessions.length <= before) return;
+    const audio = new Audio("https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3");
+    audio.volume = 0.3;
+    audio.play().catch(() => {});
   }, [urgentSessions.length]);
 
-  // Callback when a bill is settled from checkout drawer
-  const handleSettled = (settledData, shouldPrint) => {
-    if (shouldPrint) {
-      setReceiptSession(settledData);
-    }
-    fetchOrdersData();
-  };
-
-  // End session handler (e.g. empty table)
-  const handleEndSession = async (sessionId) => {
-    if (!window.confirm("Are you sure you want to clear and end this table session?")) return;
-    try {
-      const res = await endSession(sessionId);
-      if (res.ok) {
-        toast.success("Session closed and table released.");
-      } else {
-        toast.error(res.message || "Failed to end session.");
-      }
-    } catch (e) {
-      toast.error("Error closing session.");
-    }
+  const handleSettled = (paidSession, showBill) => {
+    setCheckoutId(null);
+    if (showBill) setBillSession(paidSession);
   };
 
   return (
@@ -111,7 +102,7 @@ export default function POSSettlementPage() {
       <POSKPICards
         activeUnsettledSessions={sessions}
         urgentSessions={urgentSessions}
-        todaySettledSessions={todaySettledSessions}
+        todayMoves={todayMoves}
         activeFilter={filterUrgentOnly ? "urgent" : "all"}
         onFilterUrgent={() => {
           setActiveTab("counter");
@@ -179,9 +170,9 @@ export default function POSSettlementPage() {
           sessions={sessions}
           orders={orders}
           getTableName={getTableName}
-          onOpenCheckout={(session) => setCheckoutSession(session)}
-          onOpenProvisional={(session) => setProvisionalSession(session)}
-          onEndSession={handleEndSession}
+          onOpenCheckout={(session) => setCheckoutId(session.id)}
+          onOpenProvisional={(session) => setBillSession(session)}
+          onEndSession={(session) => setEndingSession(session)}
           filterUrgentOnly={filterUrgentOnly}
           onToggleUrgentFilter={() => setFilterUrgentOnly((prev) => !prev)}
         />
@@ -191,12 +182,14 @@ export default function POSSettlementPage() {
         <SettlementRegisterTab
           completedSessions={completedSessions}
           getTableName={getTableName}
-          onReprintReceipt={(session) => setReceiptSession(session)}
+          onReprintReceipt={(session) => setBillSession(session)}
+          onRefund={(session) => setPaidAction({ session, mode: "refund" })}
+          onCorrect={(session) => setPaidAction({ session, mode: "correct" })}
         />
       )}
 
       {activeTab === "shift" && (
-        <ShiftSummaryTab todaySettledSessions={todaySettledSessions} />
+        <ShiftSummaryTab todayMoves={todayMoves} todayUnpaid={todayUnpaid} />
       )}
 
       {/* 1. Fast Checkout Drawer */}
@@ -204,27 +197,15 @@ export default function POSSettlementPage() {
         <POSCheckoutDrawer
           session={checkoutSession}
           isOpen={Boolean(checkoutSession)}
-          onClose={() => setCheckoutSession(null)}
+          onClose={() => setCheckoutId(null)}
           onSettled={handleSettled}
         />
       )}
 
-      {/* 2. Estimate / Provisional Bill Modal */}
-      {provisionalSession && (
-        <ProvisionalBillModal
-          session={provisionalSession}
-          isOpen={Boolean(provisionalSession)}
-          onClose={() => setProvisionalSession(null)}
-        />
-      )}
-
-      {/* 3. Final Settlement Tax Receipt Modal */}
-      {receiptSession && (
-        <POSReceiptModal
-          session={receiptSession}
-          isOpen={Boolean(receiptSession)}
-          onClose={() => setReceiptSession(null)}
-        />
+      {billSession && <BillModal session={billSession} onClose={() => setBillSession(null)} />}
+      {endingSession && <EndSessionModal session={endingSession} isOpen onClose={() => setEndingSession(null)} />}
+      {paidAction && (
+        <PaidBillModal session={paidAction.session} mode={paidAction.mode} onClose={() => setPaidAction(null)} />
       )}
     </div>
   );

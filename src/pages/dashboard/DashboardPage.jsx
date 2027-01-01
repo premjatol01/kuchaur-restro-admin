@@ -1,3 +1,4 @@
+import { formatCurrency } from "../orders/utils/orderUtils";
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -173,7 +174,7 @@ export default function DashboardPage() {
           </span>
           <div className="flex items-baseline gap-2.5">
             <p className="text-2xl sm:text-[28px] font-medium font-mono-tabular tracking-[-0.02em] leading-none text-theme">
-              ₹{kpi.todayRevenue.toLocaleString()}
+              {formatCurrency(kpi.todayRevenue)}
             </p>
             {revenueGrowthPct !== 0 && (
               <span
@@ -187,8 +188,8 @@ export default function DashboardPage() {
             )}
           </div>
           <div className="flex items-center justify-between pt-3 border-t border-theme-faded text-xs">
-            <span className="text-muted">Avg order value</span>
-            <span className="font-medium font-mono-tabular text-theme">₹{kpi.todayAvgOrderValue.toLocaleString()}</span>
+            <span className="text-muted">Average per bill</span>
+            <span className="font-medium font-mono-tabular text-theme">{formatCurrency(kpi.todayAvgOrderValue)}</span>
           </div>
         </div>
 
@@ -808,7 +809,7 @@ export default function DashboardPage() {
 
             <div className="pt-3 mt-4 border-t border-theme-faded flex items-center justify-between text-xs text-secondary">
               <span>All-time settled volume</span>
-              <span className="font-medium font-mono-tabular text-theme">₹{kpi.allTimeRevenue.toLocaleString()}</span>
+              <span className="font-medium font-mono-tabular text-theme">{formatCurrency(kpi.allTimeRevenue)}</span>
             </div>
           </div>
         </div>

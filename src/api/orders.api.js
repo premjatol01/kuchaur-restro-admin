@@ -9,11 +9,8 @@ export const ordersApi = {
   cancelOrderItems: (id, data) => apiClient.post(`/orders/${id}/cancel`, data),
   serveAllInSession: (sessionId) => apiClient.post(`/orders/sessions/${sessionId}/serve-all`),
   requestBill: (sessionId) => apiClient.post(`/orders/sessions/${sessionId}/bill`),
-  markSessionPaid: (sessionId, payloadOrMethod = "cash", force = true) => {
-    const body = typeof payloadOrMethod === "object"
-      ? { force, ...payloadOrMethod }
-      : { paymentMethod: payloadOrMethod, force };
-    return apiClient.post(`/orders/sessions/${sessionId}/pay`, body);
-  },
-  endSession: (sessionId) => apiClient.post(`/orders/sessions/${sessionId}/end`),
+  markSessionPaid: (sessionId, body) => apiClient.post(`/orders/sessions/${sessionId}/pay`, body),
+  endSession: (sessionId, reason) => apiClient.post(`/orders/sessions/${sessionId}/end`, { reason }),
+  refundSession: (sessionId, body) => apiClient.post(`/orders/sessions/${sessionId}/refund`, body),
+  correctPayment: (sessionId, body) => apiClient.put(`/orders/sessions/${sessionId}/payment-method`, body),
 };

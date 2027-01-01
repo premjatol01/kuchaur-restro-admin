@@ -1,29 +1,15 @@
 import { X, Clock, CheckCircle, DollarSign, FileText, Users } from "lucide-react";
-import { toast } from "sonner";
 import { useOrdersStore } from "../../../store/ordersStore";
+import { formatCurrency } from "../utils/orderUtils";
+import { billLines } from "../utils/billing";
 
-export default function SessionDetailsDrawer({ session, onClose, onMarkPayment, onCloseSession }) {
-  const { orders, getTableName, getOrdersBySession } = useOrdersStore();
+export default function SessionDetailsDrawer({ session: opened, onClose, onMarkPayment, onCloseSession }) {
+  const { sessions, getTableName, getOrdersBySession } = useOrdersStore();
+  // The live copy, so new orders show while this is open
+  const session = sessions.find((s) => s.id === opened.id) || opened;
   const sessionOrders = getOrdersBySession(session.id);
 
-  // Build consolidated items from all orders
-  const consolidatedItems = {};
-  sessionOrders.forEach((order) => {
-    order.items.forEach((item) => {
-      const key = item.menuItemId || item.name;
-      if (consolidatedItems[key]) {
-        consolidatedItems[key].quantity += item.quantity;
-        consolidatedItems[key].total += item.price * item.quantity;
-      } else {
-        consolidatedItems[key] = {
-          name: item.name,
-          quantity: item.quantity,
-          price: item.price,
-          total: item.price * item.quantity,
-        };
-      }
-    });
-  });
+  const items = billLines(sessionOrders);
 
   const handleMarkPaymentClick = () => {
     onMarkPayment?.();
@@ -91,12 +77,12 @@ export default function SessionDetailsDrawer({ session, onClose, onMarkPayment, 
                       {order.customer?.mobile || "Customer"}
                     </p>
                   </div>
-                  <p className="font-medium text-theme">₹{order.total}</p>
+                  <p className="font-medium text-theme">{formatCurrency(order.total)}</p>
                 </div>
               ))}
               <div className="flex justify-between pt-2 border-t border-theme">
                 <span className="font-medium text-theme">Session Total</span>
-                <span className="font-bold text-theme">₹{session.total}</span>
+                <span className="font-bold text-theme">{formatCurrency(session.total)}</span>
               </div>
             </div>
           </div>
@@ -110,11 +96,11 @@ export default function SessionDetailsDrawer({ session, onClose, onMarkPayment, 
               <div className="max-h-48 overflow-y-auto">
                 <table className="w-full text-sm">
                   <tbody>
-                    {Object.values(consolidatedItems).map((item, idx) => (
-                      <tr key={idx} className="border-b border-theme last:border-0">
+                    {items.map((item) => (
+                      <tr key={item.key} className="border-b border-theme last:border-0">
                         <td className="px-3 py-2 text-theme">{item.name}</td>
                         <td className="px-3 py-2 text-center text-secondary">{item.quantity}</td>
-                        <td className="px-3 py-2 text-right text-theme">₹{item.total}</td>
+                        <td className="px-3 py-2 text-right text-theme">{formatCurrency(item.amount)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -123,23 +109,29 @@ export default function SessionDetailsDrawer({ session, onClose, onMarkPayment, 
               <div className="px-3 py-2 bg-primary-light/20 border-t border-theme space-y-1">
                 <div className="flex justify-between text-xs text-secondary">
                   <span>Items Subtotal</span>
-                  <span>₹{session.subtotal ?? Math.max(0, session.total - (session.gst || 0))}</span>
+                  <span>{formatCurrency(session.subtotal ?? session.total)}</span>
                 </div>
                 {Number(session.gst) > 0 && (
                   <div className="flex justify-between text-xs text-secondary">
                     <span>GST (Taxes)</span>
-                    <span>₹{session.gst}</span>
+                    <span>{formatCurrency(session.gst)}</span>
                   </div>
                 )}
                 {session.discount > 0 && (
                   <div className="flex justify-between text-xs text-green-600">
-                    <span>Discount</span>
-                    <span>−₹{session.discount}</span>
+                    <span>{session.offerDiscount > 0 ? `Offer: ${session.appliedOffer?.name || ""}` : "Discount"}</span>
+                    <span>−{formatCurrency(session.discount)}</span>
+                  </div>
+                )}
+                {Boolean(session.roundOff) && (
+                  <div className="flex justify-between text-xs text-secondary">
+                    <span>Round off</span>
+                    <span>{formatCurrency(session.roundOff)}</span>
                   </div>
                 )}
                 <div className="flex justify-between font-bold pt-1 border-t border-theme/40">
                   <span className="text-theme">Total</span>
-                  <span className="text-theme">₹{session.total}</span>
+                  <span className="text-theme">{formatCurrency(session.total)}</span>
                 </div>
               </div>
             </div>

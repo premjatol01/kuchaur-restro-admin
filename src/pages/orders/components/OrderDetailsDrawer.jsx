@@ -3,6 +3,7 @@ import { useOrdersStore } from "../../../store/ordersStore";
 import StatusChip from "./StatusChip";
 import { TINT_SOFT, btn, getReasonLabel } from "../constants";
 import {
+  itemLabel,
   canCancelOrder,
   formatCurrency,
   formatTime,
@@ -117,7 +118,7 @@ export default function OrderDetailsDrawer({ orderId, order: propOrder, onClose,
                 return (
                   <div key={item.id} className="flex items-start justify-between gap-3 text-sm">
                     <div className={cancelled ? "text-secondary line-through" : "text-theme"}>
-                      {item.name} <span className="text-secondary">× {quantity}</span>
+                      {itemLabel(item)} <span className="text-secondary">× {quantity}</span>
                       {!cancelled && item.cancelledQty > 0 && (
                         <span className="ml-1.5 text-xs text-red-600">
                           ({item.cancelledQty} cancelled)

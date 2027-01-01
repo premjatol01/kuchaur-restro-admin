@@ -103,9 +103,8 @@ import { ORDER_FIELD_LIMITS } from "../../orders/utils/orderValidation";
         let totalAmount = 0;
         let elapsedMins = 0;
 
-        if (table.status === "inactive") {
-          status = "inactive";
-        } else if (activeSession) {
+        // A table with an open bill always shows it, even if someone switched the table off
+        if (activeSession) {
           sessionOrders = getSessionOrders(activeSession, orders);
           unresolvedCount = getUnresolvedItems(sessionOrders).length;
           totalAmount = getSessionTotal(sessionOrders, activeSession);
@@ -117,17 +116,9 @@ import { ORDER_FIELD_LIMITS } from "../../orders/utils/orderValidation";
             );
           }
 
-          const hasLiveOrders = sessionOrders.some(
-            (o) => o.status !== "cancelled" && o.items.some((i) => !isItemCancelled(i))
-          );
-
-          // A table is considered "BILLED" (Payment Pending) if bill was explicitly requested,
-          // or if all food is delivered and payment is pending.
-          if (activeSession.billRequested || (unresolvedCount === 0 && hasLiveOrders && activeSession.paymentStatus === "pending")) {
-            status = "billed";
-          } else {
-            status = "dining";
-          }
+          status = activeSession.billRequested ? "billed" : "dining";
+        } else if (table.status === "inactive") {
+          status = "inactive";
         }
 
         // Associate QR code
@@ -194,12 +185,9 @@ import { ORDER_FIELD_LIMITS } from "../../orders/utils/orderValidation";
     };
 
     const handleRequestBill = async (session) => {
-      try {
-        await requestBill(session.id);
-        toast.success(`Bill generated for ${session.sessionNumber || "table"}. Marked as Billed.`);
-      } catch (err) {
-        toast.error(err.message || "Failed to mark bill.");
-      }
+      const res = await requestBill(session.id);
+      if (res.ok) toast.success(`Bill ready for ${session.sessionNumber}. Total ${formatCurrency(res.data?.total)}.`);
+      else toast.error(res.message);
     };
 
     return (
@@ -581,6 +569,15 @@ import { ORDER_FIELD_LIMITS } from "../../orders/utils/orderValidation";
                                     >
                                       <Receipt size={12} /> Bill
                                     </button>
+                                    {table.totalAmount > 0 && (
+                                      <button
+                                        onClick={() => setPayTargetSessionId(session.id)}
+                                        className="h-8 px-3 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white text-xs font-medium transition-colors cursor-pointer"
+                                        title="Take payment now"
+                                      >
+                                        Settle
+                                      </button>
+                                    )}
                                   </div>
                                 )}
 
@@ -642,7 +639,7 @@ import { ORDER_FIELD_LIMITS } from "../../orders/utils/orderValidation";
                     onClose={() => {
                       setPayTargetSessionId(null);
                       fetchOrders();
-                      fetchTables();
+                      fetchTables(true);
                     }}
                   />
                 )}

@@ -8,6 +8,7 @@ import Select from "../../../components/ui/Select";
 import EndSessionModal from "../modals/EndSessionModal";
 import { ICON_BTN, ITEM_STATUS_OPTIONS, btn, getReasonLabel } from "../constants";
 import {
+  itemLabel,
   canCancelOrder,
   formatCurrency,
   formatTime,
@@ -26,7 +27,7 @@ function ItemRow({ order, item, onRemoveItem }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 text-xs sm:text-sm">
       <div className="flex-1 min-w-[7rem]">
-        <span className={cancelled ? "text-secondary line-through" : "text-theme"}>{item.name}</span>{" "}
+        <span className={cancelled ? "text-secondary line-through" : "text-theme"}>{itemLabel(item)}</span>{" "}
         <span className="text-secondary font-medium">× {quantity}</span>
         {!cancelled && item.cancelledQty > 0 && (
           <span className="ml-1.5 text-[11px] text-red-600 font-medium">({item.cancelledQty} cancelled)</span>
@@ -103,7 +104,7 @@ export default function SessionCard({ session, orders, onMarkPaid, onRemoveItem,
             <div className="flex items-center gap-2">
               <h4 className="text-sm font-medium text-theme">{getTableName(session.tableId)}</h4>
               <span className="text-xs font-mono-tabular font-medium text-primary bg-surface-raised border border-theme px-2 py-0.5 rounded-md">
-                #{session.sessionNumber}
+                {session.sessionNumber}
               </span>
             </div>
             <p className="text-xs text-muted font-mono-tabular">
@@ -235,10 +236,10 @@ export default function SessionCard({ session, orders, onMarkPaid, onRemoveItem,
                 </span>
               )}
             </div>
-            {sessionGst > 0 && (
+            {(sessionGst > 0 || sessionDiscount > 0) && (
               <div className="text-[11px] text-secondary">
-                Subtotal: {formatCurrency(sessionSubtotal)} · GST: {formatCurrency(sessionGst)}
-                {sessionDiscount > 0 && <span> · Discount: -{formatCurrency(sessionDiscount)}</span>}
+                Subtotal: {formatCurrency(sessionSubtotal)}{sessionGst > 0 && <span> · GST: {formatCurrency(sessionGst)}</span>}
+                {sessionDiscount > 0 && <span> · {session.offerDiscount > 0 ? `Offer (${session.appliedOffer?.name || ""})` : "Discount"}: -{formatCurrency(sessionDiscount)}</span>}
               </div>
             )}
           </div>

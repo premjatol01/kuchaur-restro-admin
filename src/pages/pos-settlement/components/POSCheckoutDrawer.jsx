@@ -10,16 +10,18 @@ import {
   Printer,
   Tag,
   Calculator,
+  Split,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useOrdersStore } from "../../../store/ordersStore";
 import { useProfileStore } from "../../../store/profileStore";
 import {
   formatCurrency,
-  getActiveQty,
   getSessionOrders,
   getUnresolvedItems,
 } from "../../orders/utils/orderUtils";
+import { billLines, computeBill, methodLabel, round2, taxRules } from "../../orders/utils/billing";
+import SplitPayments, { newSplit, splitError, splitPayload } from "../../orders/components/SplitPayments";
 import FieldCounterLabel from "../../orders/components/FieldCounterLabel";
 import {
   ORDER_FIELD_LIMITS,
@@ -32,7 +34,6 @@ import {
 } from "../../orders/utils/orderValidation";
 
 const DISCOUNT_PRESETS = [
-  { label: "0%", value: 0 },
   { label: "5%", value: 5 },
   { label: "10%", value: 10 },
   { label: "15%", value: 15 },
@@ -55,10 +56,15 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
   );
   const [customerName, setCustomerName] = useState(session?.customerName || "");
 
-  // Discount state
-  const [discountType, setDiscountType] = useState("none"); // 'none' | 'percent' | 'flat'
+  // Discount: "offer" leaves the table's own offer (or no offer) as it is
+  const [discountType, setDiscountType] = useState("offer"); // 'offer' | 'none' | 'percent' | 'flat'
   const [discountVal, setDiscountVal] = useState(0);
   const [discountInput, setDiscountInput] = useState("");
+  const [splitRows, setSplitRows] = useState(newSplit);
+  const [deliveredOk, setDeliveredOk] = useState(false);
+  // Amounts the server answered with when they differ from the open bill: a mobile number typed
+  // here can unlock an offer for the table.
+  const [serverAmounts, setServerAmounts] = useState(null);
 
   // Live validation states
   const [touched, setTouched] = useState({
@@ -86,7 +92,10 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
       setCashTendered("");
       setPaymentRef("");
       setPaymentNote("");
-      setDiscountType("none");
+      setDiscountType("offer");
+      setSplitRows(newSplit());
+      setDeliveredOk(false);
+      setServerAmounts(null);
       setDiscountVal(0);
       setDiscountInput("");
       setTouched({
@@ -110,63 +119,29 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
   const sessionOrders = getSessionOrders(session, orders);
   const unresolved = getUnresolvedItems(sessionOrders);
 
-  // Consolidate billed items
-  const consolidated = {};
-  sessionOrders
-    .filter((o) => o.status !== "cancelled")
-    .forEach((order) => {
-      (order.items || []).forEach((item) => {
-        const liveQty = getActiveQty(item);
-        if (liveQty <= 0) return;
-        const key = item.menuItemId || item.name;
-        if (consolidated[key]) {
-          consolidated[key].quantity += liveQty;
-          consolidated[key].total += item.price * liveQty;
-        } else {
-          consolidated[key] = {
-            name: item.name,
-            quantity: liveQty,
-            price: item.price,
-            total: item.price * liveQty,
-          };
-        }
-      });
-    });
+  const alreadyClosed = session.status === "completed" && !isSubmitting;
 
-  const itemsList = Object.values(consolidated);
-  const subtotal = itemsList.reduce((sum, i) => sum + i.total, 0);
+  const itemsList = billLines(sessionOrders);
+  const subtotal = session.subtotal ?? round2(itemsList.reduce((sum, i) => sum + i.amount, 0));
+  const offerName = session.offerDiscount > 0 ? session.appliedOffer?.name || "Offer" : "";
 
-  // Discount calculation
-  let calculatedDiscount = 0;
-  if (discountType === "percent" && discountVal > 0) {
-    calculatedDiscount = Math.round((subtotal * discountVal) / 100);
-  } else if (discountType === "flat" && discountVal > 0) {
-    calculatedDiscount = Math.min(subtotal, Math.max(0, Math.round(discountVal)));
-  } else {
-    calculatedDiscount = session.discount || 0;
-  }
+  // The offer stays unless the counter picks its own discount, which then replaces it.
+  const ownDiscount = discountType !== "offer";
+  const answered =
+    serverAmounts && serverAmounts.openTotal === session.total && serverAmounts.mobile === customerMobile ? serverAmounts : null;
+  let discount = (answered || session).discount || 0;
+  if (discountType === "none") discount = 0;
+  if (discountType === "percent") discount = round2((subtotal * discountVal) / 100);
+  if (discountType === "flat") discount = round2(Math.min(subtotal, Math.max(0, discountVal)));
 
-  // GST calculation
-  const isGstEnabled = Boolean(profile?.gstSettings?.enabled);
-  const gstRate = Number(profile?.gstSettings?.percentage ?? 5);
-  const chargeType = profile?.gstSettings?.chargeType || "exclusive";
-
-  let calculatedGst = 0;
-  let netTotal = 0;
-  const taxableAmount = Math.max(0, subtotal - calculatedDiscount);
-
-  if (isGstEnabled && gstRate > 0) {
-    if (chargeType === "inclusive") {
-      calculatedGst = Math.round(taxableAmount * (gstRate / (100 + gstRate)));
-      netTotal = taxableAmount;
-    } else {
-      calculatedGst = Math.round(taxableAmount * (gstRate / 100));
-      netTotal = taxableAmount + calculatedGst;
-    }
-  } else {
-    calculatedGst = 0;
-    netTotal = taxableAmount;
-  }
+  const { rate: gstRate, chargeType } = taxRules(profile?.gstSettings);
+  const amounts = ownDiscount
+    ? computeBill({ subtotal, discount, gstSettings: profile?.gstSettings })
+    : { gst: (answered || session).gst || 0, roundOff: (answered || session).roundOff || 0, total: (answered || session).total || 0 };
+  const calculatedDiscount = discount;
+  const calculatedGst = amounts.gst;
+  const netTotal = amounts.total;
+  const nothingToPay = netTotal <= 0;
 
   // Cash change due
   const numericTendered = parseFloat(cashTendered) || 0;
@@ -275,8 +250,8 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
   const handleServeAll = async () => {
     setIsServingAll(true);
     try {
-      await serveAllInSession(session.id);
-      toast.success(`Marked all ${unresolved.length} items as Delivered.`);
+      const res = await serveAllInSession(session.id);
+      if (res.ok) toast.success(`Marked all ${unresolved.length} items as Delivered.`);
     } catch (err) {
       toast.error(err.message || "Failed to update item statuses.");
     } finally {
@@ -331,8 +306,14 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
         ? validatePaymentNote(paymentNote)
         : "";
 
+    const nextSplitErr = paymentMethod === "split" && !nothingToPay ? splitError(splitRows, netTotal) : "";
+    const nextDeliveryErr =
+      unresolved.length > 0 && !deliveredOk
+        ? "Some items are not delivered yet. Confirm that they reached the table."
+        : "";
+
     const firstErr =
-      nextMobileErr || nextNameErr || nextDiscountErr || nextCashErr || nextRefErr || nextNoteErr;
+      nextDeliveryErr || nextSplitErr || nextMobileErr || nextNameErr || nextDiscountErr || nextCashErr || nextRefErr || nextNoteErr;
 
     if (firstErr) {
       toast.error(firstErr);
@@ -342,45 +323,37 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
     setIsSubmitting(true);
     try {
       const payload = {
-        paymentMethod,
-        discount: calculatedDiscount,
-        paymentRef: paymentRef.trim() || undefined,
+        ...(paymentMethod === "split" && !nothingToPay
+          ? { payments: splitPayload(splitRows) }
+          : { paymentMethod: paymentMethod === "split" ? "cash" : paymentMethod, paymentRef: paymentRef.trim() || undefined }),
+        ...(ownDiscount ? { discount: calculatedDiscount } : {}),
         paymentNote: paymentNote.trim() || undefined,
-        customerMobile: customerMobile || undefined,
+        customerMobile: session.mobileVerified ? undefined : customerMobile || undefined,
         customerName: customerName.trim() || undefined,
-        force: true,
+        markDelivered: unresolved.length > 0 ? deliveredOk : undefined,
+        expectedTotal: netTotal,
       };
 
-      const res = await markSessionPaid(session.id, payload, true);
-      if (res && !res.ok) {
-        toast.error(res.message || "Failed to record settlement.");
+      const res = await markSessionPaid(session.id, payload);
+      if (!res.ok) {
+        // Something was ordered or changed meanwhile: the new amounts are on screen now
+        if (res.reason === "unresolved" || res.reason === "bill_changed") setDeliveredOk(false);
+        if (res.reason === "bill_changed" && res.data?.total !== undefined) {
+          const open = useOrdersStore.getState().sessions.find((s) => s.id === session.id);
+          setServerAmounts({ ...res.data, openTotal: open?.total, mobile: customerMobile });
+        }
+        toast.error(res.message);
         return;
       }
 
+      const paid = res.data;
       toast.success(
-        `Settled ${formatCurrency(netTotal)} for ${tableName} (${paymentMethod.toUpperCase()})!`
+        nothingToPay
+          ? `${tableName} closed. Nothing to pay.`
+          : `${formatCurrency(paid.total)} received for ${tableName} (${methodLabel(paid.paymentMethod)}).`
       );
 
-      const settledData = {
-        ...session,
-        ...(res?.data || {}),
-        subtotal,
-        discount: calculatedDiscount,
-        gst: calculatedGst,
-        total: netTotal,
-        paymentMethod,
-        paymentRef: paymentRef.trim() || null,
-        paymentNote: paymentNote.trim() || null,
-        customerMobile: customerMobile || null,
-        customerName: customerName.trim() || null,
-        paidAt: new Date().toISOString(),
-        closedAt: new Date().toISOString(),
-        status: "completed",
-        paymentStatus: "successful",
-      };
-
-      onSettled(settledData, shouldPrint);
-      onClose();
+      onSettled(paid, shouldPrint && Boolean(paid.bill));
     } catch (err) {
       console.error(err);
       toast.error(err.message || "Failed to complete settlement.");
@@ -388,9 +361,6 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
       setIsSubmitting(false);
     }
   };
-
-  // Restaurant UPI ID for QR code preview
-  const upiId = profile?.paymentSettings?.upiId || profile?.upiId || "";
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex justify-end animate-in fade-in duration-150">
@@ -429,8 +399,14 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
         {/* Drawer Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {/* Unresolved items alert */}
+          {alreadyClosed && (
+            <p role="alert" className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-700 dark:text-amber-300">
+              This table was already closed from another screen. You can find it in the settlement register.
+            </p>
+          )}
           {unresolved.length > 0 && (
-            <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3.5 flex items-center justify-between gap-3 text-xs">
+            <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3.5 space-y-2.5 text-xs">
+            <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 text-amber-700 dark:text-amber-300">
                 <AlertTriangle size={17} className="shrink-0 text-amber-500" />
                 <span>
@@ -447,6 +423,11 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
                 {isServingAll ? "Updating..." : "Deliver All"}
               </button>
             </div>
+              <label className="flex items-center gap-2 text-theme cursor-pointer min-h-8">
+                <input type="checkbox" checked={deliveredOk} onChange={(e) => setDeliveredOk(e.target.checked)} className="w-4 h-4 accent-[var(--color-primary)]" />
+                These items reached the table. Mark them delivered when I take the payment.
+              </label>
+            </div>
           )}
 
           {/* Itemized summary & Bill Breakdown Grid */}
@@ -458,8 +439,8 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
                 <span>{itemsList.length} unique</span>
               </div>
               <div className="flex-1 max-h-56 overflow-y-auto py-2 space-y-2 pr-1">
-                {itemsList.map((item, i) => (
-                  <div key={i} className="flex items-center justify-between text-xs">
+                {itemsList.map((item) => (
+                  <div key={item.key} className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2 truncate pr-2">
                       <span className="w-5 h-5 rounded bg-surface border border-theme text-center font-bold text-[11px] text-theme flex items-center justify-center shrink-0">
                         {item.quantity}
@@ -467,7 +448,7 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
                       <span className="text-theme font-medium truncate">{item.name}</span>
                     </div>
                     <span className="text-theme font-semibold shrink-0">
-                      {formatCurrency(item.total)}
+                      {formatCurrency(item.amount)}
                     </span>
                   </div>
                 ))}
@@ -505,6 +486,7 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
                       inputMode="numeric"
                       placeholder="10-digit mobile"
                       value={customerMobile}
+                      readOnly={Boolean(session.mobileVerified)}
                       onChange={handleMobileChange}
                       onBlur={() => setTouched((prev) => ({ ...prev, mobile: true }))}
                       className={`w-full px-3 py-2 text-xs rounded-r-xl bg-theme border text-theme focus:outline-none focus:ring-2 transition-colors ${
@@ -514,7 +496,9 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
                       }`}
                     />
                   </div>
-                  {mobileError ? (
+                  {session.mobileVerified ? (
+                    <p className="text-[11px] text-emerald-600 mt-1">Verified by the customer, so it can&apos;t be changed here</p>
+                  ) : mobileError ? (
                     <p className="text-[11px] text-red-500 mt-1">{mobileError}</p>
                   ) : customerMobile.length === ORDER_FIELD_LIMITS.CUSTOMER_MOBILE ? (
                     <p className="text-[11px] text-emerald-600 mt-1">Valid 10-digit mobile number</p>
@@ -560,19 +544,34 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
                   )}
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap">
+                  {[
+                    { id: "offer", label: offerName ? `Offer: ${offerName}` : "No discount", show: true },
+                    { id: "none", label: "No discount", show: Boolean(offerName) },
+                  ].filter((o) => o.show).map((o) => (
+                    <button
+                      key={o.id}
+                      type="button"
+                      onClick={() => setDiscountType(o.id)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                        discountType === o.id
+                          ? "bg-primary text-white shadow-xs"
+                          : "bg-theme border border-theme text-secondary hover:text-theme"
+                      }`}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
                   {DISCOUNT_PRESETS.map((p) => (
                     <button
                       key={p.label}
                       type="button"
                       onClick={() => {
-                        setDiscountType(p.value > 0 ? "percent" : "none");
+                        setDiscountType("percent");
                         setDiscountVal(p.value);
                         setDiscountInput("");
                       }}
                       className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                         discountType === "percent" && discountVal === p.value
-                          ? "bg-primary text-white shadow-xs"
-                          : discountType === "none" && p.value === 0
                           ? "bg-primary text-white shadow-xs"
                           : "bg-theme border border-theme text-secondary hover:text-theme"
                       }`}
@@ -598,6 +597,10 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
                     Custom ₹
                   </button>
                 </div>
+
+                {offerName && ownDiscount && (
+                  <p className="text-[11px] text-secondary">This replaces the offer &quot;{offerName}&quot; on this bill.</p>
+                )}
 
                 {discountType === "flat" && (
                   <div className="pt-1 space-y-1">
@@ -633,12 +636,13 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
             </span>
 
             {/* Payment Method Selector */}
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
               {[
                 { id: "cash", label: "Cash", icon: Banknote },
                 { id: "upi", label: "UPI / QR", icon: Smartphone },
                 { id: "card", label: "Card POS", icon: CreditCard },
-                { id: "other", label: "Split / Other", icon: Layers },
+                { id: "split", label: "Split", icon: Split },
+                { id: "other", label: "Other", icon: Layers },
               ].map(({ id, label, icon: Icon }) => (
                 <button
                   key={id}
@@ -763,20 +767,11 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="space-y-1">
                     <span className="text-xs font-semibold text-theme">
-                      UPI QR Code Settlement
+                      UPI payment
                     </span>
                     <p className="text-xs text-secondary leading-relaxed">
-                      Customer can scan the QR code via Google Pay, PhonePe, Paytm or any UPI app.
+                      Ask the customer to scan your UPI QR code, then check that the money has arrived.
                     </p>
-                    {upiId ? (
-                      <p className="text-xs text-indigo-600 dark:text-indigo-400 font-mono font-semibold">
-                        VPA: {upiId}
-                      </p>
-                    ) : (
-                      <p className="text-[11px] text-amber-600">
-                        * Configure restaurant UPI ID in Settings to show dynamic QR
-                      </p>
-                    )}
                   </div>
                   <div className="text-center shrink-0">
                     <div className="text-xs font-bold text-theme mb-1">Payable Amount</div>
@@ -875,12 +870,18 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
               </div>
             )}
 
-            {/* Dynamic Tab Body: SPLIT / OTHER */}
+            {paymentMethod === "split" && (
+              <div className="bg-zinc-500/5 border border-theme rounded-xl p-4">
+                <SplitPayments rows={splitRows} onChange={setSplitRows} total={netTotal} />
+              </div>
+            )}
+
+            {/* Dynamic Tab Body: OTHER */}
             {paymentMethod === "other" && (
               <div className="pt-2 space-y-1 bg-zinc-500/5 border border-zinc-500/20 rounded-xl p-4">
                 <FieldCounterLabel
                   htmlFor="pos-split-note"
-                  label="Settlement Details / Split Note"
+                  label="How was it paid?"
                   optional
                   count={paymentNote.length}
                   max={ORDER_FIELD_LIMITS.PAYMENT_NOTE}
@@ -889,7 +890,7 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
                 <textarea
                   id="pos-split-note"
                   rows={2}
-                  placeholder="e.g. ₹500 Cash + ₹450 GPay paid by guest"
+                  placeholder="e.g. Meal voucher"
                   value={paymentNote}
                   onChange={handlePaymentNoteChange}
                   onBlur={() => setTouched((prev) => ({ ...prev, note: true }))}
@@ -912,14 +913,26 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
             </div>
             {calculatedDiscount > 0 && (
               <div className="flex justify-between text-xs text-emerald-600 dark:text-emerald-400 font-medium">
-                <span>Discount Applied:</span>
+                <span>{ownDiscount ? "Discount" : !offerName ? "Offer and discount" : `Offer: ${offerName}`}:</span>
                 <span>-{formatCurrency(calculatedDiscount)}</span>
               </div>
             )}
-            {isGstEnabled && calculatedGst > 0 && (
+            {calculatedGst > 0 && (
+              <>
+                <div className="flex justify-between text-xs text-secondary">
+                  <span>CGST {round2(gstRate / 2)}%{chargeType === "inclusive" ? " (included)" : ""}:</span>
+                  <span className="font-medium text-theme">{formatCurrency(calculatedGst / 2)}</span>
+                </div>
+                <div className="flex justify-between text-xs text-secondary">
+                  <span>SGST {round2(gstRate / 2)}%{chargeType === "inclusive" ? " (included)" : ""}:</span>
+                  <span className="font-medium text-theme">{formatCurrency(calculatedGst / 2)}</span>
+                </div>
+              </>
+            )}
+            {Boolean(amounts.roundOff) && (
               <div className="flex justify-between text-xs text-secondary">
-                <span>GST ({gstRate}% {chargeType}):</span>
-                <span className="font-medium text-theme">{formatCurrency(calculatedGst)}</span>
+                <span>Round off:</span>
+                <span className="font-medium text-theme">{formatCurrency(amounts.roundOff)}</span>
               </div>
             )}
             <div className="pt-2 border-t border-theme flex items-baseline justify-between">
@@ -950,20 +963,20 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
           <div className="flex items-center gap-2">
             <button
               type="button"
-              disabled={isSubmitting}
+              disabled={isSubmitting || alreadyClosed}
               onClick={() => handleConfirmSettlement(false)}
               className="px-4 py-2.5 rounded-xl border border-theme bg-surface hover:bg-theme text-theme text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
             >
-              {isSubmitting ? "Settling..." : "Settle Only"}
+              {isSubmitting ? "Settling..." : "Settle only"}
             </button>
             <button
               type="button"
-              disabled={isSubmitting}
+              disabled={isSubmitting || alreadyClosed}
               onClick={() => handleConfirmSettlement(true)}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-[var(--color-primary-hover,#e03131)] transition-colors cursor-pointer shadow-sm disabled:opacity-50"
             >
               <Printer size={16} />
-              <span>{isSubmitting ? "Settling..." : `Settle & Print Slip (${formatCurrency(netTotal)})`}</span>
+              <span>{isSubmitting ? "Settling..." : `Settle & show bill (${formatCurrency(netTotal)})`}</span>
             </button>
           </div>
         </div>

@@ -4,6 +4,10 @@ import { getBackendOrigin } from "../utils/network";
 const SOCKET_URL = getBackendOrigin();
 
 let socket = null;
+let currentRestaurantId = null;
+
+const readToken = () =>
+  localStorage.getItem("restaurant_admin_token") || localStorage.getItem("restaurant_token") || "";
 const notificationListeners = new Set();
 const eventListeners = {
   "order:created": new Set(),
@@ -12,6 +16,9 @@ const eventListeners = {
   "session:updated": new Set(),
   "session:completed": new Set(),
   "inquiry:created": new Set(),
+  "waiter:requested": new Set(),
+  // Fires when the live connection is back, so a page can load what it missed
+  "live:ready": new Set(),
 };
 
 const CALLBACK_EVENT_MAP = {
@@ -21,6 +28,8 @@ const CALLBACK_EVENT_MAP = {
   onSessionUpdated: "session:updated",
   onSessionCompleted: "session:completed",
   onInquiryCreated: "inquiry:created",
+  onWaiterRequested: "waiter:requested",
+  onLiveReady: "live:ready",
 };
 
 function attachCoreDispatchers(sock) {
@@ -47,33 +56,43 @@ function attachCoreDispatchers(sock) {
   });
 }
 
+// The server lets a socket in only with a signed-in staff token for that restaurant.
+function joinRestaurant() {
+  if (!socket?.connected || !currentRestaurantId) return;
+  socket.emit("join_restaurant", currentRestaurantId, (reply) => {
+    if (reply && reply.joined === false) {
+      console.warn("Live updates are off: the server did not accept this login.");
+      return;
+    }
+    eventListeners["live:ready"].forEach((cb) => cb());
+  });
+}
+
 /**
  * Connects to the Socket.io server, joins the restaurant room, and optionally
  * binds scoped page event callbacks. Returns an unsubscribe cleanup function
  * for any callbacks registered in this call.
  */
 export function connectAdminSocket(restaurantId, callbacks = {}) {
+  const changed = Boolean(restaurantId) && String(restaurantId) !== String(currentRestaurantId || "");
+  if (restaurantId) currentRestaurantId = restaurantId;
+
   if (!socket) {
     socket = io(SOCKET_URL, {
       transports: ["websocket", "polling"],
       withCredentials: true,
+      auth: (cb) => cb({ token: readToken() }),
       reconnection: true,
-      reconnectionAttempts: 10,
+      reconnectionAttempts: Infinity,
       reconnectionDelay: 2000,
     });
 
-    socket.on("connect", () => {
-      if (restaurantId) {
-        socket.emit("join_restaurant", restaurantId);
-      }
-    });
+    socket.on("connect", joinRestaurant);
 
     attachCoreDispatchers(socket);
   }
 
-  if (socket.connected && restaurantId) {
-    socket.emit("join_restaurant", restaurantId);
-  }
+  if (changed) joinRestaurant();
 
   const registered = [];
 
@@ -116,6 +135,7 @@ export function disconnectAdminSocket() {
   if (socket) {
     socket.disconnect();
     socket = null;
+    currentRestaurantId = null;
   }
 }
 

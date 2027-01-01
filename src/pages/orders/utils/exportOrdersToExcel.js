@@ -1,21 +1,17 @@
 import { format } from "date-fns";
 import { MONTHS, STATUS_LABELS, getReasonLabel } from "../constants";
-import { getActiveQty, getCancelledAmount, getGrossAmount, isItemCancelled } from "./orderUtils";
+import { billPayments, billRefunds, methodLabel, moneyMoves, paidOn, paymentStatusLabel, refundedTotal, round2, sumMoves } from "./billing";
+import { itemLabel, getActiveQty, getCancelledAmount, getGrossAmount, isItemCancelled } from "./orderUtils";
 
 const HEADER_FILL = "FFD9480F"; // brand primary (#d9480f)
-const CURRENCY_FORMAT = '"₹"#,##0';
+const CURRENCY_FORMAT = '"₹"#,##0.00';
 
 const joinUnique = (values) => [...new Set(values.filter(Boolean))].join("; ");
 
-function paymentLabel(session) {
-  if (!session) return "—";
-  if (session.status !== "completed") return "Pending";
-  return session.paymentStatus === "not_required" ? "No bill" : "Paid";
-}
-
 // Turns store data into plain rows. Kept separate from the workbook code so
 // the numbers can be checked without loading the Excel library.
-export function buildExportData({ orders, sessions, getTableName }) {
+// Orders are picked by the day they were placed, bills by the day the money moved (`inPeriod`).
+export function buildExportData({ orders, sessions, getTableName, inPeriod = () => true }) {
   const sessionById = new Map(sessions.map((s) => [s.id, s]));
   const sorted = [...orders].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
 
@@ -35,6 +31,7 @@ export function buildExportData({ orders, sessions, getTableName }) {
     { header: "Net Amount", key: "net", width: 13, money: true },
     { header: "Order Status", key: "status", width: 15 },
     { header: "Payment", key: "payment", width: 11 },
+    { header: "Bill no.", key: "billNumber", width: 18 },
     { header: "Paid On", key: "paidOn", width: 19 },
     { header: "Cancelled Items", key: "cancelledItems", width: 34 },
     { header: "Cancellation Reason", key: "reason", width: 30 },
@@ -75,7 +72,7 @@ export function buildExportData({ orders, sessions, getTableName }) {
       mobile: order.customer?.mobile || "",
       items: order.items
         .filter((item) => !isItemCancelled(item))
-        .map((item) => `${item.name} × ${getActiveQty(item)}`)
+        .map((item) => `${itemLabel(item)} × ${getActiveQty(item)}`)
         .join(", "),
       units: order.items.reduce((sum, item) => sum + getActiveQty(item), 0),
       gross: getGrossAmount(order),
@@ -83,10 +80,11 @@ export function buildExportData({ orders, sessions, getTableName }) {
       discount: order.discount || 0,
       net: order.total,
       status: STATUS_LABELS[order.status] || order.status,
-      payment: paymentLabel(session),
+      payment: paymentStatusLabel(session),
+      billNumber: session?.billNumber || "",
       paidOn: session?.paidAt ? format(new Date(session.paidAt), "yyyy-MM-dd hh:mm a") : "",
       cancelledItems: cancellations
-        .flatMap((entry) => entry.items.map((i) => `${i.name} × ${i.quantity}`))
+        .flatMap((entry) => (entry.items || []).map((i) => `${itemLabel(i)} × ${i.quantity}`))
         .join(", "),
       reason: joinUnique([
         order.cancelReason ? getReasonLabel(order.cancelReason) : null,
@@ -102,14 +100,14 @@ export function buildExportData({ orders, sessions, getTableName }) {
       const cancelledQty = item.cancelledQty || 0;
       const billed = getActiveQty(item);
       const reasons = cancellations
-        .filter((entry) => entry.items.some((i) => i.itemId === item.id))
+        .filter((entry) => (entry.items || []).some((i) => String(i.itemId) === String(item.id)))
         .map((entry) => getReasonLabel(entry.reason));
 
       itemRows.push({
         orderNumber: order.orderNumber,
         date,
         table,
-        item: item.name,
+        item: itemLabel(item),
         price: item.price,
         ordered: item.quantity,
         cancelledQty,
@@ -124,15 +122,63 @@ export function buildExportData({ orders, sessions, getTableName }) {
   // Summary
   const sum = (fn) => sorted.reduce((total, order) => total + fn(order), 0);
   const count = (fn) => sorted.filter(fn).length;
-  const collected = sum((order) => {
-    const session = sessionById.get(order.sessionId);
-    return session?.status === "completed" && session.paymentStatus === "successful" ? order.total : 0;
-  });
+  const moves = moneyMoves(sessions).filter((m) => inPeriod(m.at));
+  const money = sumMoves(moves);
+  const unpaid = sessions.filter((s) => s.paymentStatus === "unpaid" && s.closedAt && inPeriod(new Date(s.closedAt).getTime()));
   const sessionIds = new Set(sorted.map((order) => order.sessionId));
-  const paidSessions = [...sessionIds].filter((id) => {
-    const session = sessionById.get(id);
-    return session?.status === "completed" && session.paymentStatus === "successful";
-  }).length;
+
+  const billRows = [...new Set(moves.map((m) => m.session))]
+    .sort((a, b) => new Date(paidOn(a)) - new Date(paidOn(b)))
+    .map((s) => {
+      const pays = billPayments(s);
+      const refunds = billRefunds(s);
+      return {
+        billNumber: s.billNumber || "",
+        session: s.sessionNumber || "",
+        paidOn: format(new Date(paidOn(s)), "yyyy-MM-dd hh:mm a"),
+        table: s.bill?.tableName || getTableName(s.tableId),
+        customer: s.customerName || "",
+        mobile: s.customerMobile || "",
+        offer: s.offerDiscount > 0 ? s.appliedOffer?.name || "" : "",
+        subtotal: s.subtotal || 0,
+        discount: s.discount || 0,
+        taxable: s.bill?.taxableValue ?? null,
+        rate: s.bill?.rate ?? null,
+        cgst: s.bill?.cgst ?? round2((s.gst || 0) / 2),
+        sgst: s.bill?.sgst ?? round2((s.gst || 0) / 2),
+        roundOff: s.roundOff || 0,
+        total: s.total || 0,
+        payment: pays.map((p) => (pays.length > 1 ? `${methodLabel(p.method)} ${p.amount}` : methodLabel(p.method))).join(" + "),
+        ref: pays.map((p) => p.ref).filter(Boolean).join(" + "),
+        refunded: refundedTotal(s),
+        refundedGst: round2(refunds.reduce((t, x) => t + (x.gst || 0), 0)),
+        refundedOn: refunds.map((x) => format(new Date(x.at), "yyyy-MM-dd")).join("; "),
+        creditNotes: refunds.map((x) => x.creditNote).filter(Boolean).join("; "),
+      };
+    });
+  const billColumns = [
+    { header: "Bill no.", key: "billNumber", width: 18 },
+    { header: "Session", key: "session", width: 12 },
+    { header: "Paid On", key: "paidOn", width: 19 },
+    { header: "Table", key: "table", width: 11 },
+    { header: "Customer", key: "customer", width: 20 },
+    { header: "Mobile", key: "mobile", width: 14 },
+    { header: "Offer", key: "offer", width: 20 },
+    { header: "Subtotal", key: "subtotal", width: 13, money: true },
+    { header: "Discount", key: "discount", width: 12, money: true },
+    { header: "Taxable Value", key: "taxable", width: 14, money: true },
+    { header: "GST %", key: "rate", width: 8 },
+    { header: "CGST", key: "cgst", width: 11, money: true },
+    { header: "SGST", key: "sgst", width: 11, money: true },
+    { header: "Round Off", key: "roundOff", width: 11, money: true },
+    { header: "Bill Total", key: "total", width: 13, money: true },
+    { header: "Payment", key: "payment", width: 24 },
+    { header: "Payment Ref", key: "ref", width: 20 },
+    { header: "Refunded", key: "refunded", width: 12, money: true },
+    { header: "GST in Refund", key: "refundedGst", width: 14, money: true },
+    { header: "Refunded On", key: "refundedOn", width: 14 },
+    { header: "Credit Notes", key: "creditNotes", width: 18 },
+  ];
 
   const summary = [
     ["Total orders", sorted.length],
@@ -141,15 +187,19 @@ export function buildExportData({ orders, sessions, getTableName }) {
     ["Fully cancelled", count((o) => o.status === "cancelled")],
     ["Partially cancelled", count((o) => o.status !== "cancelled" && getCancelledAmount(o) > 0)],
     ["Table sessions", sessionIds.size],
-    ["Table sessions paid", paidSessions],
     ["Gross order value", sum(getGrossAmount), true],
     ["Cancelled / removed", sum(getCancelledAmount), true],
-    ["Discounts", sum((o) => o.discount || 0), true],
-    ["Net order value", sum((o) => o.total), true],
-    ["Collected (paid sessions)", collected, true],
+    ["Net order value, before offers and GST", sum((o) => o.total), true],
+    ["Bills paid", money.bills],
+    ["Offers and discounts on paid bills", money.discount, true],
+    ["GST on paid bills, less refunds", money.gst, true],
+    ["Refunds", money.refunds, true],
+    ["Net collected", money.net, true],
+    ...Object.entries(money.byMethod).map(([method, row]) => [`   ${methodLabel(method)}`, row.amount, true]),
+    ["Closed without payment", round2(unpaid.reduce((t, s) => t + (s.total || 0), 0)), true],
   ];
 
-  return { summary, orderColumns, orderRows, itemColumns, itemRows };
+  return { summary, billColumns, billRows, orderColumns, orderRows, itemColumns, itemRows };
 }
 
 function addTable(workbook, name, columns, rows) {
@@ -183,11 +233,15 @@ function download(buffer, filename) {
   URL.revokeObjectURL(url);
 }
 
-// Builds and downloads "orders-YYYY-MM.xlsx" with three sheets:
-// Summary, Orders (one row per order) and Order Items (one row per item).
+// Builds and downloads "orders-YYYY-MM.xlsx" with four sheets:
+// Summary, Bills (one row per paid bill), Orders (one row per order) and Order Items (one row per item).
 // `month` is 0-based (0 = January).
 export async function exportOrdersToExcel({ orders, sessions, getTableName, month, year }) {
-  const data = buildExportData({ orders, sessions, getTableName });
+  const inPeriod = (time) => {
+    const date = new Date(time);
+    return date.getFullYear() === year && (month === "all" || date.getMonth() === month);
+  };
+  const data = buildExportData({ orders, sessions, getTableName, inPeriod });
 
   // Loaded on demand so the Excel library isn't part of the main bundle.
   const { default: ExcelJS } = await import("exceljs");
@@ -209,6 +263,7 @@ export async function exportOrdersToExcel({ orders, sessions, getTableName, mont
     if (isMoney) row.getCell(2).numFmt = CURRENCY_FORMAT;
   });
 
+  addTable(workbook, "Bills", data.billColumns, data.billRows);
   addTable(workbook, "Orders", data.orderColumns, data.orderRows);
   addTable(workbook, "Order Items", data.itemColumns, data.itemRows);
 

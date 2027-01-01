@@ -2,23 +2,21 @@ import { useState } from "react";
 import { CheckCheck, CircleCheck, Trash2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { useOrdersStore } from "../../../store/ordersStore";
-import { useProfileStore } from "../../../store/profileStore";
 import ModalShell from "./ModalShell";
 import RemoveItemModal from "./RemoveItemModal";
-import PaymentSlipModal from "./PaymentSlipModal";
+import BillModal from "./BillModal";
 import Select from "../../../components/ui/Select";
 import { ITEM_STATUS_OPTIONS, btn } from "../constants";
 import {
   formatCurrency,
   getActiveQty,
   getCancelledAmount,
-  getSessionDiscount,
-  getSessionGst,
   getSessionOrders,
-  getSessionSubtotal,
-  getSessionTotal,
   getUnresolvedItems,
+  itemLabel,
 } from "../utils/orderUtils";
+import { methodLabel, round2 } from "../utils/billing";
+import SplitPayments, { newSplit, splitError, splitPayload } from "../components/SplitPayments";
 import FieldCounterLabel from "../components/FieldCounterLabel";
 import {
   ORDER_FIELD_LIMITS,
@@ -52,13 +50,8 @@ export default function MarkPaidModal({ sessionId, onClose }) {
   const updateItemStatus = useOrdersStore((state) => state.updateItemStatus);
   const serveAllInSession = useOrdersStore((state) => state.serveAllInSession);
   const markSessionPaid = useOrdersStore((state) => state.markSessionPaid);
-  const profile = useProfileStore((state) => state.profile);
-
-  const isGstEnabled = Boolean(profile?.gstSettings?.enabled);
-  const gstRate = Number(profile?.gstSettings?.percentage ?? 5);
-  const chargeType = profile?.gstSettings?.chargeType || "exclusive";
-
   const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [splitRows, setSplitRows] = useState(newSplit);
   const [paymentRef, setPaymentRef] = useState("");
   const [paymentNote, setPaymentNote] = useState("");
   const [refLimitMsg, setRefLimitMsg] = useState("");
@@ -71,11 +64,7 @@ export default function MarkPaidModal({ sessionId, onClose }) {
 
   if (paidSession) {
     return (
-      <PaymentSlipModal
-        session={paidSession}
-        isOpen={Boolean(paidSession)}
-        onClose={onClose}
-      />
+      <BillModal session={paidSession} onClose={onClose} />
     );
   }
 
@@ -83,10 +72,9 @@ export default function MarkPaidModal({ sessionId, onClose }) {
 
   const sessionOrders = getSessionOrders(session, orders);
   const unresolved = getUnresolvedItems(sessionOrders);
-  const subtotal = getSessionSubtotal(sessionOrders);
-  const gst = getSessionGst(sessionOrders, session);
-  const discount = getSessionDiscount(sessionOrders);
-  const total = getSessionTotal(sessionOrders, session);
+  // Worked out by the server, offer and GST included
+  const { subtotal = 0, discount = 0, gst = 0, roundOff = 0, total = 0 } = session;
+  const alreadyClosed = session.status === "completed" && !isSubmitting;
   const cancelledTotal = sessionOrders.reduce((sum, o) => sum + getCancelledAmount(o), 0);
   const tableName = getTableName(session.tableId);
 
@@ -126,8 +114,8 @@ export default function MarkPaidModal({ sessionId, onClose }) {
   const handleServeAll = async () => {
     setIsServingAll(true);
     try {
-      await serveAllInSession(session.id);
-      toast.success(`Marked all items as Delivered for ${tableName}.`);
+      const res = await serveAllInSession(session.id);
+      if (res.ok) toast.success(`Marked all items as Delivered for ${tableName}.`);
     } catch (err) {
       toast.error(err.message || "Failed to update item statuses.");
     } finally {
@@ -139,7 +127,8 @@ export default function MarkPaidModal({ sessionId, onClose }) {
     setTouched({ ref: true, note: true });
     const nextRefErr = validatePaymentRef(paymentRef);
     const nextNoteErr = validatePaymentNote(paymentNote);
-    const firstErr = nextRefErr || nextNoteErr;
+    const nextSplitErr = paymentMethod === "split" && total > 0 ? splitError(splitRows, total) : "";
+    const firstErr = nextSplitErr || nextRefErr || nextNoteErr;
     if (firstErr) {
       toast.error(firstErr);
       return;
@@ -147,27 +136,26 @@ export default function MarkPaidModal({ sessionId, onClose }) {
 
     setIsSubmitting(true);
     try {
-      const payload = {
-        paymentMethod,
-        ...(paymentRef.trim() ? { paymentRef: paymentRef.trim() } : {}),
-        ...(paymentNote.trim() ? { paymentNote: paymentNote.trim() } : {}),
-      };
-      const res = await markSessionPaid(session.id, payload, true);
-      if (res && !res.ok) {
-        toast.error(res.message || "Failed to mark session as paid.");
+      const res = await markSessionPaid(session.id, {
+        ...(paymentMethod === "split" && total > 0
+          ? { payments: splitPayload(splitRows) }
+          : { paymentMethod: paymentMethod === "split" ? "cash" : paymentMethod, paymentRef: paymentRef.trim() || undefined }),
+        paymentNote: paymentNote.trim() || undefined,
+        // The button says "Deliver & confirm" while items are waiting
+        markDelivered: unresolved.length > 0 || undefined,
+        expectedTotal: total,
+      });
+      if (!res.ok) {
+        toast.error(res.message);
         return;
       }
-      toast.success(`Session for ${tableName} marked as paid (${paymentMethod.toUpperCase()}).`);
-      setPaidSession({
-        ...session,
-        ...(res?.data || {}),
-        paymentMethod,
-        paymentRef: paymentRef.trim() || null,
-        paymentNote: paymentNote.trim() || null,
-        paymentStatus: "paid",
-        paidAt: new Date().toISOString(),
-        closedAt: new Date().toISOString(),
-      });
+      if (!res.data.bill) {
+        toast.success(`${tableName} closed. Nothing to pay.`);
+        onClose();
+        return;
+      }
+      toast.success(`${formatCurrency(res.data.total)} received for ${tableName} (${methodLabel(res.data.paymentMethod)}).`);
+      setPaidSession(res.data);
     } catch (err) {
       toast.error(err.message || "Failed to mark session as paid.");
     } finally {
@@ -178,8 +166,8 @@ export default function MarkPaidModal({ sessionId, onClose }) {
   return (
     <>
       <ModalShell
-        title={`Collect Payment — ${tableName}`}
-        subtitle={`Session #${session.sessionNumber}`}
+        title={`Collect payment: ${tableName}`}
+        subtitle={`Session ${session.sessionNumber}`}
         onClose={onClose}
         size="lg"
       >
@@ -205,7 +193,7 @@ export default function MarkPaidModal({ sessionId, onClose }) {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <p className="text-sm font-medium text-theme">
-                          {item.name} <span className="text-secondary font-normal">× {getActiveQty(item)}</span>
+                          {itemLabel(item)} <span className="text-secondary font-normal">× {getActiveQty(item)}</span>
                         </p>
                         <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${
                           item.status === "pending" ? "bg-amber-100 text-amber-800" : "bg-blue-100 text-blue-800"
@@ -220,8 +208,8 @@ export default function MarkPaidModal({ sessionId, onClose }) {
                       <button
                         type="button"
                         onClick={async () => {
-                          await updateItemStatus(order.id, item.id, "served");
-                          toast.success(`Marked "${item.name}" as Delivered.`);
+                          const res = await updateItemStatus(order.id, item.id, "served");
+                          if (res.ok) toast.success(`Marked "${item.name}" as Delivered.`);
                         }}
                         className="px-2.5 py-1 text-xs font-medium bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors flex items-center gap-1 shadow-xs cursor-pointer"
                         title="Confirm this item has been sent/delivered to the table"
@@ -279,24 +267,28 @@ export default function MarkPaidModal({ sessionId, onClose }) {
               <span>Subtotal</span>
               <span className="text-theme">{formatCurrency(subtotal)}</span>
             </div>
-            {isGstEnabled && gst > 0 ? (
-              <div className="flex justify-between text-secondary">
-                <span>
-                  GST ({gstRate}%)
-                  {chargeType === "inclusive" && <span className="text-[11px] text-secondary ml-1">(incl.)</span>}
-                </span>
-                <span className="text-theme font-medium">{formatCurrency(gst)}</span>
-              </div>
-            ) : (
-              <div className="flex justify-between text-secondary">
-                <span>GST ({isGstEnabled ? `${gstRate}%` : "0% - Disabled"})</span>
-                <span className="text-secondary">{formatCurrency(0)}</span>
-              </div>
-            )}
             {discount > 0 && (
               <div className="flex justify-between text-emerald-600">
-                <span>Discount</span>
+                <span>{session.offerDiscount > 0 ? `Offer: ${session.appliedOffer?.name || ""}` : "Discount"}</span>
                 <span>-{formatCurrency(discount)}</span>
+              </div>
+            )}
+            {gst > 0 && (
+              <>
+                <div className="flex justify-between text-secondary">
+                  <span>CGST</span>
+                  <span className="text-theme">{formatCurrency(round2(gst / 2))}</span>
+                </div>
+                <div className="flex justify-between text-secondary">
+                  <span>SGST</span>
+                  <span className="text-theme">{formatCurrency(round2(gst / 2))}</span>
+                </div>
+              </>
+            )}
+            {Boolean(roundOff) && (
+              <div className="flex justify-between text-secondary">
+                <span>Round off</span>
+                <span className="text-theme">{formatCurrency(roundOff)}</span>
               </div>
             )}
             {cancelledTotal > 0 && (
@@ -314,11 +306,13 @@ export default function MarkPaidModal({ sessionId, onClose }) {
           {/* Payment method selector */}
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium text-theme">Payment Method</legend>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               {[
                 { id: "cash", label: "Cash" },
                 { id: "upi", label: "UPI / QR" },
                 { id: "card", label: "Card" },
+                { id: "split", label: "Split" },
+                { id: "other", label: "Other" },
               ].map(({ id, label }) => (
                 <label
                   key={id}
@@ -342,9 +336,19 @@ export default function MarkPaidModal({ sessionId, onClose }) {
             </div>
           </fieldset>
 
+          {paymentMethod === "split" && (
+            <SplitPayments rows={splitRows} onChange={setSplitRows} total={total} />
+          )}
+
+          {alreadyClosed && (
+            <p role="alert" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">
+              This table was already closed from another screen.
+            </p>
+          )}
+
           {/* Optional payment reference & note */}
           <div className="space-y-3">
-            <div>
+            <div className={paymentMethod === "split" ? "hidden" : ""}>
               <FieldCounterLabel
                 htmlFor="payment-ref"
                 label={paymentMethod === "cash" ? "Receipt / Reference No." : "Transaction / UTR Reference"}
@@ -390,7 +394,7 @@ export default function MarkPaidModal({ sessionId, onClose }) {
                 value={paymentNote}
                 onChange={handlePaymentNoteChange}
                 onBlur={() => setTouched((prev) => ({ ...prev, note: true }))}
-                placeholder="Any remarks about split payment or settlement..."
+                placeholder="Anything to remember about this payment..."
                 className={`w-full px-3 py-2 rounded-lg border text-sm text-theme bg-surface transition-colors placeholder:text-secondary focus:outline-none focus:ring-2 ${
                   noteError
                     ? "border-red-400 focus:border-red-500 focus:ring-red-100"
@@ -408,7 +412,7 @@ export default function MarkPaidModal({ sessionId, onClose }) {
             </button>
             <button
               type="button"
-              disabled={isSubmitting}
+              disabled={isSubmitting || alreadyClosed}
               onClick={handleConfirm}
               className={`${btn("primary")} cursor-pointer`}
             >

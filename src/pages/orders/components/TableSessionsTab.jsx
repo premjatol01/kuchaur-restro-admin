@@ -4,6 +4,7 @@ import SearchInput from "../../../components/ui/SearchInput";
 import Select from "../../../components/ui/Select";
 import Button from "../../../components/ui/Button";
 import EmptyState from "../../../components/ui/EmptyState";
+import { formatCurrency } from "../utils/orderUtils";
 import SessionDetailsDrawer from "./SessionDetailsDrawer";
 import MarkPaidModal from "../modals/MarkPaidModal";
 import { ORDER_FIELD_LIMITS } from "../utils/orderValidation";
@@ -74,7 +75,7 @@ export default function TableSessionsTab() {
                       {session.orderIds.length} orders · {new Date(session.startedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                     </p>
                   </div>
-                  <span className="font-bold font-mono-tabular text-theme text-sm">₹{session.total}</span>
+                  <span className="font-bold font-mono-tabular text-theme text-sm">{formatCurrency(session.total)}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2 flex-wrap pt-1">
                   <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${session.paymentStatus === "pending" ? "bg-yellow-100 text-yellow-700" : "bg-green-100 text-green-700"}`}>
@@ -111,7 +112,7 @@ export default function TableSessionsTab() {
                     <td className="px-4 py-3 font-medium text-theme">{getTableName(session.tableId)}</td>
                     <td className="px-4 py-3 text-theme">{session.orderIds.length}</td>
                     <td className="px-4 py-3 text-secondary">{new Date(session.startedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</td>
-                    <td className="px-4 py-3 font-medium text-theme">₹{session.total}</td>
+                    <td className="px-4 py-3 font-medium text-theme">{formatCurrency(session.total)}</td>
                     <td className="px-4 py-3">
                       <span className={`text-xs px-2 py-1 rounded-full font-medium ${session.paymentStatus === "pending" ? "bg-yellow-100 text-yellow-700" : "bg-green-100 text-green-700"}`}>
                         {session.paymentStatus === "pending" ? "Payment Pending" : "Payment Successful"}

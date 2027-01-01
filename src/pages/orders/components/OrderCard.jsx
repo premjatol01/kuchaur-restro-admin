@@ -5,6 +5,7 @@ import { useOrdersStore } from "../../../store/ordersStore";
 import StatusChip from "./StatusChip";
 import { btn, getReasonLabel } from "../constants";
 import {
+  itemLabel,
   canCancelOrder,
   formatCurrency,
   formatTime,
@@ -27,14 +28,9 @@ export default function OrderCard({ order, onView, onCancel }) {
   // Only show per-item chips when items are at different stages.
   const showItemStatus = liveStatuses.size > 1;
 
-  const handleAdvance = () => {
-    if (isPending) {
-      updateOrderStatus(order.id, "processing");
-      toast.success(`${order.orderNumber} moved to Under Process.`);
-    } else {
-      updateOrderStatus(order.id, "served");
-      toast.success(`${order.orderNumber} marked as Served.`);
-    }
+  const handleAdvance = async () => {
+    const res = await updateOrderStatus(order.id, isPending ? "processing" : "served");
+    if (res.ok) toast.success(`${order.orderNumber} ${isPending ? "moved to Under Process" : "marked as Served"}.`);
   };
 
   return (
@@ -89,7 +85,7 @@ export default function OrderCard({ order, onView, onCancel }) {
           return (
             <li key={item.id} className="flex items-start justify-between gap-3 text-sm">
               <span className={cancelled ? "text-secondary line-through" : "text-theme"}>
-                {item.name}{" "}
+                {itemLabel(item)}{" "}
                 <span className="text-secondary">× {cancelled ? item.quantity : quantity}</span>
                 {!cancelled && item.cancelledQty > 0 && (
                   <span className="ml-1.5 text-xs text-red-600">({item.cancelledQty} cancelled)</span>

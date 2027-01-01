@@ -2,8 +2,7 @@ import { useEffect } from "react";
 import FloorMapTab from "../tables-qr/components/FloorMapTab";
 import { useTablesQRStore } from "../../store/tablesQRStore";
 import { useOrdersStore } from "../../store/ordersStore";
-import { connectAdminSocket } from "../../services/socket";
-import { useProfileStore } from "../../store/profileStore";
+import { useLiveOrders } from "../../hooks/useLiveOrders";
 
 export default function FloorMapPage() {
   const { fetchData, loading, loaded, error } = useTablesQRStore();
@@ -13,44 +12,7 @@ export default function FloorMapPage() {
     useOrdersStore.getState().fetchData();
   }, [fetchData]);
 
-  useEffect(() => {
-    let isMounted = true;
-    let cleanupSocket = null;
-    const setupSocket = async () => {
-      let rId = useProfileStore.getState().profile?._id;
-      if (!rId) {
-        await useProfileStore.getState().fetchProfile();
-        rId = useProfileStore.getState().profile?._id;
-      }
-      if (!isMounted) return;
-
-      cleanupSocket = connectAdminSocket(rId, {
-        onSessionUpdated: () => {
-          useTablesQRStore.getState().fetchData(true);
-          useOrdersStore.getState().fetchData();
-        },
-        onSessionCompleted: () => {
-          useTablesQRStore.getState().fetchData(true);
-          useOrdersStore.getState().fetchData();
-        },
-        onOrderCreated: () => {
-          useTablesQRStore.getState().fetchData(true);
-          useOrdersStore.getState().fetchData();
-        },
-        onOrderUpdated: () => {
-          useTablesQRStore.getState().fetchData(true);
-          useOrdersStore.getState().fetchData();
-        },
-      });
-    };
-
-    setupSocket();
-
-    return () => {
-      isMounted = false;
-      if (cleanupSocket) cleanupSocket();
-    };
-  }, []);
+  useLiveOrders();
 
   if (loading && !loaded) {
     return (

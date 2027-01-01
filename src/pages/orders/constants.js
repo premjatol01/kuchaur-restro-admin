@@ -41,8 +41,11 @@ export const CANCEL_REASONS = [
   { value: "other", label: "Other" },
 ];
 
+// Reasons the system records by itself. Staff can't pick them.
+const SYSTEM_REASONS = { session_ended: "Table closed without serving" };
+
 export const getReasonLabel = (value) =>
-  CANCEL_REASONS.find((r) => r.value === value)?.label || value || "—";
+  SYSTEM_REASONS[value] || CANCEL_REASONS.find((r) => r.value === value)?.label || value || "—";
 
 // ---------------------------------------------------------------------------
 // Export

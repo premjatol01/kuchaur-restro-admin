@@ -1,6 +1,7 @@
 import { getRuntimeHostOrigin } from "../utils/network";
 import { useState, useEffect } from "react";
 import { Outlet, Link, useLocation } from "react-router-dom";
+import { toast } from "sonner";
 import { Lock, ArrowRight, AlertTriangle, Clock } from "lucide-react";
 import Sidebar from "../components/Sidebar";
 import Header from "../components/Header";
@@ -77,7 +78,14 @@ export default function AdminLayout() {
         .catch(() => {});
 
       if (user?.restaurantId) {
-        connectAdminSocket(user.restaurantId);
+        return connectAdminSocket(user.restaurantId, {
+          // Asking for the bill has its own chime and list on the POS page
+          onWaiterRequested: ({ tableName, serviceType, note } = {}) =>
+            toast.info(`${tableName || "A table"}: ${serviceType || "Waiter requested"}`, {
+              description: note || undefined,
+              duration: 15000,
+            }),
+        });
       }
     }
   }, [isAuthenticated, user?.role, user?.restaurantId]);

@@ -34,7 +34,7 @@ export default function LiveCounterTab({
   const sections = useMemo(() => {
     const set = new Set();
     sessions.forEach((s) => {
-      const sec = s.tableId?.section || (typeof s.tableId === "object" ? s.tableId?.section : null);
+      const sec = s.section;
       if (sec) set.add(sec);
     });
     return ["all", ...Array.from(set)];
@@ -50,7 +50,7 @@ export default function LiveCounterTab({
 
     if (selectedSection !== "all") {
       result = result.filter((s) => {
-        const sec = s.tableId?.section || (typeof s.tableId === "object" ? s.tableId?.section : null);
+        const sec = s.section;
         return sec === selectedSection;
       });
     }
@@ -145,7 +145,7 @@ export default function LiveCounterTab({
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filteredSessions.map((session) => {
             const tableName = getTableName(session.tableId);
-            const sectionName = session.tableId?.section || "Main Dining";
+            const sectionName = session.section || "Main Dining";
             const sessionOrders = getSessionOrders(session, orders);
             
             // Item count
@@ -246,13 +246,22 @@ export default function LiveCounterTab({
 
                     <button
                       type="button"
-                      onClick={() => onOpenCheckout(session)}
+                      onClick={() => (session.total > 0 ? onOpenCheckout(session) : onEndSession(session))}
                       className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-[var(--color-primary-hover,#e03131)] transition-colors cursor-pointer shadow-xs"
                     >
                       <CreditCard size={14} />
-                      <span>Settle Bill</span>
+                      <span>{session.total > 0 ? "Settle Bill" : "Close Table"}</span>
                     </button>
                   </div>
+                  {session.total > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onEndSession(session)}
+                      className="w-full py-1.5 text-xs text-secondary hover:text-red-600 cursor-pointer"
+                    >
+                      Close without payment
+                    </button>
+                  )}
                 </div>
               </div>
             );

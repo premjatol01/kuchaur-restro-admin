@@ -1,27 +1,39 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { useOrdersStore } from "../../../store/ordersStore";
+import { FIELD } from "../constants";
+import { ORDER_FIELD_LIMITS } from "../utils/orderValidation";
+import { formatCurrency } from "../utils/orderUtils";
 import Button from "../../../components/ui/Button";
 
 export default function EndSessionModal({ session, isOpen, onClose }) {
   const endSession = useOrdersStore((state) => state.endSession);
   const getTableName = useOrdersStore((state) => state.getTableName);
   const [loading, setLoading] = useState(false);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
 
   if (!isOpen || !session) return null;
 
   const tableName = getTableName(session.tableId);
 
+  const unpaid = (session.total || 0) > 0;
+
   const handleConfirmEnd = async () => {
+    if (unpaid && reason.trim().length < 3) {
+      setError("Please write why this table is closing without payment.");
+      return;
+    }
+    setError("");
     setLoading(true);
     try {
-      const res = await endSession(session.id);
+      const res = await endSession(session.id, reason.trim() || undefined);
       if (res?.ok) {
         toast.success(`Session ended for ${tableName}. Table is now free!`);
         onClose();
       } else {
-        toast.error(res?.message || "Failed to end session.");
+        setError(res?.message || "Failed to end session.");
       }
     } catch (err) {
       toast.error(err.message || "Failed to end session.");
@@ -41,12 +53,34 @@ export default function EndSessionModal({ session, isOpen, onClose }) {
 
           <div className="space-y-1">
             <h3 className="text-lg font-bold text-theme">End Table Session?</h3>
-            <p className="text-sm font-semibold text-primary">{tableName} · #{session.sessionNumber}</p>
+            <p className="text-sm font-semibold text-primary">{tableName} · {session.sessionNumber}</p>
           </div>
 
           <p className="text-xs text-secondary leading-relaxed max-w-sm mx-auto">
-            This will complete the session, free up <strong>{tableName}</strong> for new customer QR orders, and close any open items without requiring payment collection.
+            {unpaid ? (
+              <>
+                The bill of <strong>{formatCurrency(session.total)}</strong> will be recorded as <strong>unpaid</strong> and
+                left out of sales. To take payment, use Collect payment instead. Items not served yet are cancelled.
+              </>
+            ) : (
+              <>This frees up <strong>{tableName}</strong> for the next customer.</>
+            )}
           </p>
+
+          {unpaid && (
+            <label className="block text-left text-sm font-medium text-theme">
+              Reason <span className="text-red-500">*</span>
+              <textarea
+                rows={2}
+                value={reason}
+                maxLength={ORDER_FIELD_LIMITS.CANCEL_REASON}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="e.g. Customer left without paying"
+                className={`${FIELD} mt-1`}
+              />
+            </label>
+          )}
+          {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
 
           <div className="flex items-center gap-3 pt-2">
             <Button

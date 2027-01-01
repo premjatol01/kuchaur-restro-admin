@@ -1,55 +1,26 @@
-import React, { useRef } from "react";
-import { 
-  Printer, 
-  Calendar, 
-  Banknote, 
-  Smartphone, 
-  CreditCard, 
-  Layers, 
-  CircleDollarSign,
-  TrendingUp,
-  Percent,
-  Receipt,
-  CheckCircle2,
-  Clock
-} from "lucide-react";
-import { useProfileStore } from "../../../store/profileStore";
+import { useRef } from "react";
+import { Banknote, Clock, CreditCard, Layers, Printer, Smartphone } from "lucide-react";
 import { useAuth } from "../../../hooks/useAuth";
 import { formatCurrency } from "../../orders/utils/orderUtils";
+import { round2, sumMoves } from "../../orders/utils/billing";
+import { printElement } from "../../../utils/printElement";
 
-export default function ShiftSummaryTab({ todaySettledSessions = [] }) {
-  const profile = useProfileStore((state) => state.profile);
+export default function ShiftSummaryTab({ todayMoves = [], todayUnpaid = [] }) {
   const { user } = useAuth();
   const printRef = useRef(null);
 
-  // Financial aggregates for today
-  const totalBills = todaySettledSessions.length;
-  const grossSales = todaySettledSessions.reduce((sum, s) => sum + (s.subtotal || s.total || 0), 0);
-  const totalDiscounts = todaySettledSessions.reduce((sum, s) => sum + (s.discount || 0), 0);
-  const totalGst = todaySettledSessions.reduce((sum, s) => sum + (s.gst || 0), 0);
-  const netRevenue = todaySettledSessions.reduce((sum, s) => sum + (s.total || 0), 0);
-
-  // Method breakdowns
-  const cashSessions = todaySettledSessions.filter(
-    (s) => (s.paymentMethod || "cash").toLowerCase() === "cash"
-  );
-  const cashTotal = cashSessions.reduce((sum, s) => sum + (s.total || 0), 0);
-
-  const upiSessions = todaySettledSessions.filter(
-    (s) => (s.paymentMethod || "").toLowerCase() === "upi"
-  );
-  const upiTotal = upiSessions.reduce((sum, s) => sum + (s.total || 0), 0);
-
-  const cardSessions = todaySettledSessions.filter(
-    (s) => (s.paymentMethod || "").toLowerCase() === "card"
-  );
-  const cardTotal = cardSessions.reduce((sum, s) => sum + (s.total || 0), 0);
-
-  const otherSessions = todaySettledSessions.filter((s) => {
-    const m = (s.paymentMethod || "").toLowerCase();
-    return m !== "cash" && m !== "upi" && m !== "card";
-  });
-  const otherTotal = otherSessions.reduce((sum, s) => sum + (s.total || 0), 0);
+  // Money received today less money given back today
+  const today = sumMoves(todayMoves);
+  const method = (name) => today.byMethod[name] || { amount: 0, count: 0 };
+  const cash = method("cash");
+  const upi = method("upi");
+  const card = method("card");
+  const other = {
+    amount: round2(today.net - cash.amount - upi.amount - card.amount),
+    count: Object.entries(today.byMethod).reduce((n, [name, row]) => (["cash", "upi", "card"].includes(name) ? n : n + row.count), 0),
+  };
+  const cashRefunds = round2(todayMoves.filter((m) => m.method === "cash").reduce((sum, m) => sum + m.refund, 0));
+  const unpaidTotal = round2(todayUnpaid.reduce((sum, s) => sum + (s.total || 0), 0));
 
   const now = new Date();
   const formattedDate = now.toLocaleDateString("en-IN", {
@@ -65,7 +36,7 @@ export default function ShiftSummaryTab({ todaySettledSessions = [] }) {
   });
 
   const handlePrintShiftReport = () => {
-    window.print();
+    printElement(printRef.current, { title: `Day summary ${formattedDate}`, pageStyles: true, css: "@page{margin:12mm}body{background:#fff}" });
   };
 
   return (
@@ -74,9 +45,9 @@ export default function ShiftSummaryTab({ todaySettledSessions = [] }) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface p-5 rounded-2xl border border-theme shadow-xs">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-base font-bold text-theme">Daily Shift & Drawer Summary</h2>
+            <h2 className="text-base font-bold text-theme">Today's cash and sales</h2>
             <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 font-semibold border border-emerald-500/20">
-              Active Shift
+              Today
             </span>
           </div>
           <p className="text-xs text-secondary mt-1">
@@ -90,7 +61,7 @@ export default function ShiftSummaryTab({ todaySettledSessions = [] }) {
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-[var(--color-primary-hover,#e03131)] transition-colors cursor-pointer shadow-xs shrink-0"
         >
           <Printer size={16} />
-          <span>Print Shift Report</span>
+          <span>Print summary</span>
         </button>
       </div>
 
@@ -102,9 +73,9 @@ export default function ShiftSummaryTab({ todaySettledSessions = [] }) {
             <span className="text-xs font-medium text-secondary uppercase tracking-wider block mb-1">
               Total Bills Settled
             </span>
-            <div className="text-2xl font-bold text-theme">{totalBills}</div>
+            <div className="text-2xl font-bold text-theme">{today.bills}</div>
             <span className="text-[11px] text-secondary mt-0.5 block">
-              Completed transactions
+              Paid today
             </span>
           </div>
 
@@ -112,7 +83,7 @@ export default function ShiftSummaryTab({ todaySettledSessions = [] }) {
             <span className="text-xs font-medium text-secondary uppercase tracking-wider block mb-1">
               Gross Food Sales
             </span>
-            <div className="text-2xl font-bold text-theme">{formatCurrency(grossSales)}</div>
+            <div className="text-2xl font-bold text-theme">{formatCurrency(today.subtotal)}</div>
             <span className="text-[11px] text-secondary mt-0.5 block">
               Before discounts & tax
             </span>
@@ -122,21 +93,21 @@ export default function ShiftSummaryTab({ todaySettledSessions = [] }) {
             <span className="text-xs font-medium text-secondary uppercase tracking-wider block mb-1">
               Total GST Collected
             </span>
-            <div className="text-2xl font-bold text-theme">{formatCurrency(totalGst)}</div>
+            <div className="text-2xl font-bold text-theme">{formatCurrency(today.gst)}</div>
             <span className="text-[11px] text-secondary mt-0.5 block">
-              CGST + SGST tax pool
+              CGST + SGST, less refunds
             </span>
           </div>
 
           <div className="bg-surface rounded-2xl border border-theme p-4.5 shadow-xs">
             <span className="text-xs font-medium text-secondary uppercase tracking-wider block mb-1">
-              Net Shift Revenue
+              Net collected
             </span>
             <div className="text-2xl font-black text-primary font-mono">
-              {formatCurrency(netRevenue)}
+              {formatCurrency(today.net)}
             </div>
             <span className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-0.5 block font-semibold">
-              Actual collected amount
+              Received, less refunds
             </span>
           </div>
         </div>
@@ -156,33 +127,32 @@ export default function ShiftSummaryTab({ todaySettledSessions = [] }) {
                 </div>
               </div>
               <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 font-bold">
-                {cashSessions.length} Bills
+                {cash.count} payments
               </span>
             </div>
 
             <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-4 text-center">
-              <span className="text-xs text-secondary block mb-1">Total Physical Cash in Drawer</span>
+              <span className="text-xs text-secondary block mb-1">Cash received today, less cash refunds</span>
               <span className="text-3xl font-black text-emerald-600 dark:text-emerald-400 font-mono">
-                {formatCurrency(cashTotal)}
+                {formatCurrency(cash.amount)}
               </span>
               <p className="text-[11px] text-secondary mt-1">
-                Handover this amount to the restaurant manager at shift closure.
+                Add the cash you started the day with to match the drawer.
               </p>
             </div>
 
             <div className="space-y-2 text-xs">
-              <div className="flex justify-between text-secondary">
-                <span>Average Cash Ticket:</span>
-                <span className="font-semibold text-theme">
-                  {cashSessions.length > 0 ? formatCurrency(Math.round(cashTotal / cashSessions.length)) : "₹0"}
-                </span>
-              </div>
-              <div className="flex justify-between text-secondary">
-                <span>Cash Share of Total Revenue:</span>
-                <span className="font-semibold text-theme">
-                  {netRevenue > 0 ? `${Math.round((cashTotal / netRevenue) * 100)}%` : "0%"}
-                </span>
-              </div>
+              {[
+                ["Cash refunds given", cashRefunds],
+                ["Discounts given today", today.discount],
+                ["All refunds today", today.refunds],
+                [`Closed without payment (${todayUnpaid.length})`, unpaidTotal],
+              ].map(([label, value]) => (
+                <div key={label} className="flex justify-between text-secondary">
+                  <span>{label}</span>
+                  <span className="font-semibold text-theme">{formatCurrency(value)}</span>
+                </div>
+              ))}
             </div>
           </div>
 
@@ -199,7 +169,7 @@ export default function ShiftSummaryTab({ todaySettledSessions = [] }) {
                 </div>
               </div>
               <span className="text-xs font-bold text-indigo-600">
-                {formatCurrency(upiTotal + cardTotal + otherTotal)}
+                {formatCurrency(today.net - cash.amount)}
               </span>
             </div>
 
@@ -210,10 +180,10 @@ export default function ShiftSummaryTab({ todaySettledSessions = [] }) {
                   <Smartphone size={17} className="text-indigo-500" />
                   <div>
                     <span className="text-xs font-bold text-theme block">UPI / QR Collections</span>
-                    <span className="text-[11px] text-secondary">{upiSessions.length} settlements</span>
+                    <span className="text-[11px] text-secondary">{upi.count} payments</span>
                   </div>
                 </div>
-                <span className="text-sm font-bold text-theme font-mono">{formatCurrency(upiTotal)}</span>
+                <span className="text-sm font-bold text-theme font-mono">{formatCurrency(upi.amount)}</span>
               </div>
 
               {/* Card */}
@@ -222,23 +192,23 @@ export default function ShiftSummaryTab({ todaySettledSessions = [] }) {
                   <CreditCard size={17} className="text-purple-500" />
                   <div>
                     <span className="text-xs font-bold text-theme block">Card POS Machine</span>
-                    <span className="text-[11px] text-secondary">{cardSessions.length} settlements</span>
+                    <span className="text-[11px] text-secondary">{card.count} payments</span>
                   </div>
                 </div>
-                <span className="text-sm font-bold text-theme font-mono">{formatCurrency(cardTotal)}</span>
+                <span className="text-sm font-bold text-theme font-mono">{formatCurrency(card.amount)}</span>
               </div>
 
               {/* Other / Split */}
-              {otherSessions.length > 0 && (
+              {(other.count > 0 || other.amount !== 0) && (
                 <div className="flex items-center justify-between p-3 rounded-xl bg-zinc-500/5 border border-zinc-500/20">
                   <div className="flex items-center gap-2.5">
                     <Layers size={17} className="text-zinc-500" />
                     <div>
-                      <span className="text-xs font-bold text-theme block">Split / Other Modes</span>
-                      <span className="text-[11px] text-secondary">{otherSessions.length} settlements</span>
+                      <span className="text-xs font-bold text-theme block">Online / Other</span>
+                      <span className="text-[11px] text-secondary">{other.count} payments</span>
                     </div>
                   </div>
-                  <span className="text-sm font-bold text-theme font-mono">{formatCurrency(otherTotal)}</span>
+                  <span className="text-sm font-bold text-theme font-mono">{formatCurrency(other.amount)}</span>
                 </div>
               )}
             </div>

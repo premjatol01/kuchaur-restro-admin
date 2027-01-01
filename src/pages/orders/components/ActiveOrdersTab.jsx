@@ -8,6 +8,7 @@ import Button from "../../../components/ui/Button";
 import EmptyState from "../../../components/ui/EmptyState";
 import OrderDetailsDrawer from "./OrderDetailsDrawer";
 import ManualOrderDrawer from "./ManualOrderDrawer";
+import { formatCurrency } from "../utils/orderUtils";
 import SessionDetailsDrawer from "./SessionDetailsDrawer";
 
 const STATUS_COLORS = { 
@@ -136,7 +137,7 @@ export default function ActiveOrdersTab() {
                 </div>
                 <div className="flex items-center justify-between text-xs text-secondary">
                   <span>{getTableName(order.tableId)} · {order.items.reduce((sum, i) => sum + i.quantity, 0)} items</span>
-                  <span className="font-semibold font-mono-tabular text-theme text-sm">₹{order.total}</span>
+                  <span className="font-semibold font-mono-tabular text-theme text-sm">{formatCurrency(order.total)}</span>
                 </div>
                 <div className="flex items-center justify-between pt-1 text-xs">
                   <span className="text-secondary">
@@ -177,7 +178,7 @@ export default function ActiveOrdersTab() {
                     </td>
                     <td className="px-4 py-3 text-theme">{getTableName(order.tableId)}</td>
                     <td className="px-4 py-3 text-theme">{order.items.reduce((sum, i) => sum + i.quantity, 0)}</td>
-                    <td className="px-4 py-3 font-medium text-theme">₹{order.total}</td>
+                    <td className="px-4 py-3 font-medium text-theme">{formatCurrency(order.total)}</td>
                     <td className="px-4 py-3 text-secondary">{order.customer?.mobile || "—"}</td>
                     <td className="px-4 py-3 text-secondary">
                       {new Date(order.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}

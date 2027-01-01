@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { X, Clock, CheckCircle, DollarSign, FileText, Users, Receipt } from "lucide-react";
 import { useOrdersStore } from "../../../store/ordersStore";
-import PaymentSlipModal from "../modals/PaymentSlipModal";
+import BillModal from "../modals/BillModal";
+import { formatCurrency } from "../utils/orderUtils";
+import { billLines, billPayments, billRefunds, isPaid, methodLabel, paymentStatusLabel } from "../utils/billing";
+
+const when = (iso) =>
+  iso ? new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true }) : "—";
 
 export default function CompletedSessionDetails({ session, onClose }) {
   const [showSlip, setShowSlip] = useState(false);
@@ -12,24 +17,7 @@ export default function CompletedSessionDetails({ session, onClose }) {
     getOrdersBySession(session.id || session._id) ||
     [];
 
-  // Build consolidated items from all orders
-  const consolidatedItems = {};
-  sessionOrders.forEach((order) => {
-    order.items.forEach((item) => {
-      const key = item.menuItemId || item.name;
-      if (consolidatedItems[key]) {
-        consolidatedItems[key].quantity += item.quantity;
-        consolidatedItems[key].total += item.price * item.quantity;
-      } else {
-        consolidatedItems[key] = {
-          name: item.name,
-          quantity: item.quantity,
-          price: item.price,
-          total: item.price * item.quantity,
-        };
-      }
-    });
-  });
+  const items = billLines(sessionOrders);
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
@@ -54,7 +42,7 @@ export default function CompletedSessionDetails({ session, onClose }) {
             <span className={`text-xs px-2 py-1 rounded-full font-medium ${
               session.paymentStatus === "successful" ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"
             }`}>
-              Payment {session.paymentStatus}
+              {paymentStatusLabel(session)}
             </span>
           </div>
 
@@ -66,7 +54,7 @@ export default function CompletedSessionDetails({ session, onClose }) {
                 <span className="text-xs">Started</span>
               </div>
               <p className="text-sm font-medium text-theme">
-                {new Date(session.startedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                {when(session.startedAt)}
               </p>
             </div>
             <div className="bg-primary-light/20 rounded-lg p-3">
@@ -75,7 +63,7 @@ export default function CompletedSessionDetails({ session, onClose }) {
                 <span className="text-xs">Closed</span>
               </div>
               <p className="text-sm font-medium text-theme">
-                {session.closedAt ? new Date(session.closedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}
+                {when(session.closedAt)}
               </p>
             </div>
             <div className="bg-primary-light/20 rounded-lg p-3">
@@ -90,7 +78,7 @@ export default function CompletedSessionDetails({ session, onClose }) {
                 <DollarSign size={14} />
                 <span className="text-xs">Total</span>
               </div>
-              <p className="text-sm font-medium text-theme">₹{session.total}</p>
+              <p className="text-sm font-medium text-theme">{formatCurrency(session.total)}</p>
             </div>
           </div>
 
@@ -113,13 +101,13 @@ export default function CompletedSessionDetails({ session, onClose }) {
                         {order.source === "manual" ? "Manual Order" : order.customer?.mobile || "Customer"}
                       </p>
                     </div>
-                    <p className="font-medium text-theme">₹{order.total}</p>
+                    <p className="font-medium text-theme">{formatCurrency(order.total)}</p>
                   </div>
                 ))
               )}
               <div className="flex justify-between pt-2 border-t border-theme">
                 <span className="font-medium text-theme">Session Total</span>
-                <span className="font-bold text-theme">₹{session.total}</span>
+                <span className="font-bold text-theme">{formatCurrency(session.total)}</span>
               </div>
             </div>
           </div>
@@ -131,18 +119,18 @@ export default function CompletedSessionDetails({ session, onClose }) {
             </h3>
             <div className="border border-theme rounded-lg overflow-hidden">
               <div className="max-h-48 overflow-y-auto">
-                {Object.keys(consolidatedItems).length === 0 ? (
+                {items.length === 0 ? (
                   <div className="p-3 text-xs text-secondary text-center">
                     No item breakdown available.
                   </div>
                 ) : (
                   <table className="w-full text-sm">
                     <tbody>
-                      {Object.values(consolidatedItems).map((item, idx) => (
-                        <tr key={idx} className="border-b border-theme last:border-0">
+                      {items.map((item) => (
+                        <tr key={item.key} className="border-b border-theme last:border-0">
                           <td className="px-3 py-2 text-theme">{item.name}</td>
                           <td className="px-3 py-2 text-center text-secondary">{item.quantity}</td>
-                          <td className="px-3 py-2 text-right text-theme">₹{item.total}</td>
+                          <td className="px-3 py-2 text-right text-theme">{formatCurrency(item.amount)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -152,37 +140,60 @@ export default function CompletedSessionDetails({ session, onClose }) {
               <div className="px-3 py-2 bg-primary-light/20 border-t border-theme space-y-1">
                 <div className="flex justify-between text-xs text-secondary">
                   <span>Items Subtotal</span>
-                  <span>₹{session.subtotal ?? Math.max(0, session.total - (session.gst || 0))}</span>
+                  <span>{formatCurrency(session.subtotal ?? session.total)}</span>
                 </div>
                 {Number(session.gst) > 0 && (
                   <div className="flex justify-between text-xs text-secondary">
                     <span>GST (Taxes)</span>
-                    <span>₹{session.gst}</span>
+                    <span>{formatCurrency(session.gst)}</span>
                   </div>
                 )}
                 {session.discount > 0 && (
                   <div className="flex justify-between text-xs text-green-600">
-                    <span>Discount</span>
-                    <span>−₹{session.discount}</span>
+                    <span>{session.offerDiscount > 0 ? `Offer: ${session.appliedOffer?.name || ""}` : "Discount"}</span>
+                    <span>−{formatCurrency(session.discount)}</span>
+                  </div>
+                )}
+                {Boolean(session.roundOff) && (
+                  <div className="flex justify-between text-xs text-secondary">
+                    <span>Round off</span>
+                    <span>{formatCurrency(session.roundOff)}</span>
                   </div>
                 )}
                 <div className="flex justify-between font-bold pt-1 border-t border-theme/40">
                   <span className="text-theme">Total</span>
-                  <span className="text-theme">₹{session.total}</span>
+                  <span className="text-theme">{formatCurrency(session.total)}</span>
                 </div>
+                {billPayments(session).map((p, i) => (
+                  <div key={i} className="flex justify-between text-xs text-secondary">
+                    <span>Paid by {methodLabel(p.method)}{p.ref ? ` (${p.ref})` : ""}</span>
+                    <span>{formatCurrency(p.amount)}</span>
+                  </div>
+                ))}
+                {billRefunds(session).map((p, i) => (
+                  <div key={i} className="flex justify-between text-xs text-red-500">
+                    <span>Refund, {when(p.at)}: {p.reason}</span>
+                    <span>-{formatCurrency(p.amount)}</span>
+                  </div>
+                ))}
+                {session.paymentStatus === "unpaid" && session.closeReason && (
+                  <p className="text-xs text-red-500">Closed without payment: {session.closeReason}</p>
+                )}
               </div>
             </div>
           </div>
         </div>
 
         <div className="px-6 py-4 border-t border-theme flex flex-col gap-2">
+          {isPaid(session) && (
           <button
             type="button"
             onClick={() => setShowSlip(true)}
             className="w-full py-2.5 bg-primary text-white rounded-lg font-medium hover:bg-primary-dark transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
           >
-            <Receipt size={16} /> View Payment Receipt
+            <Receipt size={16} /> View bill
           </button>
+          )}
           <button
             type="button"
             onClick={onClose}
@@ -193,13 +204,7 @@ export default function CompletedSessionDetails({ session, onClose }) {
         </div>
       </div>
 
-      {showSlip && (
-        <PaymentSlipModal
-          session={session}
-          isOpen={showSlip}
-          onClose={() => setShowSlip(false)}
-        />
-      )}
+      {showSlip && <BillModal session={session} onClose={() => setShowSlip(false)} />}
     </div>
   );
 }

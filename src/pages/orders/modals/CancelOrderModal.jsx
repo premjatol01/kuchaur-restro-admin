@@ -11,6 +11,7 @@ import {
   getActiveQty,
   isItemCancellable,
   isItemCancelled,
+  itemLabel,
 } from "../utils/orderUtils";
 import FieldCounterLabel from "../components/FieldCounterLabel";
 import {
@@ -119,10 +120,11 @@ function CancelForm({ order, onClose }) {
 
     setSubmitting(true);
     try {
-      await cancelOrderItems(order.id, selections, {
+      const res = await cancelOrderItems(order.id, selections, {
         reason,
         comment: comment.trim(),
       });
+      if (!res.ok) return;
       toast.success(
         mode === "full"
           ? `Order ${order.orderNumber} cancelled.`
@@ -205,7 +207,7 @@ function CancelForm({ order, onClose }) {
               <div key={item.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
                 <div className="min-w-0">
                   <p className="text-sm text-theme">
-                    {item.name} <span className="text-secondary">× {max}</span>
+                    {itemLabel(item)} <span className="text-secondary">× {max}</span>
                   </p>
                   <p className="text-xs text-secondary">{formatCurrency(item.price)} each</p>
                 </div>
@@ -244,7 +246,7 @@ function CancelForm({ order, onClose }) {
           {served.map((item) => (
             <div key={item.id} className="flex items-center justify-between gap-3 px-3 py-2.5 opacity-60">
               <p className="text-sm text-theme">
-                {item.name} <span className="text-secondary">× {getActiveQty(item)}</span>
+                {itemLabel(item)} <span className="text-secondary">× {getActiveQty(item)}</span>
               </p>
               <span className="text-xs text-secondary">Served – can&apos;t be cancelled</span>
             </div>

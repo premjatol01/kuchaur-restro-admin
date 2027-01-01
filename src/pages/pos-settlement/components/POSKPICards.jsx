@@ -1,27 +1,23 @@
-import React from "react";
-import { Banknote, Smartphone, CreditCard } from "lucide-react";
+import { Banknote, Smartphone, CreditCard, Layers } from "lucide-react";
 import { formatCurrency } from "../../orders/utils/orderUtils";
+import { sumMoves } from "../../orders/utils/billing";
 
 export default function POSKPICards({
   activeUnsettledSessions = [],
   urgentSessions = [],
-  todaySettledSessions = [],
+  todayMoves = [],
   onFilterUrgent,
   activeFilter
 }) {
   const pendingAmount = activeUnsettledSessions.reduce((sum, s) => sum + (s.total || 0), 0);
   const urgentAmount = urgentSessions.reduce((sum, s) => sum + (s.total || 0), 0);
 
-  const todayTotal = todaySettledSessions.reduce((sum, s) => sum + (s.total || 0), 0);
-  const cashTotal = todaySettledSessions
-    .filter((s) => (s.paymentMethod || "cash").toLowerCase() === "cash")
-    .reduce((sum, s) => sum + (s.total || 0), 0);
-  const upiTotal = todaySettledSessions
-    .filter((s) => (s.paymentMethod || "").toLowerCase() === "upi")
-    .reduce((sum, s) => sum + (s.total || 0), 0);
-  const cardTotal = todaySettledSessions
-    .filter((s) => (s.paymentMethod || "").toLowerCase() === "card")
-    .reduce((sum, s) => sum + (s.total || 0), 0);
+  const today = sumMoves(todayMoves);
+  const methodTotal = (method) => today.byMethod[method]?.amount || 0;
+  const cashTotal = methodTotal("cash");
+  const upiTotal = methodTotal("upi");
+  const cardTotal = methodTotal("card");
+  const otherTotal = today.net - cashTotal - upiTotal - cardTotal;
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -35,7 +31,7 @@ export default function POSKPICards({
             {formatCurrency(pendingAmount)}
           </div>
           <div className="text-xs text-muted font-mono-tabular mt-1">
-            {activeUnsettledSessions.length} active tables awaiting bill
+            {activeUnsettledSessions.length} active tables
           </div>
         </div>
         <div className="pt-3 border-t border-theme-faded flex items-center justify-between text-xs text-muted">
@@ -86,18 +82,15 @@ export default function POSKPICards({
         </span>
         <div>
           <div className="text-2xl font-medium font-mono-tabular text-theme tracking-[-0.02em]">
-            {formatCurrency(todayTotal)}
+            {formatCurrency(today.net)}
           </div>
           <div className="text-xs text-muted font-mono-tabular mt-1">
-            {todaySettledSessions.length} bills closed today
+            {today.bills} {today.bills === 1 ? "bill" : "bills"} paid today
           </div>
         </div>
         <div className="pt-3 border-t border-theme-faded flex items-center justify-between text-xs">
-          <span className="text-muted">Collection</span>
-          <span className="inline-flex items-center gap-1.5 text-[#16a34a] font-medium">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
-            Completed
-          </span>
+          <span className="text-muted">Refunds</span>
+          <span className="font-medium font-mono-tabular text-theme">{formatCurrency(today.refunds)}</span>
         </div>
       </div>
 
@@ -125,6 +118,14 @@ export default function POSKPICards({
             </span>
             <span className="font-medium font-mono-tabular text-theme">{formatCurrency(cardTotal)}</span>
           </div>
+          {Math.abs(otherTotal) >= 0.01 && (
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-secondary flex items-center gap-1.5">
+                <Layers size={14} strokeWidth={1.5} className="text-muted" /> Other
+              </span>
+              <span className="font-medium font-mono-tabular text-theme">{formatCurrency(otherTotal)}</span>
+            </div>
+          )}
         </div>
       </div>
     </div>

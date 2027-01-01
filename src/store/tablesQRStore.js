@@ -9,6 +9,9 @@ const norm = (doc) => {
   return { ...rest, id: ((_id?._id ?? _id)?.toString?.() || _id || rest.id) };
 };
 
+let fetching = false;
+let refetchQueued = false;
+
 export const useTablesQRStore = create((set, get) => ({
   tables: [],
   filteredTables: null,
@@ -27,9 +30,14 @@ export const useTablesQRStore = create((set, get) => ({
   templatesError: null,
 
   fetchData: async (force = false, retry = false) => {
-    if (get().loading) return;
-    if (!retry && get().error) return;
+    // A live update that arrives while loading must not be lost
+    if (fetching) {
+      if (force) refetchQueued = true;
+      return;
+    }
+    if (!retry && !force && get().error) return;
     if (!force && get().loaded) return;
+    fetching = true;
     if (retry) {
       clear404Cache("/restaurant/tables");
     }
@@ -55,6 +63,12 @@ export const useTablesQRStore = create((set, get) => ({
         loading: false,
         error: err?.response?.data?.message || err?.message || "Failed to load tables data",
       });
+    } finally {
+      fetching = false;
+    }
+    if (refetchQueued) {
+      refetchQueued = false;
+      await get().fetchData(true);
     }
   },
 
