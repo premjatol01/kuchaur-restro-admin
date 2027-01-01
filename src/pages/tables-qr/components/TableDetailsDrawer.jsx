@@ -2,19 +2,22 @@ import { useState } from "react";
 import { X, QrCode, Eye, Download } from "lucide-react";
 import { toast } from "sonner";
 import { useTablesQRStore } from "../../../store/tablesQRStore";
+import { useAsyncAction } from "../../../utils/useAsyncAction";
 import { formatTableName } from "../../../utils/formatTableName";
 import Button from "../../../components/ui/Button";
 
 export default function TableDetailsDrawer({ table, qr, onClose, onAssign }) {
   const { unassignQR } = useTablesQRStore();
   const [showQRPreview, setShowQRPreview] = useState(false);
+  const { isBusy, run } = useAsyncAction();
 
   const handleUnassign = () => {
-    if (qr) {
-      unassignQR(qr.id);
+    if (!qr) return;
+    return run("unassign", async () => {
+      await unassignQR(qr.id);
       toast.success("QR code unassigned successfully.");
       onClose();
-    }
+    });
   };
 
   return (
@@ -82,7 +85,7 @@ export default function TableDetailsDrawer({ table, qr, onClose, onAssign }) {
               <Button className="flex-1" onClick={onAssign}><QrCode size={16} /> Assign QR</Button>
             )}
             {qr && table.status === "active" && (
-              <Button variant="secondary" className="flex-1" onClick={handleUnassign}>Unassign QR</Button>
+              <Button variant="secondary" className="flex-1" loading={isBusy("unassign")} onClick={handleUnassign}>Unassign QR</Button>
             )}
             {table.status === "inactive" && <span className="text-sm text-secondary">Table is inactive</span>}
           </div>

@@ -6,6 +6,7 @@ import { useWebsiteStore } from "../../store/websiteStore";
 import { useMenuStore } from "../../store/menuStore";
 import { useProfileStore } from "../../store/profileStore";
 import { connectAdminSocket } from "../../services/socket";
+import { useAsyncAction } from "../../utils/useAsyncAction";
 import Button from "../../components/ui/Button";
 import PublishConfirmModal from "./modals/PublishConfirmModal";
 import { MAIN_WEBSITE_DOMAIN, getRestaurantUrl } from "./utils/constants";
@@ -33,6 +34,7 @@ export default function WebsitePage() {
   } = useWebsiteStore();
   const showInquiryDot = (inquiryStats?.new || 0) > 0;
   const [showPublishConfirm, setShowPublishConfirm] = useState(false);
+  const { isBusy, run } = useAsyncAction();
 
   const tabParam = searchParams.get("tab");
   const activeTab = tabParam === "inquiries" ? "inquiries" : "builder";
@@ -134,13 +136,15 @@ export default function WebsitePage() {
         <span className="flex items-center gap-2 font-medium">
           <AlertCircle size={18} strokeWidth={1.5} /> {error}
         </span>
-        <button
-          type="button"
+        <Button
+          size="sm"
+          variant="danger"
+          loading={loading}
           onClick={() => loadProfile(true)}
-          className="px-3.5 py-1.5 rounded-lg bg-[#dc2626] hover:bg-[#b91c1c] text-white text-xs font-medium shrink-0 cursor-pointer transition-colors"
+          className="shrink-0"
         >
           Retry
-        </button>
+        </Button>
       </div>
     );
   }
@@ -158,29 +162,32 @@ export default function WebsitePage() {
     window.open(previewUrl, "_blank");
   };
 
-  const handlePublish = async () => {
+  const handlePublish = () => {
     if (!restaurantSlug || !restaurantSlug.trim()) {
       toast.error("Please add and save a website subdomain before publishing.");
       setShowPublishConfirm(false);
       return;
     }
-    try {
-      await publishWebsite();
-      toast.success("Website published successfully! All changes are now live.");
-    } catch (err) {
-      toast.error(err?.response?.data?.message || "Failed to publish website. Please try again.");
-    }
-    setShowPublishConfirm(false);
+    return run("publish", async () => {
+      try {
+        await publishWebsite();
+        toast.success("Website published successfully! All changes are now live.");
+      } catch (err) {
+        toast.error(err?.response?.data?.message || "Failed to publish website. Please try again.");
+      }
+      setShowPublishConfirm(false);
+    });
   };
 
-  const handleUnpublish = async () => {
-    try {
-      await unpublishWebsite();
-      toast.success("Website unpublished. It is no longer accessible publicly.");
-    } catch {
-      toast.error("Failed to unpublish website. Please try again.");
-    }
-  };
+  const handleUnpublish = () =>
+    run("unpublish", async () => {
+      try {
+        await unpublishWebsite();
+        toast.success("Website unpublished. It is no longer accessible publicly.");
+      } catch {
+        toast.error("Failed to unpublish website. Please try again.");
+      }
+    });
 
   return (
     <div className="flex flex-col flex-1 min-h-0 space-y-3.5 lg:overflow-hidden">
@@ -238,12 +245,13 @@ export default function WebsitePage() {
               <span>Preview</span>
             </Button>
             {websiteStatus === "published" && !hasDraft ? (
-              <Button variant="secondary" size="sm" onClick={handleUnpublish}>
+              <Button variant="secondary" size="sm" loading={isBusy("unpublish")} disabled={isBusy()} onClick={handleUnpublish}>
                 Unpublish
               </Button>
             ) : (
               <Button
                 size="sm"
+                disabled={isBusy()}
                 onClick={() => {
                   if (!restaurantSlug || !restaurantSlug.trim()) {
                     toast.error("Please add and save a website subdomain before publishing.");
@@ -256,7 +264,7 @@ export default function WebsitePage() {
               </Button>
             )}
             {websiteStatus === "published" && hasDraft && (
-              <Button variant="secondary" size="sm" onClick={handleUnpublish}>
+              <Button variant="secondary" size="sm" loading={isBusy("unpublish")} disabled={isBusy()} onClick={handleUnpublish}>
                 Unpublish
               </Button>
             )}
@@ -274,7 +282,8 @@ export default function WebsitePage() {
       {/* Publish Confirmation Modal */}
       <PublishConfirmModal
         open={showPublishConfirm}
-        onClose={() => setShowPublishConfirm(false)}
+        loading={isBusy("publish")}
+        onClose={() => !isBusy("publish") && setShowPublishConfirm(false)}
         onConfirm={handlePublish}
         websiteUrl={websiteUrl}
       />

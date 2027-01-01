@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { TriangleAlert } from "lucide-react";
+import { Loader2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { useOrdersStore } from "../../../store/ordersStore";
 import Select from "../../../components/ui/Select";
@@ -90,6 +90,7 @@ function RemoveForm({ order, item, onClose }) {
             Keep Item
           </button>
           <button type="button" onClick={handleRemove} disabled={submitting} className={btn("danger", "lg")}>
+            {submitting && <Loader2 size={15} className="animate-spin shrink-0" />}
             {submitting ? "Removing..." : "Remove Item"}
           </button>
         </>

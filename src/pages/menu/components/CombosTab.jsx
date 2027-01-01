@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { Plus, Package } from "lucide-react";
 import { toast } from "sonner";
 import { useMenuStore } from "../../../store/menuStore";
+import { useAsyncAction } from "../../../utils/useAsyncAction";
 import Button from "../../../components/ui/Button";
 import EmptyState from "../../../components/ui/EmptyState";
 import Pagination from "../../../components/ui/Pagination";
@@ -15,6 +16,7 @@ export default function CombosTab({ tabBar }) {
   const [showForm, setShowForm] = useState(false);
   const [editCombo, setEditCombo] = useState(null);
   const [deleteComboData, setDeleteComboData] = useState(null);
+  const { isBusy, run } = useAsyncAction();
 
   // Pagination state
   const [pagination, setPagination] = useState({ page: 1, limit: 10 });
@@ -43,15 +45,16 @@ export default function CombosTab({ tabBar }) {
     }
   };
 
-  const handleDelete = async () => {
-    try {
-      await deleteCombo(deleteComboData.id);
-      toast.success("Combo deleted successfully.");
-      setDeleteComboData(null);
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to delete combo");
-    }
-  };
+  const handleDelete = () =>
+    run("delete", async () => {
+      try {
+        await deleteCombo(deleteComboData.id);
+        toast.success("Combo deleted successfully.");
+        setDeleteComboData(null);
+      } catch (err) {
+        toast.error(err.response?.data?.message || "Failed to delete combo");
+      }
+    });
 
   return (
     <div className="flex-1 min-h-0 flex flex-col lg:h-full">
@@ -189,8 +192,9 @@ export default function CombosTab({ tabBar }) {
         <DeleteConfirmDialog
           title="Delete Combo?"
           message={`Are you sure you want to delete "${deleteComboData.name}"? This action cannot be undone.`}
+          loading={isBusy("delete")}
           onConfirm={handleDelete}
-          onCancel={() => setDeleteComboData(null)}
+          onCancel={() => !isBusy("delete") && setDeleteComboData(null)}
         />
       )}
     </div>

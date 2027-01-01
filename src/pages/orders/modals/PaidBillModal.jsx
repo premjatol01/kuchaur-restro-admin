@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useOrdersStore } from "../../../store/ordersStore";
 import FieldCounterLabel from "../components/FieldCounterLabel";
@@ -109,8 +110,9 @@ export default function PaidBillModal({ session, mode, onClose }) {
 
         {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className={btn("secondary", "lg")}>Cancel</button>
+          <button type="button" disabled={saving} onClick={onClose} className={`${btn("secondary", "lg")} disabled:opacity-50 disabled:cursor-not-allowed`}>Cancel</button>
           <button type="submit" disabled={saving} className={btn("primary", "lg")}>
+            {saving && <Loader2 size={15} className="animate-spin shrink-0" />}
             {saving ? "Saving..." : isRefund ? "Record refund" : "Save"}
           </button>
         </div>

@@ -592,8 +592,8 @@ export default function CreateOfferDrawer({ isOpen, onClose, editOffer }) {
             </Button>
           )}
           {step === 2 ? (
-            <Button className="flex-1" onClick={handleSave} disabled={isSubmitting}>
-              {isSubmitting ? "Saving..." : editOffer ? "Update Offer" : "Save Offer"}
+            <Button className="flex-1" onClick={handleSave} loading={isSubmitting}>
+              {editOffer ? "Update Offer" : "Save Offer"}
             </Button>
           ) : (
             <Button

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { useWebsiteStore } from "../../../store/websiteStore";
+import { useAsyncAction } from "../../../utils/useAsyncAction";
 import Button from "../../../components/ui/Button";
 import ColorField from "./shared/ColorField";
 import ContrastWarning from "./shared/ContrastWarning";
@@ -41,6 +42,7 @@ function ColorPreview({ colors, name }) {
 export default function WebsiteColorSettings() {
   const { websiteColors, updateWebsiteColors, restaurantName } = useWebsiteStore();
   const [draft, setDraft] = useState(websiteColors);
+  const { isBusy, run } = useAsyncAction();
 
   useEffect(() => {
     if (websiteColors) {
@@ -51,10 +53,15 @@ export default function WebsiteColorSettings() {
   const isDirty = !sameColors(draft, websiteColors);
   const activePreset = COLOR_PRESETS.find((preset) => sameColors(preset.colors, draft));
 
-  const handleSave = () => {
-    updateWebsiteColors(draft);
-    toast.success("Website colors saved");
-  };
+  const handleSave = () =>
+    run("save", async () => {
+      try {
+        await updateWebsiteColors(draft);
+        toast.success("Website colors saved");
+      } catch {
+        toast.error("Failed to save website colors");
+      }
+    });
 
   return (
     <div className="bg-surface border border-theme rounded-xl p-5 space-y-5">
@@ -123,7 +130,7 @@ export default function WebsiteColorSettings() {
       </div>
 
       <div className="flex justify-end pt-2">
-        <Button onClick={handleSave} disabled={!isDirty}>Save colors</Button>
+        <Button onClick={handleSave} loading={isBusy("save")} disabled={!isDirty}>Save colors</Button>
       </div>
     </div>
   );

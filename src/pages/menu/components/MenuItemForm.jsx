@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useForm, Controller } from "react-hook-form";
 import { useMenuStore } from "../../../store/menuStore";
 import { menuApi } from "../../../api/menu.api";
+import { useAsyncAction } from "../../../utils/useAsyncAction";
 import Drawer from "../../../components/ui/Drawer";
 import Input from "../../../components/ui/Input";
 import Textarea from "../../../components/ui/Textarea";
@@ -16,6 +17,7 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
   const [showNewCategory, setShowNewCategory] = useState(false);
   const [newCategory, setNewCategory] = useState("");
   const [newCategoryError, setNewCategoryError] = useState("");
+  const { isBusy, run } = useAsyncAction();
 
   const {
     register,
@@ -118,7 +120,7 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
     setNewCategoryError("");
   }, [editItem, isOpen, reset]);
 
-  const handleCreateCategory = async () => {
+  const handleCreateCategory = () => {
     const trimmed = newCategory.trim();
     if (!trimmed) {
       setNewCategoryError("Category name is required");
@@ -136,16 +138,18 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
       setNewCategoryError("Category already exists");
       return;
     }
-    try {
-      const created = await addCategory({ name: trimmed, description: "", status: "active" });
-      setValue("categoryId", created.id, { shouldValidate: true });
-      setNewCategory("");
-      setNewCategoryError("");
-      setShowNewCategory(false);
-      toast.success("Category created successfully.");
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to create category");
-    }
+    return run("addCategory", async () => {
+      try {
+        const created = await addCategory({ name: trimmed, description: "", status: "active" });
+        setValue("categoryId", created.id, { shouldValidate: true });
+        setNewCategory("");
+        setNewCategoryError("");
+        setShowNewCategory(false);
+        toast.success("Category created successfully.");
+      } catch (err) {
+        toast.error(err.response?.data?.message || "Failed to create category");
+      }
+    });
   };
 
   const onSubmit = async (data) => {
@@ -298,7 +302,7 @@ export default function MenuItemForm({ isOpen, onClose, editItem }) {
                       error={newCategoryError}
                     />
                   </div>
-                  <Button type="button" size="sm" onClick={handleCreateCategory} className="mt-6">Add</Button>
+                  <Button type="button" size="sm" loading={isBusy("addCategory")} onClick={handleCreateCategory} className="mt-6">Add</Button>
                 </div>
               )}
             </div>

@@ -14,15 +14,18 @@ import {
   VolumeX,
   ExternalLink,
   MessageSquare,
+  Loader2,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useNotificationStore } from "../store/notificationStore";
+import { useAsyncAction } from "../utils/useAsyncAction";
 
 export default function NotificationDropdown() {
   const [isOpen, setIsOpen] = useState(false);
   const [filter, setFilter] = useState("all"); // 'all' | 'unread'
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
+  const { isBusy, run } = useAsyncAction();
 
   const {
     notifications,
@@ -148,11 +151,16 @@ export default function NotificationDropdown() {
               {unreadCount > 0 && (
                 <button
                   type="button"
-                  onClick={markAllAsRead}
-                  className="flex items-center gap-1 text-xs font-medium text-secondary hover:text-theme px-2 py-1 rounded-lg hover:bg-surface-raised transition-colors duration-150 cursor-pointer"
+                  disabled={isBusy("markAll")}
+                  onClick={() => run("markAll", markAllAsRead)}
+                  className="flex items-center gap-1 text-xs font-medium text-secondary hover:text-theme px-2 py-1 rounded-lg hover:bg-surface-raised transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   title="Mark all as read"
                 >
-                  <CheckCheck size={14} strokeWidth={1.5} className="text-primary" />
+                  {isBusy("markAll") ? (
+                    <Loader2 size={14} strokeWidth={1.5} className="text-primary animate-spin" />
+                  ) : (
+                    <CheckCheck size={14} strokeWidth={1.5} className="text-primary" />
+                  )}
                   <span>Mark read</span>
                 </button>
               )}
@@ -253,14 +261,21 @@ export default function NotificationDropdown() {
                     {/* Delete Action on Hover */}
                     <button
                       type="button"
+                      disabled={isBusy(`delete:${notif._id}`)}
                       onClick={(e) => {
                         e.stopPropagation();
-                        deleteNotification(notif._id);
+                        run(`delete:${notif._id}`, () => deleteNotification(notif._id));
                       }}
-                      className="opacity-0 group-hover:opacity-100 p-1 text-muted hover:text-red-600 rounded transition-opacity duration-150 shrink-0"
+                      className={`p-1 text-muted hover:text-red-600 rounded transition-opacity duration-150 shrink-0 cursor-pointer disabled:opacity-50 ${
+                        isBusy(`delete:${notif._id}`) ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                      }`}
                       title="Dismiss"
                     >
-                      <Trash2 size={14} strokeWidth={1.5} />
+                      {isBusy(`delete:${notif._id}`) ? (
+                        <Loader2 size={14} strokeWidth={1.5} className="animate-spin text-red-600" />
+                      ) : (
+                        <Trash2 size={14} strokeWidth={1.5} />
+                      )}
                     </button>
                   </div>
                 );

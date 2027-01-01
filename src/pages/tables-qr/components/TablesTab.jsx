@@ -5,6 +5,7 @@ import { Plus, QrCode, Download, Loader2, MoreVertical, Pencil, Trash2, ToggleRi
 import { toast } from "sonner";
 import { useTablesQRStore } from "../../../store/tablesQRStore";
 import { useSubscriptionPlan } from "../../../hooks/useSubscriptionPlan";
+import { useAsyncAction } from "../../../utils/useAsyncAction";
 import SearchInput from "../../../components/ui/SearchInput";
 import Select from "../../../components/ui/Select";
 import Button from "../../../components/ui/Button";
@@ -47,6 +48,7 @@ import { downloadQRCode, downloadAllQRCodes } from "../utils/qrDownload";
     const [downloadingAll, setDownloadingAll] = useState(false);
     const [downloadingId, setDownloadingId] = useState(null);
     const didInitFilterRef = useRef(false);
+    const { isBusy, run } = useAsyncAction();
 
     const handleOpenAddTable = () => {
       if (totalCount >= maxTables) {
@@ -380,17 +382,19 @@ import { downloadQRCode, downloadAllQRCodes } from "../utils/qrDownload";
             <DeleteConfirmDialog
               title="Delete Table?"
               message={`Are you sure you want to delete "${formatTableName(deleteTable.tableNo || deleteTable.tableId)}"? Its QR code will be released and can be assigned to another table.`}
-              onConfirm={async () => {
-                try {
-                  await useTablesQRStore.getState().deleteTable(deleteTable.id);
-                  toast.success("Table deleted successfully.");
-                } catch (err) {
-                  toast.error(err.response?.data?.message || "Failed to delete table");
-                } finally {
-                  setDeleteTable(null);
-                }
-              }}
-              onCancel={() => setDeleteTable(null)}
+              loading={isBusy("delete")}
+              onConfirm={() =>
+                run("delete", async () => {
+                  try {
+                    await useTablesQRStore.getState().deleteTable(deleteTable.id);
+                    toast.success("Table deleted successfully.");
+                    setDeleteTable(null);
+                  } catch (err) {
+                    toast.error(err.response?.data?.message || "Failed to delete table");
+                  }
+                })
+              }
+              onCancel={() => !isBusy("delete") && setDeleteTable(null)}
             />
           )}
 

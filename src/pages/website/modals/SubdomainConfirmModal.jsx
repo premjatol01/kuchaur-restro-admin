@@ -3,9 +3,9 @@ import Button from "../../../components/ui/Button";
 import Modal from "./Modal";
 
 // Shown when the subdomain is changed while the website is published.
-export default function SubdomainConfirmModal({ open, onClose, onConfirm, oldUrl, newUrl }) {
+export default function SubdomainConfirmModal({ open, loading = false, onClose, onConfirm, oldUrl, newUrl }) {
   return (
-    <Modal open={open} onClose={onClose} label="Change website address">
+    <Modal open={open} onClose={loading ? undefined : onClose} label="Change website address">
       <div className="p-6 space-y-4">
         <div className="flex items-start gap-3">
           <div className="p-2 rounded-full bg-amber-100 text-amber-600 shrink-0">
@@ -29,8 +29,8 @@ export default function SubdomainConfirmModal({ open, onClose, onConfirm, oldUrl
           </div>
         </div>
         <div className="flex justify-end gap-3 pt-2">
-          <Button variant="secondary" onClick={onClose}>Keep current address</Button>
-          <Button onClick={onConfirm}>Change address</Button>
+          <Button variant="secondary" onClick={onClose} disabled={loading}>Keep current address</Button>
+          <Button loading={loading} onClick={onConfirm}>Change address</Button>
         </div>
       </div>
     </Modal>

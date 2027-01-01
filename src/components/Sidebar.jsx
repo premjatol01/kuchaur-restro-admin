@@ -21,6 +21,7 @@ import {
   Receipt,
   LayoutGrid,
   X,
+  Loader2,
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { useSubscriptionPlan } from "../hooks/useSubscriptionPlan";
@@ -275,9 +276,13 @@ export default function Sidebar({ mobileOpen = false, onClose }) {
             disabled={isLoggingOut}
             title="Sign out"
             aria-label="Sign out"
-            className="h-9 w-9 shrink-0 rounded-lg flex items-center justify-center text-muted hover:text-red-600 hover:bg-red-500/10 transition-colors duration-150 cursor-pointer disabled:opacity-50"
+            className="h-9 w-9 shrink-0 rounded-lg flex items-center justify-center text-muted hover:text-red-600 hover:bg-red-500/10 transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <LogOut size={16} strokeWidth={1.5} />
+            {isLoggingOut ? (
+              <Loader2 size={16} strokeWidth={1.5} className="animate-spin text-red-600" />
+            ) : (
+              <LogOut size={16} strokeWidth={1.5} />
+            )}
           </button>
         </div>
       </aside>

@@ -80,16 +80,20 @@ export default function OfferDetailsDrawer({ offer, onClose }) {
   const [showPrompt, setShowPrompt] = useState(false);
   const [showStatusConfirm, setShowStatusConfirm] = useState(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isTogglingStatus, setIsTogglingStatus] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const handleToggleStatus = async () => {
     const newStatus = offer.status === "active" ? "inactive" : "active";
+    setIsTogglingStatus(true);
     try {
       await updateOfferStatus(offer.id, newStatus);
       toast.success(`Offer ${newStatus === "active" ? "activated" : "deactivated"} successfully.`);
       setShowStatusConfirm(null);
     } catch (err) {
       toast.error(err.message || "Failed to update offer status.");
+    } finally {
+      setIsTogglingStatus(false);
     }
   };
 
@@ -299,7 +303,7 @@ export default function OfferDetailsDrawer({ offer, onClose }) {
       {/* Status Confirmation Dialog */}
       {showStatusConfirm && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setShowStatusConfirm(null)} />
+          <div className="absolute inset-0 bg-black/50" onClick={() => !isTogglingStatus && setShowStatusConfirm(null)} />
           <div className="relative bg-surface w-full max-w-sm rounded-xl shadow-2xl overflow-hidden">
             <div className="p-6 text-center">
               <h3 className="font-semibold text-theme mb-2">
@@ -311,21 +315,22 @@ export default function OfferDetailsDrawer({ offer, onClose }) {
                   : `"${offer.name}" will become active and available according to its eligibility rules.`}
               </p>
             </div>
-            <div className="flex border-t border-theme">
-              <button
-                type="button"
+            <div className="flex gap-2 p-4 border-t border-theme">
+              <Button
+                variant="secondary"
+                className="flex-1"
+                disabled={isTogglingStatus}
                 onClick={() => setShowStatusConfirm(null)}
-                className="flex-1 py-3 text-secondary hover:bg-primary-light/20 font-medium transition-colors"
               >
                 Cancel
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                className="flex-1"
+                loading={isTogglingStatus}
                 onClick={handleToggleStatus}
-                className="flex-1 py-3 text-primary border-l border-theme font-semibold hover:bg-primary-light/20 transition-colors"
               >
                 {showStatusConfirm === "deactivate" ? "Deactivate" : "Activate"}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -345,23 +350,23 @@ export default function OfferDetailsDrawer({ offer, onClose }) {
                 Are you sure you want to delete <span className="font-medium text-theme">"{offer.name}"</span>? This action cannot be undone.
               </p>
             </div>
-            <div className="flex border-t border-theme">
-              <button
-                type="button"
+            <div className="flex gap-2 p-4 border-t border-theme">
+              <Button
+                variant="secondary"
+                className="flex-1"
                 disabled={isDeleting}
                 onClick={() => setShowDeleteConfirm(false)}
-                className="flex-1 py-3 text-secondary hover:bg-primary-light/20 font-medium transition-colors"
               >
                 Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isDeleting}
+              </Button>
+              <Button
+                variant="danger"
+                className="flex-1"
+                loading={isDeleting}
                 onClick={handleDeleteOffer}
-                className="flex-1 py-3 text-red-600 border-l border-theme font-semibold hover:bg-red-50 transition-colors"
               >
-                {isDeleting ? "Deleting..." : "Delete"}
-              </button>
+                Delete
+              </Button>
             </div>
           </div>
         </div>

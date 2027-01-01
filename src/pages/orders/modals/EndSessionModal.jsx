@@ -94,10 +94,10 @@ export default function EndSessionModal({ session, isOpen, onClose }) {
             <Button
               variant="danger"
               onClick={handleConfirmEnd}
-              disabled={loading}
+              loading={loading}
               className="flex-1 bg-red-600 hover:bg-red-700 text-white"
             >
-              {loading ? "Ending..." : "Yes, End Session"}
+              Yes, End Session
             </Button>
           </div>
         </div>

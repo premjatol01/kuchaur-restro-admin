@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckCheck, CircleCheck, Trash2, TriangleAlert } from "lucide-react";
+import { CheckCheck, CircleCheck, Loader2, Trash2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { useOrdersStore } from "../../../store/ordersStore";
 import ModalShell from "./ModalShell";
@@ -407,7 +407,7 @@ export default function MarkPaidModal({ sessionId, onClose }) {
 
           {/* Actions */}
           <div className="flex justify-end gap-2 pt-2 border-t border-theme">
-            <button type="button" onClick={onClose} className={`${btn("secondary")} cursor-pointer`}>
+            <button type="button" disabled={isSubmitting} onClick={onClose} className={`${btn("secondary")} cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}>
               Cancel
             </button>
             <button
@@ -416,6 +416,7 @@ export default function MarkPaidModal({ sessionId, onClose }) {
               onClick={handleConfirm}
               className={`${btn("primary")} cursor-pointer`}
             >
+              {isSubmitting && <Loader2 size={15} className="animate-spin shrink-0" />}
               {isSubmitting
                 ? "Processing..."
                 : unresolved.length > 0

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { X, Phone, Mail, MessageCircle, Calendar, Tag, User, MessageSquare } from "lucide-react";
+import { useAsyncAction } from "../../../utils/useAsyncAction";
 import Button from "../../../components/ui/Button";
 
 const STATUS_STYLES = {
@@ -53,6 +54,8 @@ const formatDate = (dateStr) => {
 };
 
 export default function InquiryDetailsDrawer({ inquiry, onClose, onUpdateStatus }) {
+  const { isBusy, run } = useAsyncAction();
+
   useEffect(() => {
     if (!inquiry) return undefined;
     const onKeyDown = (e) => {
@@ -207,7 +210,9 @@ export default function InquiryDetailsDrawer({ inquiry, onClose, onUpdateStatus 
               <Button
                 variant="secondary"
                 className="flex-1"
-                onClick={() => onUpdateStatus(inquiry.id, "in_progress")}
+                loading={isBusy("in_progress")}
+                disabled={isBusy()}
+                onClick={() => run("in_progress", () => onUpdateStatus(inquiry.id, "in_progress"))}
               >
                 In Progress
               </Button>
@@ -215,7 +220,9 @@ export default function InquiryDetailsDrawer({ inquiry, onClose, onUpdateStatus 
             {inquiry.status !== "resolved" && (
               <Button
                 className="flex-1"
-                onClick={() => onUpdateStatus(inquiry.id, "resolved")}
+                loading={isBusy("resolved")}
+                disabled={isBusy()}
+                onClick={() => run("resolved", () => onUpdateStatus(inquiry.id, "resolved"))}
               >
                 Mark Resolved
               </Button>
@@ -224,13 +231,15 @@ export default function InquiryDetailsDrawer({ inquiry, onClose, onUpdateStatus 
               <Button
                 variant="secondary"
                 className="flex-1"
-                onClick={() => onUpdateStatus(inquiry.id, "new")}
+                loading={isBusy("new")}
+                disabled={isBusy()}
+                onClick={() => run("new", () => onUpdateStatus(inquiry.id, "new"))}
               >
                 Reopen (New)
               </Button>
             )}
           </div>
-          <Button variant="secondary" className="w-full" onClick={onClose}>
+          <Button variant="secondary" className="w-full" disabled={isBusy()} onClick={onClose}>
             Close
           </Button>
         </div>

@@ -101,8 +101,8 @@ export default function QRCodesTab() {
         <Select value={draftStatus} onChange={setDraftStatus} options={[{ value: "", label: "All Status" }, { value: "available", label: "Available" }, { value: "assigned", label: "Assigned" }, { value: "inactive", label: "Inactive" }]} className="w-full sm:w-32" />
         <Select value={draftLayout} onChange={setDraftLayout} options={[{ value: "", label: "All Layouts" }, { value: "classic", label: "Classic" }, { value: "modern", label: "Modern" }, { value: "elegant", label: "Elegant" }]} className="w-full sm:w-32" />
         <Button variant="secondary" onClick={handleApplyFilters}>Apply</Button>
-        <Button variant="secondary" onClick={handleRegenerate} disabled={isRegenerating}>
-          {isRegenerating ? "Regenerating..." : "Regenerate URLs"}
+        <Button variant="secondary" onClick={handleRegenerate} loading={isRegenerating}>
+          Regenerate URLs
         </Button>
         <Button onClick={() => setShowGenerate(true)}><Plus size={16} /> Generate QR</Button>
       </div>

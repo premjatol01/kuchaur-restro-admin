@@ -1,7 +1,9 @@
-import { Ban, CheckCheck, ChefHat, Eye, QrCode, Utensils } from "lucide-react";
+import { useState } from "react";
+import { Ban, CheckCheck, ChefHat, Eye, Loader2, QrCode, Utensils } from "lucide-react";
 import { formatDistanceToNowStrict } from "date-fns";
 import { toast } from "sonner";
 import { useOrdersStore } from "../../../store/ordersStore";
+import { useAsyncAction } from "../../../utils/useAsyncAction";
 import StatusChip from "./StatusChip";
 import { btn, getReasonLabel } from "../constants";
 import {
@@ -20,6 +22,7 @@ import {
 export default function OrderCard({ order, onView, onCancel }) {
   const updateOrderStatus = useOrdersStore((state) => state.updateOrderStatus);
   const getTableName = useOrdersStore((state) => state.getTableName);
+  const { isBusy, run } = useAsyncAction();
 
   const isPending = order.status === "pending";
   const liveStatuses = new Set(
@@ -28,10 +31,11 @@ export default function OrderCard({ order, onView, onCancel }) {
   // Only show per-item chips when items are at different stages.
   const showItemStatus = liveStatuses.size > 1;
 
-  const handleAdvance = async () => {
-    const res = await updateOrderStatus(order.id, isPending ? "processing" : "served");
-    if (res.ok) toast.success(`${order.orderNumber} ${isPending ? "moved to Under Process" : "marked as Served"}.`);
-  };
+  const handleAdvance = () =>
+    run("advance", async () => {
+      const res = await updateOrderStatus(order.id, isPending ? "processing" : "served");
+      if (res.ok) toast.success(`${order.orderNumber} ${isPending ? "moved to Under Process" : "marked as Served"}.`);
+    });
 
   return (
     <article className="rounded-xl border border-theme bg-surface p-4 space-y-3">
@@ -112,24 +116,23 @@ export default function OrderCard({ order, onView, onCancel }) {
         </p>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <button onClick={() => onView(order.id)} className={btn("outline")}>
+          <button type="button" onClick={() => onView(order.id)} disabled={isBusy("advance")} className={btn("outline")}>
             <Eye size={15} /> Details
           </button>
           {canCancelOrder(order) && (
-            <button onClick={() => onCancel(order.id)} className={btn("outlineDanger")}>
+            <button type="button" onClick={() => onCancel(order.id)} disabled={isBusy("advance")} className={btn("outlineDanger")}>
               <Ban size={15} /> Cancel
             </button>
           )}
-          <button onClick={handleAdvance} className={btn("primary")}>
-            {isPending ? (
-              <>
-                <ChefHat size={15} /> Start Preparing
-              </>
+          <button type="button" onClick={handleAdvance} disabled={isBusy("advance")} className={btn("primary")}>
+            {isBusy("advance") ? (
+              <Loader2 size={15} className="animate-spin shrink-0" />
+            ) : isPending ? (
+              <ChefHat size={15} />
             ) : (
-              <>
-                <CheckCheck size={15} /> Mark Served
-              </>
+              <CheckCheck size={15} />
             )}
+            {isPending ? "Start Preparing" : "Mark Served"}
           </button>
         </div>
       </div>

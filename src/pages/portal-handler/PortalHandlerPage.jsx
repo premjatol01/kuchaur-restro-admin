@@ -48,6 +48,7 @@ export default function PortalHandlerPage() {
     setActiveTab,
     isDirty,
     saving,
+    loading,
     error,
     publishChanges,
     fetchPortalData,
@@ -110,13 +111,15 @@ export default function PortalHandlerPage() {
       {error && (
         <div className="p-3 rounded-xl bg-surface border border-theme text-[#dc2626] text-xs flex items-center justify-between gap-3">
           <span className="font-medium">{error}</span>
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="danger"
+            loading={loading}
             onClick={() => fetchPortalData(true)}
-            className="px-3 py-1 rounded-lg bg-[#dc2626] hover:bg-[#b91c1c] text-white font-medium shrink-0 cursor-pointer"
+            className="shrink-0"
           >
             Retry
-          </button>
+          </Button>
         </div>
       )}
       {/* Single Row Top Bar: Portal Preview URL + Action Buttons */}

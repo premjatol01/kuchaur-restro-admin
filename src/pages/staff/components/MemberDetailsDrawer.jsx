@@ -13,7 +13,6 @@ import {
   Trash2,
   Calendar,
   Layers,
-  Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 import Drawer from "../../../components/ui/Drawer";
@@ -44,6 +43,8 @@ export default function MemberDetailsDrawer({
   onToggleStatus,
   onDelete,
   isResending = false,
+  isTogglingStatus = false,
+  isDeleting = false,
 }) {
   if (!isOpen || !member) return null;
 
@@ -111,21 +112,12 @@ export default function MemberDetailsDrawer({
 
             <Button
               size="sm"
-              disabled={isResending}
+              loading={isResending}
               onClick={() => onResendActivation?.(member)}
               className="w-full whitespace-nowrap"
             >
-              {isResending ? (
-                <>
-                  <Loader2 size={13} className="animate-spin shrink-0" />
-                  <span>Sending Link...</span>
-                </>
-              ) : (
-                <>
-                  <RotateCcw size={13} className="shrink-0" />
-                  <span>Resend Activation Link</span>
-                </>
-              )}
+              {!isResending && <RotateCcw size={13} className="shrink-0" />}
+              <span>{isResending ? "Sending Link..." : "Resend Activation Link"}</span>
             </Button>
           </div>
         )}
@@ -212,6 +204,7 @@ export default function MemberDetailsDrawer({
             <Button
               variant="primary"
               className="flex-1 whitespace-nowrap"
+              disabled={isDeleting || isTogglingStatus}
               onClick={() => onEdit?.(member)}
             >
               <Pencil size={14} className="shrink-0" />
@@ -221,12 +214,14 @@ export default function MemberDetailsDrawer({
             {!member.isOwner && (
               <Button
                 variant="secondary"
+                loading={isDeleting}
+                disabled={isTogglingStatus}
                 onClick={() => onDelete?.(member)}
                 title="Delete Member"
                 aria-label="Delete Member"
                 className="px-3 text-secondary hover:text-red-500 shrink-0"
               >
-                <Trash2 size={15} />
+                {!isDeleting && <Trash2 size={15} />}
               </Button>
             )}
           </div>
@@ -235,9 +230,11 @@ export default function MemberDetailsDrawer({
             <Button
               variant="secondary"
               className="w-full whitespace-nowrap"
+              loading={isTogglingStatus}
+              disabled={isDeleting}
               onClick={() => onToggleStatus?.(member)}
             >
-              <Power size={14} className={`${isActive ? "text-amber-500" : "text-green-500"} shrink-0`} />
+              {!isTogglingStatus && <Power size={14} className={`${isActive ? "text-amber-500" : "text-green-500"} shrink-0`} />}
               <span>{isActive ? "Suspend Access" : "Reactivate Member"}</span>
             </Button>
           )}

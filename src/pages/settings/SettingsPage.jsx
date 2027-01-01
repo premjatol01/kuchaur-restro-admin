@@ -626,11 +626,11 @@ export default function SettingsPage() {
       <div className="flex sm:justify-end pt-2">
         <Button
           onClick={handleSave}
-          disabled={saving}
+          loading={saving}
           className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5"
         >
-          <Save size={16} />
-          {saving ? "Saving Changes..." : "Save Settings"}
+          {!saving && <Save size={16} />}
+          Save Settings
         </Button>
       </div>
     </div>

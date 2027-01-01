@@ -1,9 +1,9 @@
 import Button from "../../../components/ui/Button";
 import Modal from "./Modal";
 
-export default function PublishConfirmModal({ open, onClose, onConfirm, websiteUrl }) {
+export default function PublishConfirmModal({ open, loading = false, onClose, onConfirm, websiteUrl }) {
   return (
-    <Modal open={open} onClose={onClose} label="Publish website">
+    <Modal open={open} onClose={loading ? undefined : onClose} label="Publish website">
       <div className="p-6">
         <h3 className="text-lg font-semibold text-theme mb-2">Publish website?</h3>
         <p className="text-sm text-secondary mb-2">
@@ -13,8 +13,8 @@ export default function PublishConfirmModal({ open, onClose, onConfirm, websiteU
           {websiteUrl}
         </code>
         <div className="flex justify-end gap-3">
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button onClick={onConfirm}>Publish</Button>
+          <Button variant="secondary" onClick={onClose} disabled={loading}>Cancel</Button>
+          <Button loading={loading} onClick={onConfirm}>Publish</Button>
         </div>
       </div>
     </Modal>

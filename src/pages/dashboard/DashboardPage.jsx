@@ -26,6 +26,7 @@ import {
 import { formatDistanceToNow } from "date-fns";
 import { clear404Cache } from "../../api/client";
 import { getRestaurantAnalytics } from "../../api/analytics.api";
+import Button from "../../components/ui/Button";
 
 function CustomChartTooltip({ active, payload, label, prefix = "", suffix = "" }) {
   if (active && payload && payload.length) {
@@ -155,13 +156,14 @@ export default function DashboardPage() {
           <span className="flex items-center gap-2">
             <AlertCircle size={16} strokeWidth={1.5} /> {error}
           </span>
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="secondary"
+            loading={loading}
             onClick={() => fetchAnalytics(true)}
-            className="underline font-medium cursor-pointer hover:text-red-800"
           >
             Retry
-          </button>
+          </Button>
         </div>
       )}
 

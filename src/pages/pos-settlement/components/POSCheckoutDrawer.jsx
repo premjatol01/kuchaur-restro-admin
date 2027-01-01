@@ -11,6 +11,7 @@ import {
   Tag,
   Calculator,
   Split,
+  Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useOrdersStore } from "../../../store/ordersStore";
@@ -955,8 +956,9 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
         <div className="px-6 py-4 border-t border-theme bg-surface shrink-0 flex items-center justify-between gap-3">
           <button
             type="button"
+            disabled={isSubmitting}
             onClick={onClose}
-            className="px-4 py-2.5 rounded-xl text-xs font-semibold text-secondary hover:text-theme hover:bg-theme transition-colors cursor-pointer"
+            className="px-4 py-2.5 rounded-xl text-xs font-semibold text-secondary hover:text-theme hover:bg-theme transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
@@ -965,17 +967,18 @@ export default function POSCheckoutDrawer({ session, isOpen, onClose, onSettled 
               type="button"
               disabled={isSubmitting || alreadyClosed}
               onClick={() => handleConfirmSettlement(false)}
-              className="px-4 py-2.5 rounded-xl border border-theme bg-surface hover:bg-theme text-theme text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-theme bg-surface hover:bg-theme text-theme text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isSubmitting ? "Settling..." : "Settle only"}
+              {isSubmitting && <Loader2 size={14} className="animate-spin shrink-0" />}
+              <span>{isSubmitting ? "Settling..." : "Settle only"}</span>
             </button>
             <button
               type="button"
               disabled={isSubmitting || alreadyClosed}
               onClick={() => handleConfirmSettlement(true)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-[var(--color-primary-hover,#e03131)] transition-colors cursor-pointer shadow-sm disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-[var(--color-primary-hover,#e03131)] transition-colors cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Printer size={16} />
+              {isSubmitting ? <Loader2 size={16} className="animate-spin shrink-0" /> : <Printer size={16} />}
               <span>{isSubmitting ? "Settling..." : `Settle & show bill (${formatCurrency(netTotal)})`}</span>
             </button>
           </div>

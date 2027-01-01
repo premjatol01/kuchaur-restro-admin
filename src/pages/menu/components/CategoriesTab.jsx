@@ -1,8 +1,9 @@
 import { useState, useMemo } from "react";
-import { Plus, Folder, Pencil, Trash2, Star } from "lucide-react";
+import { Plus, Folder, Pencil, Trash2, Star, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { useMenuStore } from "../../../store/menuStore";
+import { useAsyncAction } from "../../../utils/useAsyncAction";
 import Button from "../../../components/ui/Button";
 import EmptyState from "../../../components/ui/EmptyState";
 import Pagination from "../../../components/ui/Pagination";
@@ -17,6 +18,7 @@ export default function CategoriesTab({ tabBar }) {
   const [showForm, setShowForm] = useState(false);
   const [editCategory, setEditCategory] = useState(null);
   const [deleteCategoryData, setDeleteCategoryData] = useState(null);
+  const { isBusy, run } = useAsyncAction();
 
   // Pagination state
   const [pagination, setPagination] = useState({ page: 1, limit: 10 });
@@ -29,27 +31,29 @@ export default function CategoriesTab({ tabBar }) {
   const getItemCount = (catId) => menuItems.filter((i) => i.categoryId === catId).length;
   const topCategoryCount = categories.filter((c) => c.isTopCategory).length;
 
-  const handleDelete = async () => {
-    try {
-      await deleteCategory(deleteCategoryData.id);
-      toast.success("Category deleted successfully.");
-      setDeleteCategoryData(null);
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to delete category");
-    }
-  };
+  const handleDelete = () =>
+    run("delete", async () => {
+      try {
+        await deleteCategory(deleteCategoryData.id);
+        toast.success("Category deleted successfully.");
+        setDeleteCategoryData(null);
+      } catch (err) {
+        toast.error(err.response?.data?.message || "Failed to delete category");
+      }
+    });
 
-  const handleToggleStatus = async (category) => {
-    const newStatus = category.status === "active" ? "inactive" : "active";
-    try {
-      await updateCategory(category.id, { status: newStatus });
-      toast.success(`Category marked as ${newStatus}.`);
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to update status");
-    }
-  };
+  const handleToggleStatus = (category) =>
+    run(`status:${category.id}`, async () => {
+      const newStatus = category.status === "active" ? "inactive" : "active";
+      try {
+        await updateCategory(category.id, { status: newStatus });
+        toast.success(`Category marked as ${newStatus}.`);
+      } catch (err) {
+        toast.error(err.response?.data?.message || "Failed to update status");
+      }
+    });
 
-  const handleToggleTop = async (category) => {
+  const handleToggleTop = (category) => {
     const isCurrentlyTop = Boolean(category.isTopCategory);
     if (!isCurrentlyTop) {
       const currentTopCount = categories.filter((c) => c.isTopCategory).length;
@@ -58,16 +62,18 @@ export default function CategoriesTab({ tabBar }) {
         return;
       }
     }
-    try {
-      await updateCategory(category.id, { isTopCategory: !isCurrentlyTop });
-      toast.success(
-        !isCurrentlyTop
-          ? `"${category.name}" added to Top 5 Categories.`
-          : `"${category.name}" removed from Top Categories.`
-      );
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to update category");
-    }
+    return run(`top:${category.id}`, async () => {
+      try {
+        await updateCategory(category.id, { isTopCategory: !isCurrentlyTop });
+        toast.success(
+          !isCurrentlyTop
+            ? `"${category.name}" added to Top 5 Categories.`
+            : `"${category.name}" removed from Top Categories.`
+        );
+      } catch (err) {
+        toast.error(err.response?.data?.message || "Failed to update category");
+      }
+    });
   };
 
   return (
@@ -124,15 +130,20 @@ export default function CategoriesTab({ tabBar }) {
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
+                    disabled={isBusy(`top:${category.id}`)}
                     onClick={() => handleToggleTop(category)}
                     aria-label={category.isTopCategory ? "Remove from Top 5 Categories" : "Select as Top 5"}
-                    className={`p-2 rounded-lg border transition-colors cursor-pointer ${
+                    className={`p-2 rounded-lg border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                       category.isTopCategory
                         ? "bg-primary-light text-primary border-primary/20"
                         : "bg-surface text-muted border-theme"
                     }`}
                   >
-                    <Star size={14} className={category.isTopCategory ? "fill-current" : ""} />
+                    {isBusy(`top:${category.id}`) ? (
+                      <Loader2 size={14} className="animate-spin text-primary" />
+                    ) : (
+                      <Star size={14} className={category.isTopCategory ? "fill-current" : ""} />
+                    )}
                   </button>
                   <ActionsMenu
                     onEdit={() => { setEditCategory(category); setShowForm(true); }}
@@ -172,8 +183,9 @@ export default function CategoriesTab({ tabBar }) {
                     <td className="px-4 py-3.5">
                       <button
                         type="button"
+                        disabled={isBusy(`top:${category.id}`)}
                         onClick={() => handleToggleTop(category)}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                           category.isTopCategory
                             ? "bg-primary-light text-primary border border-primary/20"
                             : "bg-surface text-secondary border border-theme hover:border-theme-strong hover:text-theme"
@@ -184,14 +196,18 @@ export default function CategoriesTab({ tabBar }) {
                             : "Select as one of Top 5 Categories"
                         }
                       >
-                        <Star
-                          size={13}
-                          className={
-                            category.isTopCategory
-                              ? "fill-current text-primary"
-                              : "text-muted"
-                          }
-                        />
+                        {isBusy(`top:${category.id}`) ? (
+                          <Loader2 size={13} className="animate-spin text-primary" />
+                        ) : (
+                          <Star
+                            size={13}
+                            className={
+                              category.isTopCategory
+                                ? "fill-current text-primary"
+                                : "text-muted"
+                            }
+                          />
+                        )}
                         <span>{category.isTopCategory ? "Top 5" : "Set top"}</span>
                       </button>
                     </td>
@@ -237,8 +253,9 @@ export default function CategoriesTab({ tabBar }) {
           title="Delete Category?"
           message={`Are you sure you want to delete "${deleteCategoryData.name}"?`}
           itemCount={getItemCount(deleteCategoryData.id)}
+          loading={isBusy("delete")}
           onConfirm={handleDelete}
-          onCancel={() => setDeleteCategoryData(null)}
+          onCancel={() => !isBusy("delete") && setDeleteCategoryData(null)}
         />
       )}
     </div>

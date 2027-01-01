@@ -3,6 +3,7 @@ import { Plus, UtensilsCrossed, Star, Filter } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { useMenuStore } from "../../../store/menuStore";
+import { useAsyncAction } from "../../../utils/useAsyncAction";
 import SearchInput from "../../../components/ui/SearchInput";
 import Select from "../../../components/ui/Select";
 import Button from "../../../components/ui/Button";
@@ -26,6 +27,7 @@ export default function MenuItemsTab({ tabBar }) {
   const [showForm, setShowForm] = useState(false);
   const [editItem, setEditItem] = useState(null);
   const [deleteItem, setDeleteItem] = useState(null);
+  const { isBusy, run } = useAsyncAction();
 
   // Draft filters inside drawer
   const [draftCat, setDraftCat] = useState("");
@@ -60,15 +62,16 @@ export default function MenuItemsTab({ tabBar }) {
 
   const getCategoryName = (catId) => categories.find((c) => c.id === catId)?.name || "-";
 
-  const handleDelete = async () => {
-    try {
-      await deleteMenuItem(deleteItem.id);
-      toast.success(`"${deleteItem.name}" deleted successfully.`);
-      setDeleteItem(null);
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to delete item");
-    }
-  };
+  const handleDelete = () =>
+    run("delete", async () => {
+      try {
+        await deleteMenuItem(deleteItem.id);
+        toast.success(`"${deleteItem.name}" deleted successfully.`);
+        setDeleteItem(null);
+      } catch (err) {
+        toast.error(err.response?.data?.message || "Failed to delete item");
+      }
+    });
 
   const handleToggleStatus = async (item) => {
     const newStatus = item.status === "available" ? "unavailable" : "available";
@@ -445,8 +448,9 @@ export default function MenuItemsTab({ tabBar }) {
         <DeleteConfirmDialog
           title="Delete Menu Item?"
           message={`Are you sure you want to delete "${deleteItem.name}"? This action cannot be undone.`}
+          loading={isBusy("delete")}
           onConfirm={handleDelete}
-          onCancel={() => setDeleteItem(null)}
+          onCancel={() => !isBusy("delete") && setDeleteItem(null)}
         />
       )}
     </div>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { X, QrCode, Eye, Download, Link2, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import { useTablesQRStore } from "../../../store/tablesQRStore";
+import { useAsyncAction } from "../../../utils/useAsyncAction";
 import Button from "../../../components/ui/Button";
 import Select from "../../../components/ui/Select";
 import ConfirmDialog from "./ConfirmDialog";
@@ -18,6 +19,7 @@ export default function QRDetailsDrawer({ qr, onClose }) {
   const [selectedTable, setSelectedTable] = useState(qr.tableId || "");
   const [assignError, setAssignError] = useState("");
   const [isDownloading, setIsDownloading] = useState(false);
+  const { isBusy, run } = useAsyncAction();
 
   const assignedTable = tables.find((t) => t.id === qr.tableId);
   const availableTables = tables.filter((t) => t.status === "active" && (!t.qrCodeId || t.id === qr.tableId));
@@ -27,25 +29,29 @@ export default function QRDetailsDrawer({ qr, onClose }) {
       setAssignError("Please select a table to assign.");
       return;
     }
-    if (selectedTable !== qr.tableId) {
-      assignQR(qr.id, selectedTable);
-      toast.success("QR code assigned successfully.");
-    }
-    setAssignError("");
-    setShowAssign(false);
+    return run("assign", async () => {
+      if (selectedTable !== qr.tableId) {
+        await assignQR(qr.id, selectedTable);
+        toast.success("QR code assigned successfully.");
+      }
+      setAssignError("");
+      setShowAssign(false);
+    });
   };
 
-  const handleUnassign = () => {
-    unassignQR(qr.id);
-    toast.success("QR code unassigned successfully.");
-    setShowUnassign(false);
-  };
+  const handleUnassign = () =>
+    run("unassign", async () => {
+      await unassignQR(qr.id);
+      toast.success("QR code unassigned successfully.");
+      setShowUnassign(false);
+    });
 
-  const handleToggleStatus = () => {
-    const newStatus = qr.status === "inactive" ? "available" : "inactive";
-    updateQRCode(qr.id, { status: newStatus });
-    toast.success(`QR code ${newStatus === "available" ? "activated" : "deactivated"} successfully.`);
-  };
+  const handleToggleStatus = () =>
+    run("toggleStatus", async () => {
+      const newStatus = qr.status === "inactive" ? "available" : "inactive";
+      await updateQRCode(qr.id, { status: newStatus });
+      toast.success(`QR code ${newStatus === "available" ? "activated" : "deactivated"} successfully.`);
+    });
 
   const handleDownload = async () => {
     setIsDownloading(true);
@@ -114,11 +120,11 @@ export default function QRDetailsDrawer({ qr, onClose }) {
                   <Unlink size={16} /> Unassign
                 </Button>
               )}
-              <Button variant="secondary" className="w-full" onClick={handleToggleStatus}>
+              <Button variant="secondary" className="w-full" onClick={handleToggleStatus} loading={isBusy("toggleStatus")} disabled={isBusy()}>
                 {qr.status === "inactive" ? "Activate" : "Deactivate"}
               </Button>
-              <Button variant="ghost" className="w-full" onClick={handleDownload} disabled={isDownloading}>
-                <Download size={16} /> {isDownloading ? "Downloading..." : "Download QR"}
+              <Button variant="ghost" className="w-full" onClick={handleDownload} loading={isDownloading}>
+                <Download size={16} /> Download QR
               </Button>
             </div>
           </div>
@@ -144,8 +150,8 @@ export default function QRDetailsDrawer({ qr, onClose }) {
               error={assignError}
             />
             <div className="flex gap-3 mt-4">
-              <Button variant="secondary" className="flex-1" onClick={() => setShowAssign(false)}>Cancel</Button>
-              <Button className="flex-1" onClick={handleAssign}>Assign</Button>
+              <Button variant="secondary" className="flex-1" disabled={isBusy("assign")} onClick={() => setShowAssign(false)}>Cancel</Button>
+              <Button className="flex-1" loading={isBusy("assign")} onClick={handleAssign}>Assign</Button>
             </div>
           </div>
         </div>
@@ -155,8 +161,9 @@ export default function QRDetailsDrawer({ qr, onClose }) {
         <ConfirmDialog
           title="Unassign QR Code?"
           message={`${qr.name} will no longer be associated with ${assignedTable?.tableId}.`}
+          loading={isBusy("unassign")}
           onConfirm={handleUnassign}
-          onCancel={() => setShowUnassign(false)}
+          onCancel={() => !isBusy("unassign") && setShowUnassign(false)}
         />
       )}
     </>

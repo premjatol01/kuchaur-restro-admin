@@ -10,6 +10,7 @@ import {
 import { toast } from "sonner";
 import { useStaffStore } from "../../store/staffStore";
 import { useSubscriptionPlan } from "../../hooks/useSubscriptionPlan";
+import { useAsyncAction } from "../../utils/useAsyncAction";
 import FeatureLockedScreen from "../../components/FeatureLockedScreen";
 import Button from "../../components/ui/Button";
 import SearchInput from "../../components/ui/SearchInput";
@@ -39,6 +40,7 @@ export default function StaffPage() {
   const {
     staffMembers,
     roles,
+    loading,
     searchQuery,
     roleFilter,
     statusFilter,
@@ -57,6 +59,7 @@ export default function StaffPage() {
   const [editingMember, setEditingMember] = useState(null);
   const [selectedMember, setSelectedMember] = useState(null);
   const [resendingId, setResendingId] = useState(null);
+  const { isBusy, run } = useAsyncAction();
 
   useEffect(() => {
     fetchStaffMembers();
@@ -102,27 +105,33 @@ export default function StaffPage() {
     }
   };
 
-  const handleToggleStatus = async (member) => {
-    try {
-      const next = await toggleMemberStatus(member.id || member._id);
-      toast.success(`${member.name}'s account is now ${next}.`);
-      if (selectedMember?.id === member.id || selectedMember?._id === member._id) {
-        setSelectedMember((prev) => ({ ...prev, status: next }));
+  const handleToggleStatus = (member) => {
+    const memberId = member.id || member._id;
+    return run(`toggle:${memberId}`, async () => {
+      try {
+        const next = await toggleMemberStatus(memberId);
+        toast.success(`${member.name}'s account is now ${next}.`);
+        if (selectedMember?.id === member.id || selectedMember?._id === member._id) {
+          setSelectedMember((prev) => ({ ...prev, status: next }));
+        }
+      } catch (err) {
+        toast.error(err.message || "Cannot change status.");
       }
-    } catch (err) {
-      toast.error(err.message || "Cannot change status.");
-    }
+    });
   };
 
-  const handleDelete = async (member) => {
+  const handleDelete = (member) => {
     if (!window.confirm(`Are you sure you want to remove ${member.name} from the staff roster?`)) return;
-    try {
-      await deleteMember(member.id || member._id);
-      toast.success(`${member.name} has been removed.`);
-      if (selectedMember?.id === member.id || selectedMember?._id === member._id) setSelectedMember(null);
-    } catch (err) {
-      toast.error(err.message || "Failed to remove staff member.");
-    }
+    const memberId = member.id || member._id;
+    return run(`delete:${memberId}`, async () => {
+      try {
+        await deleteMember(memberId);
+        toast.success(`${member.name} has been removed.`);
+        if (selectedMember?.id === member.id || selectedMember?._id === member._id) setSelectedMember(null);
+      } catch (err) {
+        toast.error(err.message || "Failed to remove staff member.");
+      }
+    });
   };
 
   if (isInitialLoading) {
@@ -161,13 +170,15 @@ export default function StaffPage() {
       {error && (
         <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs flex items-center justify-between gap-3">
           <span className="font-medium">{error}</span>
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="danger"
+            loading={loading}
             onClick={() => fetchStaffMembers(true)}
-            className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold shrink-0 cursor-pointer"
+            className="shrink-0"
           >
             Retry
-          </button>
+          </Button>
         </div>
       )}
       {/* KPI Stats Grid */}
@@ -489,6 +500,8 @@ export default function StaffPage() {
         onClose={() => setSelectedMember(null)}
         member={selectedMember}
         isResending={resendingId === (selectedMember?.id || selectedMember?._id)}
+        isTogglingStatus={isBusy(`toggle:${selectedMember?.id || selectedMember?._id}`)}
+        isDeleting={isBusy(`delete:${selectedMember?.id || selectedMember?._id}`)}
         onEdit={(m) => {
           setSelectedMember(null);
           setEditingMember(m);

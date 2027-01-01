@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Minus, Plus } from "lucide-react";
+import { Loader2, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useOrdersStore } from "../../../store/ordersStore";
 import Select from "../../../components/ui/Select";
@@ -152,6 +152,7 @@ function CancelForm({ order, onClose }) {
             Keep Order
           </button>
           <button type="button" onClick={handleSubmit} disabled={submitting} className={btn("danger", "lg")}>
+            {submitting && <Loader2 size={15} className="animate-spin shrink-0" />}
             {submitting
               ? "Cancelling..."
               : mode === "full"

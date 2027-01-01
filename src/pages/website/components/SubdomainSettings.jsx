@@ -244,7 +244,7 @@ export default function SubdomainSettings() {
           )}
         </div>
         <div className="flex justify-end gap-2 shrink-0">
-          <Button onClick={handleSave} disabled={!isChanged || checking} loading={checking} className="w-full sm:w-auto">
+          <Button onClick={handleSave} disabled={!isChanged || checking || saving} loading={checking || saving} className="w-full sm:w-auto">
             Save address
           </Button>
         </div>
@@ -252,7 +252,8 @@ export default function SubdomainSettings() {
 
       <SubdomainConfirmModal
         open={confirmOpen}
-        onClose={() => setConfirmOpen(false)}
+        loading={saving}
+        onClose={() => !saving && setConfirmOpen(false)}
         onConfirm={commit}
         oldUrl={toUrl(restaurantSlug)}
         newUrl={toUrl(slug)}

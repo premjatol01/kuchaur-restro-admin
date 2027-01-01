@@ -261,9 +261,9 @@ export default function RenewalDrawer({ isOpen, onClose }) {
 
         <div className="flex gap-3 pt-4 border-t border-theme">
           <Button variant="secondary" className="flex-1" disabled={submitting} onClick={handleClose}>Cancel</Button>
-          <Button className="flex-1" disabled={!canSubmit} onClick={handleSubmit}>
-            {submitting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-            {submitting ? "Submitting..." : "Submit Renewal Request"}
+          <Button className="flex-1" loading={submitting} disabled={!canSubmit} onClick={handleSubmit}>
+            {!submitting && <Send size={16} />}
+            Submit Renewal Request
           </Button>
         </div>
       </div>
