@@ -1,4 +1,4 @@
-import { getRuntimeHostWithPort } from "./utils/network";
+import { getRestaurantUrl } from "./utils/network";
 import React, { Suspense, lazy, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "sonner";
@@ -38,22 +38,11 @@ function PageLoader() {
 // Fallback redirect for restaurant website / preview URLs opened on the admin port (:3002)
 function RestaurantWebsiteRedirect() {
   useEffect(() => {
-    const mainDomain =
-      import.meta.env.VITE_MAIN_WEBSITE_DOMAIN ||
-      import.meta.env.VITE_BASE_DOMAIN || getRuntimeHostWithPort(3000);
-    const protocol = window.location.protocol === "https:" ? "https:" : "http:";
     const pathParts = window.location.pathname.split("/").filter(Boolean);
     const slug = pathParts[0] || "restaurant";
     const restOfPath = pathParts.slice(1).join("/");
 
-    const isPathMode =
-      import.meta.env.VITE_ROUTING_MODE === "path" ||
-      mainDomain.includes("vercel.app") ||
-      mainDomain.includes("onrender.com");
-
-    const destination = isPathMode
-      ? `${protocol}//${mainDomain}/${slug}${restOfPath ? `/${restOfPath}` : ""}${window.location.search}${window.location.hash}`
-      : `${protocol}//${slug}.${mainDomain}${restOfPath ? `/${restOfPath}` : ""}${window.location.search}${window.location.hash}`;
+    const destination = `${getRestaurantUrl(slug, restOfPath)}${window.location.search}${window.location.hash}`;
 
     window.location.replace(destination);
   }, []);

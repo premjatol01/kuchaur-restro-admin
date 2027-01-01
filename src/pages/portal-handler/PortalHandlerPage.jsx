@@ -1,4 +1,4 @@
-import { getRuntimeHostWithPort } from "../../utils/network";
+import { getRestaurantUrl } from "../../utils/network";
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -70,21 +70,10 @@ export default function PortalHandlerPage() {
     setSearchParams({ section: tabId });
   };
 
-  const mainDomain =
-    import.meta.env.VITE_MAIN_WEBSITE_DOMAIN ||
-    import.meta.env.VITE_BASE_DOMAIN || getRuntimeHostWithPort(3000);
-  const protocol = window.location.protocol === "https:" ? "https:" : "http:";
   const subdomain = portalData?.general?.subdomain || "spicegarden";
 
-  const isPathMode =
-    import.meta.env.VITE_ROUTING_MODE === "path" ||
-    mainDomain.includes("vercel.app") ||
-    mainDomain.includes("onrender.com");
-
   // Dummy table preview URL to test portal changes without a physical QR code table
-  const previewPortalUrl = isPathMode
-    ? `${protocol}//${mainDomain}/${subdomain}/menu/preview`
-    : `${protocol}//${subdomain}.${mainDomain}/menu/preview`;
+  const previewPortalUrl = getRestaurantUrl(subdomain, "/menu/preview");
 
   const handleCopyUrl = () => {
     navigator.clipboard.writeText(previewPortalUrl);
